@@ -14,18 +14,21 @@ A high-performance Model Context Protocol (MCP) server for real-time video and a
 ```sh
 git clone https://github.com/abhiTronix/fast-mcp-gears.git
 cd fast-mcp-gears
-pip install -e .            # add [dev] for the test suite
+uv sync                     # or: pip install -e .
 ```
+
+[uv](https://docs.astral.sh/uv/) installs the exact versions pinned in `uv.lock`, plus the `dev` group.
 
 ## Use with an MCP client
 
 The server speaks MCP over stdio. For Claude Code:
 
 ```sh
-claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- fast-mcp-gears
+claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
+  uv run --directory /path/to/fast-mcp-gears fast-mcp-gears
 ```
 
-For other clients, run the `fast-mcp-gears` command (or `python -m fast_mcp_gears.server`) as a stdio server.
+For other clients, run `uv run --directory /path/to/fast-mcp-gears fast-mcp-gears` (or, in an activated environment, `fast-mcp-gears`) as a stdio server.
 
 ## Tools
 
@@ -63,9 +66,10 @@ All settings come from environment variables.
 ## Development
 
 ```sh
-pip install -e ".[dev]"
-pytest
+uv run pytest
 ```
+
+With pip instead: `pip install -e . --group dev && pytest` (pip 25.1+).
 
 Tests generate every media clip with FFmpeg's `lavfi` at session start; no binary fixtures are stored in git.
 
