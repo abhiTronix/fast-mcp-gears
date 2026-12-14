@@ -12,12 +12,14 @@ from typing import Any
 
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ResourceError
 from pydantic import BaseModel
 
 from . import config, safety
-from .tools import inspect
+from .tools import edit, frames, inspect
 
-GROUPS = {"inspect": inspect.TOOLS}
+GROUPS = {"inspect": inspect.TOOLS, "frames": frames.TOOLS, "edit": edit.TOOLS}
+MAX_RESOURCE_BYTES = 64 * 1024 * 1024
 
 # Methods whose results can carry text from FFmpeg, URLs or errors.
 _REDACTED_METHODS = frozenset({"tools/call", "resources/read", "prompts/get"})
@@ -47,8 +49,27 @@ def build() -> MCPServer:
         middleware=[redact_results],
     )
     for group in sorted(cfg.toolsets):
-        for fn, annotations in GROUPS.get(group, ()):
-            mcp.add_tool(fn, annotations=annotations)
+        for fn, ann in GROUPS.get(group, ()):
+            mcp.add_tool(fn, annotations=ann)
+    if "frames" in cfg.toolsets and cfg.allow_devices:
+        for fn, ann in frames.DEVICE_TOOLS:
+            mcp.add_tool(fn, annotations=ann)
+
+    @mcp.resource("fmm://system", mime_type="application/json")
+    async def system() -> str:
+        """Same as the system_info tool."""
+        return (await inspect.system_info()).model_dump_json()
+
+    @mcp.resource("fmm://outputs/{+path}", mime_type="application/octet-stream")
+    def outputs(path: str) -> bytes:
+        """A file the server wrote, by its path relative to the output directory."""
+        target = (cfg.output_dir / path).resolve()
+        if not target.is_relative_to(cfg.output_dir) or not target.is_file():
+            raise ResourceError(f"No output file {path!r}.")
+        if target.stat().st_size > MAX_RESOURCE_BYTES:
+            raise ResourceError(f"{path!r} is larger than {MAX_RESOURCE_BYTES >> 20} MiB; read it from disk.")
+        return target.read_bytes()
+
     return mcp
 
 

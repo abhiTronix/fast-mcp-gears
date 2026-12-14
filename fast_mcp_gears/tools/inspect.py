@@ -11,12 +11,12 @@ import platform
 import subprocess
 import sys
 from collections.abc import Callable
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 import cv2
+from deffcode import Sourcer
 from deffcode.ffhelper import get_supported_vdecoders
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 from vidgear.gears.helper import (
     check_gstreamer_support,
@@ -26,8 +26,7 @@ from vidgear.gears.helper import (
 )
 
 from ..config import settings
-
-READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
+from . import READ_ONLY, READ_ONLY_OPEN, SOURCE_DOC, source
 
 # Optional backends, probed without importing them.
 _BACKENDS = ("mss", "dxcam", "picamera2", "aiortc", "simplejpeg", "zmq", "uvicorn", "starlette", "yt_dlp")
@@ -196,4 +195,118 @@ async def list_ffmpeg_capabilities(kind: CapabilityKind, filter: str | None = No
     return await asyncio.to_thread(_list_capabilities, kind, filter)
 
 
-TOOLS = [(system_info, READ_ONLY), (list_ffmpeg_capabilities, READ_ONLY)]
+class ProbeResult(BaseModel):
+    metadata: dict[str, Any] = Field(description="DeFFcode Sourcer metadata (source_* keys)")
+    warnings: list[str] = Field(description="Things that affect decoding, each with the fix")
+
+
+_FULL_ONLY = ("source_streams", "source_tags", "source_chapters", "source_programs")
+_HDR_TRANSFERS = ("smpte2084", "arib-std-b67")
+
+
+def _warnings(m: dict[str, Any]) -> list[str]:
+    out = []
+    if m.get("source_video_field_order") not in (None, "", "progressive", "unknown"):
+        out.append(f"Interlaced ({m['source_video_field_order']}): add filter op {{\"op\": \"deinterlace\"}}.")
+    sar = m.get("source_video_sar") or [1, 1]
+    if sar[0] != sar[1] and 0 not in sar:
+        out.append(f"Anamorphic (SAR {sar[0]}:{sar[1]}): add a scale op to get square pixels.")
+    if m.get("source_video_color_transfer") in _HDR_TRANSFERS:
+        out.append(f"HDR ({m['source_video_color_transfer']}): frames are not tone-mapped and may look washed out.")
+    if m.get("source_video_orientation"):
+        out.append(f"Rotated {m['source_video_orientation']:g} degrees: frames are returned upright.")
+    if (m.get("source_video_streams") or 0) > 1:
+        out.append(f"{m['source_video_streams']} video streams: the first one is used.")
+    return out
+
+
+def _probe(value: str, detail: str) -> ProbeResult:
+    src, opts = source(value)
+    try:
+        sourcer = Sourcer(src, custom_ffmpeg=settings().ffmpeg, verbose=False, **{"-ffprefixes": opts})
+        metadata = sourcer.probe_stream().retrieve_metadata()
+    except (RuntimeError, ValueError, AssertionError) as e:
+        raise ToolError(f"Cannot probe {value!r}: {e}") from None
+    metadata.pop("ffmpeg_binary_path", None)
+    if detail == "summary":
+        for key in _FULL_ONLY:
+            metadata.pop(key, None)
+    return ProbeResult(metadata=metadata, warnings=_warnings(metadata))
+
+
+async def probe_media(
+    source: Annotated[str, Field(description=SOURCE_DOC)],
+    detail: Literal["summary", "full"] = "summary",
+) -> ProbeResult:
+    """Inspect a video or audio source: resolution, fps, pixel format, codec and profile, duration,
+    frame count, bitrates, rotation, SAR/DAR, colour/HDR, field order and audio. `full` adds every
+    stream, tags, chapters and programs. `warnings` lists what needs a filter op (interlaced,
+    anamorphic, ...).
+    """
+    # ponytail: the timeout returns control, but a stalled probe thread lingers until FFmpeg gives up.
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(_probe, source, detail), settings().max_sync_seconds)
+    except TimeoutError:
+        raise ToolError(f"Probing {source!r} timed out.") from None
+
+
+class Camera(BaseModel):
+    index: int
+    name: str
+
+
+class Monitor(BaseModel):
+    index: int = Field(description="0 = all monitors combined")
+    left: int
+    top: int
+    width: int
+    height: int
+
+
+class CaptureDevices(BaseModel):
+    cameras: list[Camera]
+    monitors: list[Monitor]
+    devices_allowed: bool = Field(description="FMM_ALLOW_DEVICES: camera/screen capture tools are enabled")
+
+
+def _cameras() -> list[Camera]:
+    try:
+        found = Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg).probe_stream().enumerate_devices()
+    except (RuntimeError, ValueError, AssertionError):  # deffcode raises when it finds none
+        return []
+    return [Camera(index=i, name=str(name)) for i, name in found.items()]
+
+
+def _monitors() -> list[Monitor]:
+    if not _display_available() or importlib.util.find_spec("mss") is None:
+        return []
+    import mss
+
+    try:
+        with mss.MSS() as m:
+            return [Monitor(index=i, **{k: d[k] for k in ("left", "top", "width", "height")}) for i, d in enumerate(m.monitors)]
+    except mss.exception.ScreenShotError:
+        return []
+
+
+def _devices(kind: str) -> CaptureDevices:
+    return CaptureDevices(
+        cameras=_cameras() if kind in ("cameras", "all") else [],
+        monitors=_monitors() if kind in ("monitors", "all") else [],
+        devices_allowed=settings().allow_devices,
+    )
+
+
+async def list_capture_devices(kind: Literal["cameras", "monitors", "all"] = "all") -> CaptureDevices:
+    """List cameras (with the index to capture from) and monitors (index 0 = all monitors).
+    Capturing needs FMM_ALLOW_DEVICES=1 (`devices_allowed`).
+    """
+    return await asyncio.to_thread(_devices, kind)
+
+
+TOOLS = [
+    (system_info, READ_ONLY),
+    (list_ffmpeg_capabilities, READ_ONLY),
+    (probe_media, READ_ONLY_OPEN),
+    (list_capture_devices, READ_ONLY),
+]
