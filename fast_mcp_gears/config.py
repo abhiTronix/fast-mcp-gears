@@ -1,0 +1,104 @@
+"""Env-driven settings (PLAN §4.7). Loaded once; FFmpeg is resolved and validated here."""
+
+from __future__ import annotations
+
+import functools
+import os
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from vidgear.gears.helper import get_valid_ffmpeg_path
+
+TOOLSETS = ("inspect", "frames", "edit", "live", "serve", "network", "expert")
+SECRET_PREFIX = "FMM_SECRET_"
+
+
+@dataclass(frozen=True)
+class Settings:
+    roots: tuple[Path, ...]
+    output_dir: Path
+    ffmpeg: str
+    toolsets: frozenset[str]
+    allow_private_urls: bool
+    allow_devices: bool
+    allow_raw_ffmpeg: bool
+    bind_host: str
+    max_sessions: int
+    session_ttl: int
+    max_sync_seconds: int
+    max_jobs: int
+    secrets: dict[str, str] = field(repr=False)  # never in logs or repr
+
+
+def _flag(env: dict[str, str], name: str) -> bool:
+    return env.get(name, "0").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _int(env: dict[str, str], name: str, default: int) -> int:
+    raw = env.get(name, "").strip()
+    try:
+        value = int(raw) if raw else default
+    except ValueError:
+        raise ValueError(f"{name} must be an integer, got {raw!r}") from None
+    if value < 1:
+        raise ValueError(f"{name} must be >= 1, got {value}")
+    return value
+
+
+def resolve_ffmpeg(custom: str = "") -> str:
+    """Absolute path of a working FFmpeg binary, or `RuntimeError` (fail fast, §7 #1)."""
+    candidate = custom or shutil.which("ffmpeg") or ""
+    path = get_valid_ffmpeg_path(candidate, is_windows=os.name == "nt") if candidate else False
+    if not path:
+        raise RuntimeError(
+            "No working FFmpeg found. Install FFmpeg on PATH or set FMM_FFMPEG to the ffmpeg binary "
+            f"(tried {candidate or 'PATH'!r})."
+        )
+    return os.path.abspath(path)
+
+
+def load(env: dict[str, str] | None = None) -> Settings:
+    env = dict(os.environ if env is None else env)
+    roots = tuple(
+        Path(p).expanduser().resolve(strict=True)
+        for p in (env.get("FMM_ROOTS") or os.getcwd()).split(os.pathsep)
+        if p.strip()
+    )
+    if not roots:
+        raise ValueError("FMM_ROOTS has no usable directory")
+    output_dir = Path(env.get("FMM_OUTPUT_DIR") or roots[0] / "fmm-output").expanduser().resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    toolsets = frozenset(
+        t.strip() for t in env.get("FMM_TOOLSETS", "inspect,frames,edit").split(",") if t.strip()
+    )
+    if unknown := toolsets - set(TOOLSETS):
+        raise ValueError(f"FMM_TOOLSETS has unknown groups {sorted(unknown)}; valid: {TOOLSETS}")
+    allow_raw = _flag(env, "FMM_ALLOW_RAW_FFMPEG")
+    if not allow_raw:
+        toolsets -= {"expert"}
+
+    return Settings(
+        roots=roots,
+        output_dir=output_dir,
+        ffmpeg=resolve_ffmpeg(env.get("FMM_FFMPEG", "")),
+        toolsets=toolsets,
+        allow_private_urls=_flag(env, "FMM_ALLOW_PRIVATE_URLS"),
+        allow_devices=_flag(env, "FMM_ALLOW_DEVICES"),
+        allow_raw_ffmpeg=allow_raw,
+        bind_host=env.get("FMM_BIND_HOST", "127.0.0.1"),
+        max_sessions=_int(env, "FMM_MAX_SESSIONS", 8),
+        session_ttl=_int(env, "FMM_SESSION_TTL", 600),
+        max_sync_seconds=_int(env, "FMM_MAX_SYNC_SECONDS", 120),
+        max_jobs=_int(env, "FMM_MAX_JOBS", max(1, (os.cpu_count() or 2) // 2)),
+        secrets={
+            k.removeprefix(SECRET_PREFIX): v for k, v in env.items() if k.startswith(SECRET_PREFIX) and v
+        },
+    )
+
+
+@functools.cache
+def settings() -> Settings:
+    """Process-wide settings from `os.environ`, loaded on first use."""
+    return load()
