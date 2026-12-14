@@ -1,0 +1,228 @@
+"""Safety layer: path sandbox, URL policy (SSRF), filter compiler, secret redaction (PLAN §4.8)."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import ValidationError
+from vidgear.gears.helper import run_ffmpeg
+
+from fast_mcp_gears import safety
+
+from .conftest import FFMPEG
+
+# --------------------------------------------------------------------------- paths
+
+
+@pytest.fixture
+def sandbox(tmp_path: Path) -> tuple[Path, Path, Path]:
+    root, out, outside = tmp_path / "root", tmp_path / "out", tmp_path / "outside"
+    for d in (root, out, outside):
+        d.mkdir()
+    (root / "ok.mp4").write_bytes(b"x")
+    (outside / "secret.txt").write_text("s")
+    return root, out, outside
+
+
+def test_input_path_inside_root(sandbox):
+    root, _, _ = sandbox
+    assert safety.input_path("ok.mp4", [root]) == root / "ok.mp4"
+    assert safety.input_path(str(root / "ok.mp4"), [root]) == root / "ok.mp4"
+
+
+@pytest.mark.parametrize("path", ["../outside/secret.txt", "sub/../../outside/secret.txt", "/etc/passwd"])
+def test_input_path_traversal_rejected(sandbox, path):
+    root, _, _ = sandbox
+    with pytest.raises(ToolError, match="outside the allowed roots"):
+        safety.input_path(path, [root])
+
+
+def test_input_path_missing(sandbox):
+    with pytest.raises(ToolError, match="does not exist"):
+        safety.input_path("nope.mp4", [sandbox[0]])
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_symlink_escape_rejected(sandbox):
+    root, out, outside = sandbox
+    (root / "link.txt").symlink_to(outside / "secret.txt")
+    (root / "dirlink").symlink_to(outside)
+    for p in ("link.txt", "dirlink/secret.txt"):
+        with pytest.raises(ToolError, match="outside"):
+            safety.input_path(p, [root])
+    (out / "evil.mp4").symlink_to(outside / "secret.txt")
+    with pytest.raises(ToolError, match="inside the output directory"):
+        safety.output_path("evil.mp4", out, overwrite=True)
+
+
+def test_output_path(sandbox):
+    _, out, _ = sandbox
+    target = safety.output_path("clips/a.mp4", out)
+    assert target == out / "clips" / "a.mp4" and target.parent.is_dir()
+    target.write_bytes(b"x")
+    with pytest.raises(ToolError, match="overwrite=true"):
+        safety.output_path("clips/a.mp4", out)
+    assert safety.output_path("clips/a.mp4", out, overwrite=True) == target
+    for bad in ("../x.mp4", "/tmp/x.mp4", ".", "clips"):
+        with pytest.raises(ToolError):
+            safety.output_path(bad, out, overwrite=True)
+
+
+# --------------------------------------------------------------------------- URLs
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///etc/passwd",
+        "concat:http://example.com/a|http://example.com/b",
+        "subfile,,start,0,end,0,,:http://example.com/x",
+        "data:text/plain,hi",
+        "hls+http://example.com/x.m3u8",
+        "udp://8.8.8.8:1234",  # push only
+        "gopher://example.com",
+        "/local/path.mp4",
+        "http://8.8.8.8/a b",
+        "http://8.8.8.8/a\nHost: x",
+    ],
+)
+def test_url_scheme_and_shape_rejected(url):
+    with pytest.raises(ToolError):
+        safety.check_url(url)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1/x",
+        "http://localhost/x",
+        "rtsp://10.0.0.5/cam",
+        "rtmp://192.168.1.10/live",
+        "http://169.254.169.254/latest/meta-data/",  # cloud metadata
+        "http://100.100.100.200/",  # CGNAT range (Alibaba metadata)
+        "http://0.0.0.0/",
+        "http://[::1]/",
+        "http://[::ffff:127.0.0.1]/",  # IPv4-mapped loopback
+        "http://[fd00:ec2::254]/",  # AWS IPv6 metadata (ULA)
+        "srt://224.0.0.1:9000",  # multicast
+        "https://user:pw@127.0.0.1/",
+    ],
+)
+def test_ssrf_ranges_rejected(url):
+    with pytest.raises(ToolError, match="non-public|FMM_ALLOW_PRIVATE_URLS"):
+        safety.check_url(url)
+    assert safety.check_url(url, allow_private=True) == url
+
+
+def test_public_urls_allowed():
+    assert safety.check_url("https://8.8.8.8/stream.m3u8")
+    assert safety.check_url("RTMPS://[2001:4860:4860::8888]:443/live/key")
+    assert safety.check_url("udp://8.8.8.8:1234", push=True)
+
+
+# --------------------------------------------------------------------------- filter ops
+
+ALL_OPS = [
+    {"op": "scale", "w": 160},
+    {"op": "crop", "w": 100, "h": 80, "x": 10, "y": 5},
+    {"op": "crop", "w": 100, "h": 80},
+    {"op": "rotate", "deg": 30},
+    {"op": "transpose", "dir": "cclock"},
+    {"op": "hflip"},
+    {"op": "vflip"},
+    {"op": "fps", "fps": 12.5},
+    {"op": "trim", "start": 0.1, "end": 0.5},
+    {"op": "reverse"},
+    {"op": "eq", "brightness": 0.1, "contrast": 1.2, "saturation": 0.5},
+    {"op": "grayscale"},
+    {"op": "deinterlace"},
+    {"op": "denoise", "strength": 6},
+    {"op": "sharpen", "amount": -0.5},
+    *({"op": "effect", "name": n} for n in safety.EFFECTS),
+]
+
+
+def _has_filter(name: str) -> bool:
+    out = subprocess.run([FFMPEG, "-hide_banner", "-filters"], capture_output=True, text=True).stdout
+    return any(line.split()[1:2] == [name] for line in out.splitlines())
+
+
+def _render(vf: str) -> subprocess.CompletedProcess:
+    """Run the chain on a 1 s lavfi clip; a broken or injected graph fails."""
+    cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+           "testsrc2=size=320x240:rate=10:duration=1", "-vf", vf, "-f", "null", "-"]
+    return subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+
+
+@pytest.mark.parametrize("op", ALL_OPS, ids=lambda o: o["op"] + ("-" + o["name"] if "name" in o else ""))
+def test_every_op_compiles_to_a_working_filter(op):
+    vf = safety.compile_filters(safety.FilterOps.validate_python([op]))
+    r = _render(vf)
+    assert r.returncode == 0, f"{vf}: {r.stderr}"
+
+
+def test_chain_compiles_in_order():
+    ops = safety.FilterOps.validate_python([{"op": "scale", "w": 640}, {"op": "hflip"}, {"op": "grayscale"}])
+    assert safety.compile_filters(ops) == "scale=w=640:h=-2,hflip,hue=s=0"
+    assert safety.compile_filters([]) == ""
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        [{"op": "movie", "filename": "/etc/passwd"}],  # unknown op
+        [{"op": "scale", "w": 100, "extra": "x"}],  # extra field
+        [{"op": "scale", "w": "100,movie=/etc/passwd"}],  # not an int
+        [{"op": "scale", "w": 100000}],  # out of range
+        [{"op": "trim", "start": 5, "end": 2}],  # end before start
+        [{"op": "effect", "name": "movie"}],  # enum
+        [{"op": "text", "text": "a\nb"}],  # control chars
+    ],
+)
+def test_invalid_ops_rejected(raw):
+    with pytest.raises(ValidationError):
+        safety.FilterOps.validate_python(raw)
+
+
+def test_escape_matches_ffmpeg_docs_example():
+    # ffmpeg-filters "Notes on filtergraph escaping"
+    text = "this is a 'string': may contain one, or more, special characters"
+    assert safety.escape_filter_value(text) == (
+        r"this is a \\\'string\\\'\\: may contain one\, or more\, special characters"
+    )
+
+
+@pytest.mark.skipif(not _has_filter("drawtext"), reason="FFmpeg built without drawtext")
+def test_text_op_cannot_inject_filters():
+    hostile = "x':text=y,movie=/etc/passwd[a];[a]null,%{pts}\\"
+    vf = safety.compile_filters(safety.FilterOps.validate_python([{"op": "text", "text": hostile}]))
+    r = _render(vf)
+    assert r.returncode == 0, f"{vf}: {r.stderr}"  # a parsed `movie=` would fail on the missing input
+
+
+# --------------------------------------------------------------------------- secrets
+
+
+def test_stream_key_redacted_from_ffmpeg_stderr_tail():
+    key = "sk_live_TOPSECRET42"
+    cmd = [FFMPEG, "-hide_banner", "-f", "lavfi", "-i", "testsrc2=duration=1", "-c:v", "libx264",
+           "-f", "flv", f"rtmp://user:pass@127.0.0.1:1/live/{key}"]
+    tail = run_ffmpeg(cmd, timeout=30).stderr
+    assert key in tail  # FFmpeg prints the output URL (§7 #15); otherwise this test proves nothing
+    clean = safety.redact(tail, [key])
+    assert key not in clean and "***" in clean and "user:pass" not in clean
+
+
+def test_redact_variants_and_structures():
+    key = "a/b c+d"
+    text = f"raw {key} encoded {key.replace('/', '%2F').replace(' ', '%20').replace('+', '%2B')}"
+    assert safety.redact(text, [key]) == "raw *** encoded ***"
+    obj = {"content": [{"type": "text", "text": key}, {"type": "image", "data": key}], "n": 1}
+    assert safety.redact_obj(obj, [key]) == {
+        "content": [{"type": "text", "text": "***"}, {"type": "image", "data": key}],
+        "n": 1,
+    }
