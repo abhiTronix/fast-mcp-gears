@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import sys
 
 import pytest
-from mcp import Client
+from mcp import Client, MCPError
 from mcp.client.stdio import StdioServerParameters
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -15,12 +17,20 @@ from fast_mcp_gears import config, server
 pytestmark = pytest.mark.anyio
 
 
-async def test_inspect_tools_listed_with_annotations_and_schema(client):
+GROUP_TOOLS = {
+    "inspect": {"system_info", "list_ffmpeg_capabilities", "probe_media", "list_capture_devices"},
+    "frames": {"grab_frame", "extract_frames"},
+    "edit": {"trim_video", "video_to_gif", "generate_test_video", "extract_audio", "replace_audio", "images_to_video"},
+}
+
+
+async def test_default_tools_listed_with_annotations_and_schema(client):
     tools = {t.name: t for t in (await client.list_tools()).tools}
-    assert set(tools) == {"system_info", "list_ffmpeg_capabilities"}
-    for t in tools.values():
-        assert t.annotations.read_only_hint and t.annotations.idempotent_hint
-        assert t.output_schema and t.description
+    assert set(tools) == set().union(*GROUP_TOOLS.values())
+    for name, t in tools.items():
+        assert t.output_schema and t.description, name
+        writes = name in GROUP_TOOLS["edit"]
+        assert t.annotations.read_only_hint is not writes and bool(t.annotations.destructive_hint) is writes, name
 
 
 async def test_system_info(client, media_root):
@@ -60,7 +70,7 @@ async def test_toolsets_gate_registration(env):
     env.setenv("FMM_TOOLSETS", "frames")
     config.settings.cache_clear()
     async with Client(server.build()) as c:
-        assert (await c.list_tools()).tools == []
+        assert {t.name for t in (await c.list_tools()).tools} == GROUP_TOOLS["frames"]
 
 
 async def test_errors_are_redacted(env):
@@ -86,6 +96,19 @@ async def test_errors_are_redacted(env):
         assert key not in text and "u:p@" not in text and "***" in text
         r = await c.call_tool("echo", {})
         assert key not in str(r.content) and key not in str(r.structured_content)
+
+
+async def test_resources(client, env):
+    system = await client.read_resource("fmm://system")
+    assert json.loads(system.contents[0].text)["versions"]["vidgear"]
+    out = config.settings().output_dir
+    (out / "sub").mkdir()
+    (out / "sub" / "a b.bin").write_bytes(b"\x00\x01")
+    r = await client.read_resource("fmm://outputs/sub/a%20b.bin")
+    assert base64.b64decode(r.contents[0].blob) == b"\x00\x01"
+    for uri in ("fmm://outputs/../secret", "fmm://outputs/%2E%2E/secret", "fmm://outputs/missing.bin", "fmm://outputs/sub"):
+        with pytest.raises(MCPError):
+            await client.read_resource(uri)
 
 
 async def test_stdio_round_trip(env):
