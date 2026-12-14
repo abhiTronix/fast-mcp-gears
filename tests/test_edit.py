@@ -130,6 +130,7 @@ async def test_timeout_stops_ffmpeg_and_removes_output(env):
     env.setenv("FMM_MAX_SYNC_SECONDS", "1")
     config.settings.cache_clear()
     async with Client(server.build()) as c:
-        r = await c.call_tool("generate_test_video", {"output": "long.mp4", "duration": 600, "width": 1920, "height": 1080})
+        r = await c.call_tool("generate_test_video", {
+            "output": "long.mp4", "duration": 600, "width": 1920, "height": 1080})
     assert r.is_error and "timed out" in r.content[0].text
     assert not (config.settings().output_dir / "long.mp4").exists()

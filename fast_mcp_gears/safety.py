@@ -115,7 +115,9 @@ def check_url(url: str, allow_private: bool = False, push: bool = False) -> str:
 _HTTP = "http,https,tls,tcp,crypto"
 _RTSP = "rtsp,rtp,srtp,udp,tcp,tls"
 _RTMP = "rtmp,rtmps,tcp,tls"
-_WHITELIST = {"http": _HTTP, "https": _HTTP, "rtsp": _RTSP, "rtsps": _RTSP, "rtmp": _RTMP, "rtmps": _RTMP, "srt": "srt,udp"}
+_WHITELIST = {
+    "http": _HTTP, "https": _HTTP, "rtsp": _RTSP, "rtsps": _RTSP, "rtmp": _RTMP, "rtmps": _RTMP, "srt": "srt,udp",
+}
 # Text formats FFmpeg demuxes by content that point at other files: HLS, ffconcat, DASH/XML.
 _REFERENCE_MAGIC = (b"#EXTM3U", b"ffconcat", b"<?xml", b"<MPD")
 
@@ -169,7 +171,7 @@ class Scale(_Op):
 
 
 class Crop(_Op):
-    """Crop to w×h at x,y (default: centred)."""
+    """Crop to w x h at x,y (default: centred)."""
 
     op: Literal["crop"]
     w: int = Field(ge=1, le=8192)

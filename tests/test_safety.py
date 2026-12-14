@@ -113,7 +113,7 @@ def test_url_scheme_and_shape_rejected(url):
     ],
 )
 def test_ssrf_ranges_rejected(url):
-    with pytest.raises(ToolError, match="non-public|FMM_ALLOW_PRIVATE_URLS"):
+    with pytest.raises(ToolError, match=r"non-public|FMM_ALLOW_PRIVATE_URLS"):
         safety.check_url(url)
     assert safety.check_url(url, allow_private=True) == url
 
@@ -138,8 +138,9 @@ def test_check_source_file_and_url(sandbox):
         safety.check_source("http://127.0.0.1/x.m3u8", [root])
 
 
-@pytest.mark.parametrize("head", [b"#EXTM3U\nfile:///etc/passwd\n", b"\xef\xbb\xbf\n#EXTM3U\n", b"ffconcat version 1.0\n",
-                                  b"<?xml version='1.0'?><MPD/>", b"<MPD>"])
+@pytest.mark.parametrize("head", [
+    b"#EXTM3U\nfile:///etc/passwd\n", b"\xef\xbb\xbf\n#EXTM3U\n", b"ffconcat version 1.0\n",
+    b"<?xml version='1.0'?><MPD/>", b"<MPD>"])
 def test_local_playlists_rejected(sandbox, head):
     """A playlist or concat list under a root could name files outside it, whatever its extension."""
     root, _, _ = sandbox

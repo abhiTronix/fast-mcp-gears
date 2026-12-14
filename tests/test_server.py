@@ -54,7 +54,8 @@ async def test_list_ffmpeg_capabilities(client, kind):
 
 
 async def test_capability_filter_and_bpp(client):
-    sc = (await client.call_tool("list_ffmpeg_capabilities", {"kind": "pixfmts", "filter": "YUV420P"})).structured_content
+    r = await client.call_tool("list_ffmpeg_capabilities", {"kind": "pixfmts", "filter": "YUV420P"})
+    sc = r.structured_content
     assert "yuv420p" in sc["items"] and sc["bits_per_pixel"]["yuv420p"] == 12
     assert all("yuv420p" in i for i in sc["items"])
     sc = (await client.call_tool("list_ffmpeg_capabilities", {"kind": "encoders", "filter": "264"})).structured_content

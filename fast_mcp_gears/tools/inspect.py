@@ -284,7 +284,8 @@ def _monitors() -> list[Monitor]:
 
     try:
         with mss.MSS() as m:
-            return [Monitor(index=i, **{k: d[k] for k in ("left", "top", "width", "height")}) for i, d in enumerate(m.monitors)]
+            keys = ("left", "top", "width", "height")
+            return [Monitor(index=i, **{k: d[k] for k in keys}) for i, d in enumerate(m.monitors)]
     except mss.exception.ScreenShotError:
         return []
 

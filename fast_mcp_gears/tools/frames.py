@@ -115,7 +115,7 @@ def _extract(
     data = FramesResult(timestamps=ts, width=w, height=h)
     if return_as == "files":
         folder = save_dir or f"{Path(value).stem or 'frames'}_frames"
-        data.files = [_save(f, output(f"{folder}/{t:09.3f}.jpg", overwrite)) for f, t in zip(frames, ts)]
+        data.files = [_save(f, output(f"{folder}/{t:09.3f}.jpg", overwrite)) for f, t in zip(frames, ts, strict=True)]
         return result(data, *(link(f) for f in data.files))
     if return_as == "images":
         return result(data, *(media.to_image(f, max_dim).to_image_content() for f in frames))
@@ -130,7 +130,8 @@ async def extract_frames(
     count: Annotated[int, Field(ge=1, le=MAX_FRAMES)] = 9,
     return_as: Literal["contact_sheet", "images", "files"] = "contact_sheet",
     max_dim: MaxDim = 1024,
-    save_dir: Annotated[str | None, Field(description="Folder for return_as=files, relative to the output directory")] = None,
+    save_dir: Annotated[str | None, Field(
+        description="Folder for return_as=files, relative to the output directory")] = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, FramesResult]:
     """See several moments of a video. Pick frames by explicit `timestamps`, one `every_sec`
@@ -173,7 +174,8 @@ class Region(BaseModel):
 
 
 async def capture_screenshot(
-    monitor: Annotated[int | None, Field(ge=0, description="Monitor index from list_capture_devices; 0 = all, default primary")] = None,
+    monitor: Annotated[int | None, Field(
+        ge=0, description="Monitor index from list_capture_devices; 0 = all, default primary")] = None,
     region: Region | None = None,
     max_dim: MaxDim = 1024,
 ) -> Annotated[CallToolResult, CaptureResult]:

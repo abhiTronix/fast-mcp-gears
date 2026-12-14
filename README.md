@@ -101,9 +101,10 @@ All settings come from environment variables.
 
 ```sh
 uv run pytest
+uv run ruff check
 ```
 
-With pip instead: `pip install -e . --group dev && pytest` (pip 25.1+).
+With pip instead: `pip install -e . --group dev`, then `pytest` and `ruff check` (pip 25.1+).
 
 Tests generate every media clip with FFmpeg's `lavfi` at session start; no binary fixtures are stored in git. `FMM_TEST_NETWORK=1` also runs a test against a public HLS stream; screen and camera tests run only when a display or `/dev/video0` is present.
 

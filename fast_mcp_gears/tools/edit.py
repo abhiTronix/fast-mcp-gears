@@ -37,7 +37,8 @@ async def trim_video(
     output: Output,
     start: Seconds = 0,
     end: Annotated[float | None, Field(gt=0, description="Default: end of the source")] = None,
-    accurate: Annotated[bool, Field(description="Re-encode for a frame-exact cut; default copies streams and cuts on keyframes")] = False,
+    accurate: Annotated[bool, Field(
+        description="Re-encode for a frame-exact cut; default copies streams and cuts on keyframes")] = False,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, OutputFile]:
     """Cut [start, end) seconds out of a video. Fast stream copy by default (starts at the keyframe
@@ -84,12 +85,15 @@ async def generate_test_video(
     return await ffmpeg([*args, "-t", f"{duration:.3f}", *H264], out)
 
 
-AUDIO_CODECS = {"copy": "copy", "aac": "aac", "mp3": "libmp3lame", "opus": "libopus", "flac": "flac", "wav": "pcm_s16le"}
+AUDIO_CODECS = {
+    "copy": "copy", "aac": "aac", "mp3": "libmp3lame", "opus": "libopus", "flac": "flac", "wav": "pcm_s16le",
+}
 
 
 async def extract_audio(
     source: Source,
-    output: Annotated[str, Field(description=f"{OUTPUT_DOC} The extension picks the container (.m4a, .mp3, .opus, .flac, .wav, .mka).")],
+    output: Annotated[str, Field(
+        description=f"{OUTPUT_DOC} The extension picks the container (.m4a, .mp3, .opus, .flac, .wav, .mka).")],
     codec: Literal["copy", "aac", "mp3", "opus", "flac", "wav"] = "copy",
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, OutputFile]:
