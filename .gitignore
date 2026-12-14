@@ -222,3 +222,5 @@ __marimo__/
 
 # claude docs
 .claude-docs
+# fast-mcp-gears default output directory
+fmm-output/
