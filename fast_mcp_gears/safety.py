@@ -105,6 +105,39 @@ def check_url(url: str, allow_private: bool = False, push: bool = False) -> str:
     return url
 
 
+# --------------------------------------------------------------------------- sources
+
+# Nested opens (HLS/DASH segments, RTSP data channels) inherit the input's protocol whitelist, so a
+# remote playlist cannot pull in `file:` segments. FFmpeg 6.1's http protocol has a similar default;
+# an explicit list pins it for every build and scheme.
+# ponytail: segments on private addresses are not re-checked against the URL policy (SSRF via a
+# public playlist); closing that needs a custom IO layer.
+_HTTP = "http,https,tls,tcp,crypto"
+_RTSP = "rtsp,rtp,srtp,udp,tcp,tls"
+_RTMP = "rtmp,rtmps,tcp,tls"
+_WHITELIST = {"http": _HTTP, "https": _HTTP, "rtsp": _RTSP, "rtsps": _RTSP, "rtmp": _RTMP, "rtmps": _RTMP, "srt": "srt,udp"}
+# Text formats FFmpeg demuxes by content that point at other files: HLS, ffconcat, DASH/XML.
+_REFERENCE_MAGIC = (b"#EXTM3U", b"ffconcat", b"<?xml", b"<MPD")
+
+
+def check_source(value: str, roots: Sequence[Path], allow_private: bool = False) -> tuple[str, list[str]]:
+    """Validate a media source: an allowed URL, or a file under `roots`. Returns `(input, options)`;
+    put `options` right before `-i input`. Local playlists/concat lists are refused, because their
+    entries could name files outside the roots.
+    """
+    if "://" in value:
+        url = check_url(value, allow_private)
+        return url, ["-protocol_whitelist", _WHITELIST[urlsplit(url).scheme.lower()]]
+    path = input_path(value, roots)
+    if not path.is_file():
+        raise ToolError(f"Source {value!r} is not a file.")
+    with path.open("rb") as f:
+        head = f.read(64).lstrip(b"\xef\xbb\xbf \t\r\n")
+    if head.startswith(_REFERENCE_MAGIC):
+        raise ToolError(f"Source {value!r} is a playlist or concat list; pass a media file or URL instead.")
+    return str(path), ["-protocol_whitelist", "file"]
+
+
 # --------------------------------------------------------------------------- filter ops
 
 

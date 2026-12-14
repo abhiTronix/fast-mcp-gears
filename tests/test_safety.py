@@ -124,6 +124,59 @@ def test_public_urls_allowed():
     assert safety.check_url("udp://8.8.8.8:1234", push=True)
 
 
+# --------------------------------------------------------------------------- sources
+
+
+def test_check_source_file_and_url(sandbox):
+    root, _, _ = sandbox
+    assert safety.check_source("ok.mp4", [root]) == (str(root / "ok.mp4"), ["-protocol_whitelist", "file"])
+    url, opts = safety.check_source("rtsp://10.0.0.5/cam", [root], allow_private=True)
+    assert url == "rtsp://10.0.0.5/cam" and opts == ["-protocol_whitelist", "rtsp,rtp,srtp,udp,tcp,tls"]
+    with pytest.raises(ToolError, match="not a file"):
+        safety.check_source(".", [root])
+    with pytest.raises(ToolError, match="non-public"):
+        safety.check_source("http://127.0.0.1/x.m3u8", [root])
+
+
+@pytest.mark.parametrize("head", [b"#EXTM3U\nfile:///etc/passwd\n", b"\xef\xbb\xbf\n#EXTM3U\n", b"ffconcat version 1.0\n",
+                                  b"<?xml version='1.0'?><MPD/>", b"<MPD>"])
+def test_local_playlists_rejected(sandbox, head):
+    """A playlist or concat list under a root could name files outside it, whatever its extension."""
+    root, _, _ = sandbox
+    (root / "clip.mp4").write_bytes(head)
+    with pytest.raises(ToolError, match="playlist"):
+        safety.check_source("clip.mp4", [root])
+
+
+def test_url_whitelist_plays_remote_hls_but_not_local_segments(tmp_path):
+    """The http(s) whitelist from check_source keeps HLS over http working while a remote playlist
+    cannot read local files. FFmpeg's own nested-open default agrees today; ours pins it per build.
+    """
+    import functools
+    import http.server
+    import threading
+
+    seg = tmp_path / "seg.ts"
+    subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=duration=1",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(seg)], check=True, stdin=subprocess.DEVNULL)
+    for name, entry in (("ok.m3u8", "seg.ts"), ("evil.m3u8", f"file://{seg}")):
+        (tmp_path / name).write_text(f"#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\n{entry}\n#EXT-X-ENDLIST\n")
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
+    handler.log_message = lambda *a: None
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    try:
+        def decode(playlist: str) -> int:
+            url, opts = safety.check_source(f"{base}/{playlist}", [tmp_path], allow_private=True)
+            return run_ffmpeg([FFMPEG, "-hide_banner", *opts, "-i", url, "-f", "null", "-"], timeout=30).returncode
+
+        assert decode("ok.m3u8") == 0
+        assert decode("evil.m3u8") != 0
+    finally:
+        httpd.shutdown()
+
+
 # --------------------------------------------------------------------------- filter ops
 
 ALL_OPS = [
@@ -147,7 +200,7 @@ ALL_OPS = [
 
 
 def _has_filter(name: str) -> bool:
-    out = subprocess.run([FFMPEG, "-hide_banner", "-filters"], capture_output=True, text=True).stdout
+    out = subprocess.run([FFMPEG, "-hide_banner", "-filters"], check=False, capture_output=True, text=True).stdout
     return any(line.split()[1:2] == [name] for line in out.splitlines())
 
 
@@ -155,7 +208,7 @@ def _render(vf: str) -> subprocess.CompletedProcess:
     """Run the chain on a 1 s lavfi clip; a broken or injected graph fails."""
     cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
            "testsrc2=size=320x240:rate=10:duration=1", "-vf", vf, "-f", "null", "-"]
-    return subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+    return subprocess.run(cmd, check=False, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
 
 
 @pytest.mark.parametrize("op", ALL_OPS, ids=lambda o: o["op"] + ("-" + o["name"] if "name" in o else ""))
