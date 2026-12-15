@@ -1,4 +1,4 @@
-"""MCP server: tool registration by group and the stdio entry point.
+"""MCP server: tool registration by group and the entry point, over stdio or HTTP.
 
 stdio fd isolation is done by the SDK's `stdio_server`: while serving, fd 0 reads the null
 device and fd 1 points at stderr, so FFmpeg children and C libraries cannot corrupt the wire.
@@ -22,12 +22,12 @@ from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.server.subscriptions import InMemorySubscriptionBus, ResourceUpdated
 from pydantic import BaseModel
 
-from . import config, jobs, media, safety
+from . import config, http, jobs, media, safety
 from .prompts import PROMPTS
 from .tools import inspect, sessions
 
 # Groups are imported only when enabled: `serve` pulls in a web stack.
-GROUPS = ("inspect", "frames", "edit", "live", "serve")
+GROUPS = ("inspect", "frames", "edit", "live", "serve", "network", "expert")
 MAX_RESOURCE_BYTES = 64 * 1024 * 1024
 
 # Methods whose results can carry text from FFmpeg, URLs or errors.
@@ -43,7 +43,8 @@ async def redact_results(ctx: ServerRequestContext[Any, Any], call_next: CallNex
         return result
     if isinstance(result, BaseModel):
         result = result.model_dump(by_alias=True, mode="json", exclude_none=True)
-    return safety.redact_obj(result, list(config.settings().secrets.values()))
+    cfg = config.settings()
+    return safety.redact_obj(result, [*cfg.secrets.values(), *cfg.http_tokens])
 
 
 async def _announce(bus: InMemorySubscriptionBus) -> None:
@@ -96,6 +97,7 @@ def build() -> MCPServer:
         lifespan=lifespan,
         subscriptions=bus,
         middleware=[redact_results],
+        **http.auth(cfg),
     )
     for group in GROUPS:
         if group in cfg.toolsets:
@@ -155,4 +157,7 @@ def main() -> None:
         os._exit(0)
 
     signal.signal(signal.SIGTERM, terminate)
-    server.run()
+    if config.settings().http_port:
+        http.serve(server)
+    else:
+        server.run()

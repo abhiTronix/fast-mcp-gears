@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import ipaddress
 import os
 import shutil
 from dataclasses import dataclass, field
@@ -29,6 +30,8 @@ class Settings:
     max_sync_seconds: int
     max_jobs: int
     max_live_seconds: int
+    http_port: int | None  # None = stdio
+    http_tokens: tuple[str, ...] = field(repr=False)  # each one is a user with sessions of their own
     secrets: dict[str, str] = field(repr=False)  # never in logs or repr
 
 
@@ -45,6 +48,20 @@ def _int(env: dict[str, str], name: str, default: int) -> int:
     if value < 1:
         raise ValueError(f"{name} must be >= 1, got {value}")
     return value
+
+
+def _http(env: dict[str, str], host: str) -> tuple[int | None, tuple[str, ...]]:
+    port = _int(env, "FMM_HTTP_PORT", 0) if env.get("FMM_HTTP_PORT", "").strip() else None
+    tokens = tuple(t.strip() for t in env.get("FMM_HTTP_TOKEN", "").split(",") if t.strip())
+    if any(len(t) < 16 for t in tokens):
+        raise ValueError("FMM_HTTP_TOKEN needs at least 16 characters; make one with: openssl rand -hex 32")
+    try:
+        local = host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        local = False
+    if port and not tokens and not local:
+        raise ValueError(f"FMM_HTTP_TOKEN is required to serve HTTP on {host}, which is not a loopback address")
+    return port, tokens
 
 
 def resolve_ffmpeg(custom: str = "") -> str:
@@ -80,6 +97,9 @@ def load(env: dict[str, str] | None = None) -> Settings:
     if not allow_raw:
         toolsets -= {"expert"}
 
+    bind_host = env.get("FMM_BIND_HOST", "127.0.0.1")
+    http_port, http_tokens = _http(env, bind_host)
+
     return Settings(
         roots=roots,
         output_dir=output_dir,
@@ -88,12 +108,14 @@ def load(env: dict[str, str] | None = None) -> Settings:
         allow_private_urls=_flag(env, "FMM_ALLOW_PRIVATE_URLS"),
         allow_devices=_flag(env, "FMM_ALLOW_DEVICES"),
         allow_raw_ffmpeg=allow_raw,
-        bind_host=env.get("FMM_BIND_HOST", "127.0.0.1"),
+        bind_host=bind_host,
         max_sessions=_int(env, "FMM_MAX_SESSIONS", 8),
         session_ttl=_int(env, "FMM_SESSION_TTL", 600),
         max_sync_seconds=_int(env, "FMM_MAX_SYNC_SECONDS", 120),
         max_jobs=_int(env, "FMM_MAX_JOBS", max(1, (os.cpu_count() or 2) // 2)),
         max_live_seconds=_int(env, "FMM_MAX_LIVE_SECONDS", 7200),
+        http_port=http_port,
+        http_tokens=http_tokens,
         secrets={
             k.removeprefix(SECRET_PREFIX): v for k, v in env.items() if k.startswith(SECRET_PREFIX) and v
         },

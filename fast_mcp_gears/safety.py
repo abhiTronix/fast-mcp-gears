@@ -87,8 +87,14 @@ def check_url(url: str, allow_private: bool = False, push: bool = False) -> str:
     host = parts.hostname
     if not host:
         raise ToolError("URL has no host.")
+    check_host(host, port, allow_private)
+    return url
+
+
+def check_host(host: str, port: int | None = None, allow_private: bool = False) -> None:
+    """Refuse a host that resolves to any address that is not public."""
     if allow_private:
-        return url
+        return
     # ponytail: check-then-use; FFmpeg resolves the host again, so DNS rebinding can still swap in a
     # private address. Closing that needs pinning the resolved IP into the FFmpeg input (breaks TLS SNI).
     try:
@@ -100,9 +106,21 @@ def check_url(url: str, allow_private: bool = False, push: bool = False) -> str:
         if not _is_public(ip):
             raise ToolError(
                 f"Host {host!r} resolves to non-public address {ip}; "
-                "set FMM_ALLOW_PRIVATE_URLS=1 to allow LAN/loopback sources."
+                "set FMM_ALLOW_PRIVATE_URLS=1 to allow LAN/loopback addresses."
             )
-    return url
+
+
+def known_host(host: str) -> bool:
+    """Whether a Host header is an address, localhost or this machine's name. A web page that points its
+    own domain at a local server (DNS rebinding) sends something else.
+    """
+    name = ""
+    try:
+        name = urlsplit(f"//{host}").hostname or ""
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        return name in ("localhost", socket.gethostname().lower())
 
 
 # --------------------------------------------------------------------------- sources
@@ -341,6 +359,66 @@ FilterOps = TypeAdapter(list[FilterOp])
 def compile_filters(ops: Iterable[FilterOp]) -> str:
     """Compile validated ops into one `-vf` chain ("" for no ops)."""
     return ",".join(op.compile() for op in ops)
+
+
+# --------------------------------------------------------------------------- raw FFmpeg arguments
+
+# Options that name further files, change what the checks above set up, or write somewhere by themselves.
+_RAW_OPTIONS = {
+    "i", "y", "n", "attach", "dump_attachment", "filter_script", "filter_complex_script", "report", "progress",
+    "vstats", "vstats_file", "passlogfile", "stats_file", "sdp_file", "protocol_whitelist", "protocol_blacklist",
+    "safe", "init_hw_device", "opencl_options", "hls_segment_filename", "hls_key_info_file",
+    "hls_fmp4_init_filename", "segment_list",
+}
+# Options without a value: a word after one would be taken for another output file.
+_RAW_FLAGS = {
+    "an", "vn", "sn", "dn", "shortest", "re", "copyts", "start_at_zero", "autorotate", "noautorotate",
+    "accurate_seek", "noaccurate_seek", "bitexact", "ignore_unknown", "copy_unknown",
+    "autoscale", "noautoscale", "fix_sub_duration",
+}
+# Formats that read or write files named inside their input or options.
+_RAW_FORMATS = {
+    "concat", "hls", "dash", "sdp", "tee", "segment", "stream_segment", "ssegment", "lavfi", "imf",
+    "webm_dash_manifest",
+}
+# Filters that open files, load plugins or listen on the network.
+_RAW_FILTERS = re.compile(
+    r"(?<![\w.])(a?movie|subtitles|ass|lut1d|lut3d|a?sendcmd|a?zmq|frei0r(_src)?|ladspa|lv2|arnndn|whisper|ocr|sofalizer"
+    r"|removelogo|find_rect|cover_rect|program_opencl|openclsrc|coreimage(src)?|signature|libvmaf|vidstab\w+|dnn_\w+|sr"
+    r"|derain|nnedi|deshake|tonemapx)\s*(@\w+\s*)?(=|,|;|\[|$)", re.I)
+_RAW_FILE_ARGS = re.compile(r"\b(\w*file(name)?|log_path|result|custom_shader_path|datapath|model)\s*=", re.I)
+_RAW_PATHS = re.compile(
+    r"(^|[=:,;|\[\]])(~|/|\.\.|[a-z]:/|[a-z][a-z0-9+.-]*://|(file|concat|subfile|data|pipe|fd|cache|async|crypto|unix):)",
+    re.I)
+
+
+def check_raw(args: Sequence[str]) -> list[str]:
+    """Refuse raw FFmpeg options that would read or write files past the checked input and output. These are
+    guard rails for mistakes and for misled callers, not a sandbox: FFmpeg has too many ways to open a file.
+    """
+    option = None
+    for arg in [*args, "-end"]:
+        if re.match(r"-(?![\d.])", arg):
+            if option and option not in _RAW_FLAGS:  # it would swallow the next one, and free that one's value
+                raise ToolError(f"Option -{option} needs a value.")
+            option = arg[1:].split(":")[0].lower()
+            if not option or option in _RAW_OPTIONS or option.startswith("/"):
+                raise ToolError(f"Option {arg!r} is not allowed here; pass files as inputs and output.")
+            continue
+        if option is None or option in _RAW_FLAGS:
+            raise ToolError(f"{arg!r} does not belong to an option; pass files as inputs and output.")
+        # as FFmpeg's filter parser sees it: quotes and escapes gone, no space around separators
+        flat = re.sub(r"\s*([=:,;|\[\]])\s*", r"\1", re.sub(r"[\\']", "", arg)).strip()
+        if option == "f" and flat.lower() in _RAW_FORMATS:
+            raise ToolError(f"Format {arg!r} is not allowed here: it opens files of its own.")
+        found = _RAW_PATHS.search(flat) or re.match(r"[A-Za-z]:\\|\\\\", arg)  # C:\x, \\server
+        if option in ("vf", "af", "filter", "filter_complex", "lavfi", "bsf"):
+            found = found or _RAW_FILTERS.search(flat) or _RAW_FILE_ARGS.search(flat)
+        if found:
+            what = found[0].strip("=:,;|[]")
+            raise ToolError(f"{what!r} in {option!r} is not allowed here: it opens a file or address.")
+        option = None
+    return list(args)
 
 
 # --------------------------------------------------------------------------- secrets

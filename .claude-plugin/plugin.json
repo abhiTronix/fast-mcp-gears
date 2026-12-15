@@ -31,7 +31,7 @@
     "toolsets": {
       "type": "string",
       "title": "Tool groups",
-      "description": "Comma-separated tool groups to enable: inspect, frames, edit, live (cameras, streams, broadcasting), serve (local web servers).",
+      "description": "Comma-separated tool groups to enable: inspect, frames, edit, live (cameras, streams, broadcasting), serve (local web servers, WebRTC), network (send pictures to another machine).",
       "default": "inspect,frames,edit"
     },
     "allow_devices": {
@@ -56,6 +56,8 @@
         "${CLAUDE_PLUGIN_ROOT}",
         "--frozen",
         "--no-dev",
+        "--extra",
+        "live",
         "--quiet",
         "fast-mcp-gears"
       ],
@@ -75,7 +77,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "export UV_PROJECT_ENVIRONMENT=\"${CLAUDE_PLUGIN_DATA}/venv\"; set -- --project \"${CLAUDE_PLUGIN_ROOT}\" --frozen --no-dev --quiet; uv sync \"$@\" --check 2>/dev/null || { uv sync \"$@\" && echo '{\"systemMessage\": \"gears: dependencies installed. If /mcp shows the server as failed, run: /mcp reconnect plugin:gears:gears\"}'; }",
+            "command": "export UV_PROJECT_ENVIRONMENT=\"${CLAUDE_PLUGIN_DATA}/venv\"; set -- --project \"${CLAUDE_PLUGIN_ROOT}\" --frozen --no-dev --extra live --quiet; uv sync \"$@\" --check 2>/dev/null || { uv sync \"$@\" && echo '{\"systemMessage\": \"gears: dependencies installed. If /mcp shows the server as failed, run: /mcp reconnect plugin:gears:gears\"}'; }",
             "timeout": 1800,
             "statusMessage": "Checking gears dependencies (the first start downloads them)"
           }

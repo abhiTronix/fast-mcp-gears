@@ -29,7 +29,7 @@ class SessionList(BaseModel):
 async def list_sessions() -> SessionList:
     """List live sessions and queued, running and recently finished jobs."""
     return SessionList(
-        sessions=[jobs.JobStatus[None](**j.snapshot(with_result=False).model_dump()) for j in jobs.all_jobs()]
+        sessions=[jobs.JobStatus[None](**j.snapshot(with_result=False).model_dump()) for j in jobs.own_jobs()]
     )
 
 

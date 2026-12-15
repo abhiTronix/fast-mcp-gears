@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import socket
 import subprocess
 from pathlib import Path
 
@@ -280,3 +281,44 @@ def test_redact_variants_and_structures():
         "content": [{"type": "text", "text": "***"}, {"type": "image", "data": key}],
         "n": 1,
     }
+
+
+# --------------------------------------------------------------------------- raw FFmpeg options
+
+
+@pytest.mark.parametrize("args", [
+    [],
+    ["-ss", "5", "-t", "2.5"],
+    ["-vf", "scale=640:-2,drawbox=x=10:y=10,format=yuv420p", "-c:v", "libx264", "-crf", "23", "-an"],
+    ["-filter_complex", "[0:v]hflip[a];[a][1:v]overlay=x='if(gte(t,1),10,20)'[v]", "-map", "[v]", "-map", "-0:a"],
+    ["-af", "volumedetect", "-itsoffset", "-0.5"],
+    ["-metadata", "title=A movie: the model", "-shortest"],
+])
+def test_raw_options_allowed(args):
+    assert safety.check_raw(args) == args
+
+
+@pytest.mark.parametrize("args", [
+    ["out.mp4"], ["-an", "out.mp4"], ["-crf", "23", "out.mp4"],  # more outputs
+    ["-metadata", "-vf", "out.mp4"], ["-f", "matroska", "-ss"],  # an option that swallows the next one
+    ["-i", "x"], ["-I", "x"], ["-y"], ["-/vf", "x"], ["-", "x"], ["-attach", "x"], ["-progress", "x"],
+    ["-protocol_whitelist", "file,http"], ["-dump_attachment:t", "x"], ["-passlogfile", "x"],
+    ["-f", "concat"], ["-f", "tee"], ["-f", "Lavfi"], ["-f", "h\\ls"],
+    ["-vf", "movie=x.mp4"], ["-vf", "null, mo\\vie = x.mp4"], ["-vf", "'amovie'=x"], ["-vf", "movie@a=x"],
+    ["-vf", "drawtext=textfile=x"], ["-vf", "metadata=print:file=x"], ["-vf", "subtitles=x.srt"],
+    ["-vf", "drawtext=text=/etc/passwd"], ["-x", "../x"], ["-x", "~/x"], ["-x", "C:\\x"], ["-x", "http://h/"],
+    ["-x", "file:x"], ["-af", "azmq"], ["-filter:v", "frei0r=x"],
+])
+def test_raw_options_refused(args):
+    with pytest.raises(ToolError):
+        safety.check_raw(args)
+
+
+# --------------------------------------------------------------------------- hosts
+
+
+def test_known_host():
+    for host in ("localhost:80", "127.0.0.1", "[::1]:8000", "192.168.1.5:1", socket.gethostname()):
+        assert safety.known_host(host), host
+    for host in ("", "evil.example", "localhost.evil.example:80", "[::1"):
+        assert not safety.known_host(host), host

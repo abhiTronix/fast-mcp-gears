@@ -21,6 +21,7 @@ from mcp import Client, MCPError
 from mcp.client.stdio import StdioServerParameters
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import TypeAdapter, ValidationError
+from vidgear.gears import PiGear
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
@@ -88,8 +89,9 @@ def free_port() -> int:
 async def test_tools_and_prompt_are_registered(c):
     tools = {t.name: t for t in (await c.list_tools()).tools}
     assert {"open_source", "read_frames", "start_recording", "monitor_stream", "start_restream",
-            "start_live_adaptive_stream", "serve_directory", "start_preview_server"} <= set(tools)
-    assert "record_screen" not in tools  # only with FMM_ALLOW_DEVICES
+            "start_live_adaptive_stream", "serve_directory", "start_preview_server",
+            "start_webrtc_server"} <= set(tools)
+    assert not {"record_screen", "start_virtual_camera"} & set(tools)  # only with FMM_ALLOW_DEVICES
     assert all(t.output_schema and t.description for t in tools.values())
     text = (await c.get_prompt("go_live", {"source": "a", "destination": "b"})).messages[0].content.text
     assert "start_restream" in text and "confirm" in text
@@ -318,6 +320,97 @@ async def test_preview_h264_over_websocket(c, clip):
     s = await call(c, "open_source", source=PATTERN)
     assert "needs source" in await fails(c, "start_preview_server", session_id=s["session_id"], mode="h264")
     await close(c, s)
+
+
+def post(url: str, body: dict, **headers: str) -> tuple[int, bytes]:
+    request = urllib.request.Request(url, json.dumps(body).encode(), {"content-type": "application/json", **headers})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+@pytest.mark.parametrize("codec", ["auto", "h264"])
+async def test_webrtc(c, codec):
+    rtc = pytest.importorskip("aiortc", reason="needs the live extra")
+    s = await call(c, "open_source", source=PATTERN)
+    w = await call(c, "start_webrtc_server", session_id=s["session_id"], codec=codec)
+    url = w["result"]["url"]
+    page, _ = await asyncio.to_thread(get, url)
+    assert b"<video" in page
+    viewers = []
+    for _ in range(2):
+        viewer = rtc.RTCPeerConnection(rtc.RTCConfiguration(iceServers=[]))
+        viewers.append(viewer)
+        viewer.addTransceiver("video", direction="recvonly")
+        await viewer.setLocalDescription(await viewer.createOffer())
+        offer = {"sdp": viewer.localDescription.sdp, "type": "offer"}
+        assert (await asyncio.to_thread(post, f"{url}offer", offer, origin="http://evil.example"))[0] == 403
+        status, answer = await asyncio.to_thread(post, f"{url}offer", offer)
+        assert status == 200
+        answer = json.loads(answer)
+        await viewer.setRemoteDescription(rtc.RTCSessionDescription(answer["sdp"], answer["type"]))
+    for viewer in viewers:
+        async with asyncio.timeout(15):
+            frames = [await viewer.getReceivers()[0].track.recv() for _ in range(10)]
+        assert (frames[-1].width, frames[-1].height) == (320, 240)
+        await viewer.close()
+    assert (await close(c, w))["status"] == "completed"
+    await close(c, s)
+
+
+async def test_webrtc_refuses_private_ice_servers_and_unknown_secrets(c, env):
+    pytest.importorskip("aiortc", reason="needs the live extra")
+    s = (await call(c, "open_source", source=PATTERN))["session_id"]
+    turn = {"url": "turn:127.0.0.1", "username": "me", "credential_ref": "NOPE"}
+    assert "FMM_SECRET_NOPE" in await fails(c, "start_webrtc_server", session_id=s, ice_servers=[turn])
+    env.setenv("FMM_ALLOW_PRIVATE_URLS", "0")
+    config.settings.cache_clear()
+    assert "FMM_ALLOW_PRIVATE_URLS" in await fails(c, "start_webrtc_server", session_id=s, ice_servers=[turn])
+
+
+class FakePiGear(PiGear):
+    """Without libcamera: what the server needs from the real one."""
+
+    metadata = {"ExposureTime": 10000, "ColourGains": (1.5, 2.0), "CnnOutputTensor": [0.0] * 5000}  # noqa: RUF012
+
+    def __init__(self, camera_num, resolution, framerate, logging, controls):
+        assert (camera_num, controls) == (0, {"AnalogueGain": 2.0})
+        self.resolution = resolution
+
+    def start(self):
+        return self
+
+    def read(self):
+        return np.zeros((*self.resolution[::-1], 3), np.uint8)
+
+    def stop(self):
+        pass
+
+
+async def test_pi_camera(c, env):
+    source = {"pi_camera": 0, "controls": {"AnalogueGain": 2.0}}
+    assert "FMM_ALLOW_DEVICES" in await fails(c, "open_source", source=source)
+    env.setenv("FMM_ALLOW_DEVICES", "1")
+    config.settings.cache_clear()
+    assert "Cannot open Pi camera 0" in await fails(c, "open_source", source=source)  # no picamera2 here
+    env.setattr(live, "PiGear", FakePiGear)
+    s = await call(c, "open_source", source=source, resolution="320x240")
+    r = await call(c, "read_frames", session_id=s["session_id"])
+    assert r["width"] == 320 and r["camera"] == {"ExposureTime": 10000, "ColourGains": [1.5, 2.0]}
+    await close(c, s)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="v4l2loopback is Linux only")
+async def test_virtual_camera_without_the_module(env):
+    env.setenv("FMM_TOOLSETS", "live")
+    env.setenv("FMM_ALLOW_DEVICES", "1")
+    config.settings.cache_clear()
+    async with Client(server.build()) as client:
+        s = await call(client, "open_source", source=PATTERN)
+        assert "modprobe v4l2loopback video_nr=250" in await fails(
+            client, "start_virtual_camera", session_id=s["session_id"], device=250)
 
 
 async def test_idle_and_lifetime_limits(c, env):

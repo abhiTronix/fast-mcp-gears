@@ -30,7 +30,7 @@ from ..config import settings
 from . import READ_ONLY, READ_ONLY_OPEN, SOURCE_DOC, probe, source
 
 # Optional backends, probed without importing them.
-_BACKENDS = ("mss", "dxcam", "picamera2", "aiortc", "simplejpeg", "zmq", "uvicorn", "starlette", "yt_dlp")
+_BACKENDS = ("mss", "dxcam", "picamera2", "aiortc", "msgspec", "simplejpeg", "zmq", "uvicorn", "starlette", "yt_dlp")
 
 
 def _ffmpeg_lines(ffmpeg: str, flag: str) -> list[str]:

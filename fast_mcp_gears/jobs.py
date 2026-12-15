@@ -19,6 +19,7 @@ import time
 from collections.abc import Callable
 from typing import Any, Generic, Literal, TypeVar
 
+from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult, ContentBlock, TextContent
@@ -49,6 +50,12 @@ class JobStatus(BaseModel, Generic[T]):
     result: T | None = None
 
 
+def principal() -> str | None:
+    """Who is calling: the owner of the HTTP token, or None without one."""
+    token = get_access_token()
+    return token and token.client_id
+
+
 class Cancelled(Exception):
     """Raised inside the work once the job was stopped."""
 
@@ -61,6 +68,7 @@ class Job:
 
     def __init__(self, kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]], live: bool = False):
         self.id = secrets.token_urlsafe(16)
+        self.owner = principal()
         self.kind = kind
         self.work = work
         self.live = live
@@ -228,16 +236,21 @@ def get(session_id: str) -> Job:
     with _lock:
         _purge()
         job = _jobs.get(session_id)
-    if job is None:
+    if job is None or job.owner != principal():
         raise ToolError("Unknown or expired session_id; start the work again to get a new one.")
     job.touch()
     return job
 
 
 def all_jobs() -> list[Job]:
+    """Everyone's jobs. What a caller may see is `get` and `own_jobs`."""
     with _lock:
         _purge()
         return list(_jobs.values())
+
+
+def own_jobs() -> list[Job]:
+    return [j for j in all_jobs() if j.owner == principal()]
 
 
 def forget(job: Job) -> None:

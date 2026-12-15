@@ -26,7 +26,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult
 from pydantic import BaseModel, ConfigDict, Field
-from vidgear.gears import CamGear, ScreenGear, StreamGear
+from vidgear.gears import CamGear, PiGear, ScreenGear, StreamGear
 from vidgear.gears.stabilizer import Stabilizer, StabilizerMode
 
 from .. import jobs, media, safety
@@ -48,6 +48,7 @@ from . import (
     probe,
     result,
     run,
+    secret,
     staged,
 )
 from . import output as _output
@@ -60,6 +61,7 @@ PUSH_FORMATS = {"rtmp": "flv", "rtmps": "flv", "rtsp": "rtsp", "rtsps": "rtsp", 
 
 Source = Annotated[str | None, Field(description=f"{SOURCE_DOC} Give this or session_id")]
 SessionId = Annotated[str | None, Field(description="An open_source session, used instead of source. It has no audio")]
+OpenSession = Annotated[str, Field(description="From open_source; its pictures are sent, without sound")]
 MaxDuration = Annotated[float | None, Field(gt=0, description="Stop by itself after this many seconds")]
 Bitrate = Annotated[str, Field(pattern=r"^\d+(\.\d+)?[kM]$", description="Such as 3M or 800k")]
 
@@ -90,7 +92,7 @@ def open_session(session_id: str) -> jobs.Job:
     if job.done:
         raise ToolError(f"This session has ended ({job.error or job.status}); open the source again.")
     if job.feed is None or job.feed.frame is None:
-        raise ToolError("This session has no frames; use one from open_source.")
+        raise ToolError("This session has no frames (yet); use one from open_source or a receiver that gets some.")
     return job
 
 
@@ -115,6 +117,13 @@ class Camera(_Source):
     camera: int = Field(ge=0, description="Index from list_capture_devices. Needs FMM_ALLOW_DEVICES=1")
 
 
+class PiCamera(_Source):
+    pi_camera: int = Field(ge=0, description="Raspberry Pi camera module. Needs FMM_ALLOW_DEVICES=1")
+    controls: dict[str, bool | int | float | list[float]] = Field(
+        default={}, description='libcamera controls, such as {"ExposureTime": 10000, "AnalogueGain": 2.0}; '
+        "ones that the sensor lacks are ignored")
+
+
 class Screen(_Source):
     screen: int = Field(ge=0, description="Monitor index, 0 = all, 1 = primary. Needs FMM_ALLOW_DEVICES=1")
     region: Region | None = None
@@ -132,6 +141,7 @@ class Feed:
     def __init__(self, job: jobs.Job, label: str, fps: float):
         self.job, self.label, self.fps = job, label, fps
         self.frame: np.ndarray | None = None
+        self.gear: Any = None
         self.count = 0
         self.times: deque[float] = deque(maxlen=120)
         self.started = time.monotonic()
@@ -193,11 +203,26 @@ def paced(
         job.report(n / fps, limit)
 
 
+def newest(job: jobs.Job, feed: Feed, limit: float | None) -> Iterator[np.ndarray]:
+    """Every frame of a session once, without those that came while the last one was being used."""
+    start, seen = time.monotonic(), 0
+    while (done := time.monotonic() - start) < _seconds(limit) and not job.cancel.is_set():
+        frame, count = feed.grab(), feed.count
+        if frame is None:
+            return
+        if count == seen:
+            job.cancel.wait(0.005)
+            continue
+        seen = count
+        yield frame
+        job.report(done, limit)
+
+
 @contextlib.contextmanager
 def _device(open_gear: Callable[[], Any], what: str) -> Iterator[Any]:
     try:
         gear = open_gear()
-    except (RuntimeError, ValueError, OSError) as e:
+    except (RuntimeError, ValueError, OSError, ImportError) as e:
         raise ToolError(f"Cannot open {what}: {e}") from None
     try:
         yield gear.start()
@@ -230,11 +255,11 @@ def _decoded(job: jobs.Job, gear: Any) -> Iterator[np.ndarray]:
 @contextlib.contextmanager
 def _open(
     job: jobs.Job,
-    source: tuple[str, list[str]] | Camera | Screen | Pattern,
+    source: tuple[str, list[str]] | Camera | PiCamera | Screen | Pattern,
     size: tuple[int, int] | None,
     fps: int | None,
-) -> Iterator[tuple[float, Iterator[np.ndarray]]]:
-    """`(nominal fps, frames)` of a source."""
+) -> Iterator[tuple[Any, float, Iterator[np.ndarray]]]:
+    """`(gear, nominal fps, frames)` of a source."""
     if isinstance(source, Camera):
         want = {"CAP_PROP_FPS": fps} if fps else {}
         if size:
@@ -242,10 +267,15 @@ def _open(
         with _device(lambda: CamGear(source=source.camera, logging=False, **CAMERA, **want),
                      f"camera {source.camera}") as gear:
             rate = fps or gear.framerate or 30.0
-            yield rate, _latest(job, gear, rate)
+            yield gear, rate, _latest(job, gear, rate)
+    elif isinstance(source, PiCamera):
+        rate = fps or 30
+        with _device(lambda: PiGear(camera_num=source.pi_camera, resolution=size or (640, 480), framerate=rate,
+                                    logging=False, controls=source.controls), f"Pi camera {source.pi_camera}") as gear:
+            yield gear, rate, _latest(job, gear, rate)
     elif isinstance(source, Screen):
         with _screen(source) as gear:
-            yield fps or 15, _latest(job, gear, fps or 15)
+            yield gear, fps or 15, _latest(job, gear, fps or 15)
     else:
         params: dict[str, Any] = {"-vf": f"fps={fps}"} if fps else {}
         if isinstance(source, Pattern):
@@ -253,12 +283,13 @@ def _open(
             params = {"source_demuxer": "lavfi"}
             source = f"{source.pattern}=size={source.width}x{source.height}:rate={fps or 30}", ["-re"]
         with decoder(*source, **params) as gear:
-            yield fps or gear.framerate or 25.0, _decoded(job, gear)
+            yield gear, fps or gear.framerate or 25.0, _decoded(job, gear)
 
 
 async def open_source(
-    source: Annotated[str | Camera | Screen | Pattern, Field(
-        description=f'{SOURCE_DOC} Or {{"camera": 0}}, {{"screen": 1}}, or {{"pattern": "testsrc2"}} for a test one')],
+    source: Annotated[str | Camera | PiCamera | Screen | Pattern, Field(
+        description=f'{SOURCE_DOC} Or {{"camera": 0}}, {{"pi_camera": 0}}, {{"screen": 1}}, or '
+        '{"pattern": "testsrc2"} for a test one')],
     resolution: Annotated[str | None, Field(
         pattern=r"^[1-9]\d{1,3}x[1-9]\d{1,3}$", description="Resize to this, such as 1280x720")] = None,
     fps: Annotated[int | None, Field(ge=1, le=120, description="Default: the source's own; 15 for a screen")] = None,
@@ -280,8 +311,9 @@ async def open_source(
 
     def work(job: jobs.Job):
         steady = Stabilizer(mode=StabilizerMode[stabilize.upper()]) if stabilize else None
-        with _open(job, opened, size, fps) as (rate, frames):
+        with _open(job, opened, size, fps) as (gear, rate, frames):
             feed = Feed(job, label, rate)
+            feed.gear = gear
             for frame in frames:
                 if size and frame.shape[1::-1] != size:
                     frame = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
@@ -303,6 +335,16 @@ class LiveFrames(BaseModel):
     width: int = Field(description="Frame size before resizing for the model")
     height: int
     measured_fps: float | None
+    camera: dict[str, Any] | None = Field(None, description="Pi camera only: exposure, gain, sensor time, ...")
+
+
+def _camera_metadata(gear: Any) -> dict[str, Any] | None:
+    """The plain values: a neural-network sensor also puts whole tensors there."""
+    if not isinstance(gear, PiGear) or not gear.metadata:
+        return None
+    plain = (bool, int, float, str)
+    return {k: v for k, v in gear.metadata.items() if isinstance(v, plain)
+            or (isinstance(v, (list, tuple)) and len(v) <= 16 and all(isinstance(x, plain) for x in v))}
 
 
 async def read_frames(
@@ -323,7 +365,8 @@ async def read_frames(
         seen = feed.count
     info = feed.info()
     data = LiveFrames(
-        at_sec=[round(a, 2) for a in ats], width=info.width, height=info.height, measured_fps=info.measured_fps
+        at_sec=[round(a, 2) for a in ats], width=info.width, height=info.height, measured_fps=info.measured_fps,
+        camera=_camera_metadata(feed.gear),
     )
     if count > 1 and return_as == "contact_sheet":
         frames = [media.contact_sheet(frames, [f"{a:.1f}s" for a in ats])]
@@ -541,13 +584,11 @@ def _destination(url: str, key_ref: str | None) -> str:
         if "{key}" in url:
             raise ToolError("The URL has a {key} placeholder; name the key with stream_key_ref.")
     else:
-        secrets = settings().secrets
-        if key_ref not in secrets:
-            raise ToolError(f"No secret {key_ref!r}; set FMM_SECRET_{key_ref}. Known: {sorted(secrets) or 'none'}.")
+        key = secret(key_ref)
         if "{key}" in (urlsplit(url).hostname or ""):
             raise ToolError("The stream key cannot be part of the host name.")
         safety.check_url(url.replace("{key}", "key"), settings().allow_private_urls, push=True)
-        url = url.replace("{key}", secrets[key_ref]) if "{key}" in url else f"{url.rstrip('/')}/{secrets[key_ref]}"
+        url = url.replace("{key}", key) if "{key}" in url else f"{url.rstrip('/')}/{key}"
     return safety.check_url(url, settings().allow_private_urls, push=True)
 
 
@@ -697,6 +738,41 @@ async def start_live_adaptive_stream(
     return await jobs.run_live("start_live_adaptive_stream", work)
 
 
+# --------------------------------------------------------------------------- virtual camera
+
+
+class VirtualCamera(BaseModel):
+    device: str = Field(description="Choose it as the camera in another program")
+
+
+async def start_virtual_camera(
+    session_id: OpenSession,
+    device: Annotated[int, Field(ge=0, le=255, description="N of the v4l2loopback device /dev/videoN")],
+    max_duration: MaxDuration = None,
+) -> Annotated[CallToolResult, JobStatus[VirtualCamera]]:
+    """Show an open_source session as a camera that other programs on this Linux machine can use, such as a
+    video call. Needs the v4l2loopback kernel module. Returns a session_id; close_session ends it.
+    """
+    feed: Feed = open_session(session_id).feed
+    path = Path(f"/dev/video{device}")
+    if not path.is_char_device():
+        raise ToolError(f"There is no {path}; load the module with: sudo modprobe v4l2loopback video_nr={device}")
+    data = VirtualCamera(device=str(path))
+
+    def work(job: jobs.Job):
+        def frames() -> Iterator[np.ndarray]:
+            for n, frame in enumerate(paced(job, feed.grab, feed.fps, _seconds(max_duration))):
+                yield frame
+                if n > feed.fps and not job.ready.is_set():  # a device that takes no pictures has failed by then
+                    job.publish(data)
+
+        encode(str(path), frames(), {"-input_framerate": feed.fps, "-vf": EVEN, "-vcodec": "rawvideo",
+                                     "-pix_fmt": "yuv420p", "-f": "v4l2"}, patience=5)
+        return data, []
+
+    return await jobs.run_live("start_virtual_camera", work)
+
+
 TOOLS = [
     (open_source, ToolAnnotations(
         readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True)),
@@ -708,3 +784,5 @@ TOOLS = [
     (start_live_adaptive_stream, WRITES_OPEN),
 ]
 DEVICE_TOOLS = [(record_screen, WRITES)]
+if sys.platform == "linux":
+    DEVICE_TOOLS.append((start_virtual_camera, WRITES))

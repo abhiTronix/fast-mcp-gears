@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import mimetypes
 import os
 import re
@@ -92,6 +93,19 @@ def output(path: str, overwrite: bool) -> Path:
     return safety.output_path(path, settings().output_dir, overwrite)
 
 
+def secret(name: str) -> str:
+    """The value of `FMM_SECRET_<name>`. Results never show it: they are all redacted."""
+    secrets = settings().secrets
+    if name not in secrets:
+        raise ToolError(f"No secret {name!r}; set FMM_SECRET_{name}. Known: {sorted(secrets) or 'none'}.")
+    return secrets[name]
+
+
+def needs(module: str) -> None:
+    if importlib.util.find_spec(module) is None:
+        raise ToolError(f"This tool needs {module}; install the server with its `live` extra: fast-mcp-gears[live].")
+
+
 class OutputFile(BaseModel):
     path: str = Field(description="Absolute path on the server")
     uri: str = Field(description="fmm://outputs/... resource URI to read the file")
@@ -145,9 +159,9 @@ def encode(target: str, frames: Iterable[Any], params: dict[str, Any], patience:
 _ERROR = re.compile(r"(?:\[[^\]]* @ [^\]]*\] )?\[(?:error|fatal|panic)\] (.*)")
 
 
-def run(args: list[str], progress: Callable[[float, float], None], cancel: threading.Event) -> None:
+def run(args: list[str], progress: Callable[[float, float], None], cancel: threading.Event) -> str:
     """Run FFmpeg once; a failure raises `ToolError` with FFmpeg's own error lines. A cancelled run
-    returns normally: FFmpeg closes its output on SIGTERM.
+    returns normally: FFmpeg closes its output on SIGTERM. Returns the end of FFmpeg's log.
     """
     # level+info: `Duration:`/`time=` lines for progress, and errors marked as such
     cmd = [settings().ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "level+info", *args]
@@ -156,6 +170,7 @@ def run(args: list[str], progress: Callable[[float, float], None], cancel: threa
         lines = proc.stderr.splitlines()
         errors = [m[1] for line in lines if (m := _ERROR.match(line))] or lines[-5:]
         raise ToolError(f"FFmpeg failed (exit {proc.returncode}): {chr(10).join(errors)[-1500:] or 'no output'}")
+    return proc.stderr
 
 
 async def ffmpeg(

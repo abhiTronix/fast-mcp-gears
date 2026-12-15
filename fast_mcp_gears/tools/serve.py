@@ -15,35 +15,24 @@ from urllib.parse import quote, urlsplit
 import uvicorn
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult, ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.applications import Starlette
 from starlette.datastructures import Headers
 from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import PlainTextResponse
 from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
-from vidgear.gears.asyncio import WebGear
+from vidgear.gears.asyncio import WebGear, WebGear_RTC
 from vidgear.gears.helper import Backend
 
-from .. import jobs, media
+from .. import jobs, media, safety
 from ..config import settings
 from ..jobs import JobStatus
-from .live import Feed, SessionId, Source, live_source, one_of
+from . import needs, secret
+from .live import Feed, OpenSession, SessionId, Source, live_source, one_of, open_session
 
 Port = Annotated[int, Field(ge=0, le=65535, description="0 = any free port")]
 MAX_VIEWERS = 16
-
-
-def _known_host(host: str) -> bool:
-    """An address, localhost or this machine's name. A web page that points its own domain at this
-    server (DNS rebinding) is refused.
-    """
-    try:
-        name = urlsplit(f"//{host}").hostname or ""
-        ipaddress.ip_address(name)
-        return True
-    except ValueError:
-        return name in ("localhost", socket.gethostname().lower())
 
 
 class _Guard:
@@ -57,9 +46,9 @@ class _Guard:
             return await self.app(scope, receive, send)
         headers = Headers(scope=scope)
         host, origin = headers.get("host", ""), headers.get("origin")
-        # browsers let any page open a WebSocket, so its origin must be our own page
-        foreign = scope["type"] == "websocket" and origin and urlsplit(origin).netloc != host
-        if foreign or not _known_host(host):
+        # browsers let any page open a WebSocket or post a form, so the origin must be our own page
+        active = scope["type"] == "websocket" or scope["method"] == "POST"
+        if (active and origin and urlsplit(origin).netloc != host) or not safety.known_host(host):
             return await PlainTextResponse("Forbidden", 403)(scope, receive, send)
 
         async def used(message: Any) -> None:
@@ -199,5 +188,67 @@ async def start_preview_server(
     return await jobs.run_live("start_preview_server", work)
 
 
+class IceServer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(
+        pattern=r"^(stun|turns?):[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?(\?transport=(udp|tcp))?$",
+        description="Such as stun:stun.example.com:3478 or turn:turn.example.com:3478")
+    username: str | None = None
+    credential_ref: str | None = Field(None, description="Name of the password: X for FMM_SECRET_X")
+
+
+class _Viewed:
+    """An open session as WebGear_RTC reads it. Reading counts as use: the pictures do not go over HTTP."""
+
+    def __init__(self, job: jobs.Job, feed: Feed):
+        self.job, self.feed, self.framerate = job, feed, feed.fps
+
+    def read(self) -> Any:
+        self.job.touch()
+        return self.feed.grab()
+
+    def stop(self) -> None:
+        """The session goes on without viewers."""
+
+
+class WebRTC(BaseModel):
+    url: str = Field(description="Page to open in a browser")
+
+
+async def start_webrtc_server(
+    session_id: OpenSession,
+    codec: Annotated[Literal["auto", "vp8", "h264"], Field(description="auto lets browser and server agree")] = "auto",
+    size_reduction: Annotated[int, Field(ge=0, lt=90, description="Make the picture smaller by this percentage")] = 0,
+    ice_servers: Annotated[list[IceServer], Field(
+        max_length=4, description="STUN/TURN servers, only needed for viewers outside this network. Everyone who "
+        "opens the page gets to see them, password included")] = [],  # noqa: B006 (pydantic copies it)
+    port: Port = 0,
+) -> Annotated[CallToolResult, JobStatus[WebRTC]]:
+    """Show an open_source session on a web page over WebRTC: less delay and far less bandwidth than
+    start_preview_server, for several viewers. The page is reachable from this machine only, unless the server
+    was set up otherwise. Returns a session_id; close_session stops it.
+    """
+    needs("aiortc")
+    feed: Feed = open_session(session_id).feed
+    ice = []
+    for s in ice_servers:
+        host, _, number = s.url.split(":", 1)[1].partition("?")[0].partition(":")
+        await asyncio.to_thread(safety.check_host, host, int(number or 3478), settings().allow_private_urls)
+        ice.append({"urls": s.url} | ({"username": s.username} if s.username else {})
+                   | ({"credential": secret(s.credential_ref)} if s.credential_ref else {}))
+
+    def work(job: jobs.Job):
+        sock, base = _listen(port)
+        data = WebRTC(url=f"{base}/")
+        with sock, tempfile.TemporaryDirectory(prefix="fmm-webrtc-", ignore_cleanup_errors=True) as folder:
+            web = WebGear_RTC(
+                logging=False, custom_stream=_Viewed(job, feed), custom_data_location=folder,
+                frame_size_reduction=size_reduction, ice_servers=ice, **({} if codec == "auto" else {"codec": codec}))
+            _run(job, web(), sock, data)
+        return data, []
+
+    return await jobs.run_live("start_webrtc_server", work)
+
+
 SERVES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True)
-TOOLS = [(serve_directory, SERVES), (start_preview_server, SERVES)]
+TOOLS = [(serve_directory, SERVES), (start_preview_server, SERVES), (start_webrtc_server, SERVES)]

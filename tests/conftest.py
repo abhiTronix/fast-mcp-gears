@@ -75,7 +75,8 @@ def env(monkeypatch: pytest.MonkeyPatch, media_root: Path, tmp_path: Path) -> py
     monkeypatch.setenv("FMM_ROOTS", str(media_root))
     monkeypatch.setenv("FMM_OUTPUT_DIR", str(tmp_path / "out"))
     for var in ("FMM_TOOLSETS", "FMM_ALLOW_PRIVATE_URLS", "FMM_ALLOW_DEVICES", "FMM_ALLOW_RAW_FFMPEG",
-                "FMM_MAX_SYNC_SECONDS", "FMM_MAX_JOBS", "FMM_MAX_SESSIONS", "FMM_SESSION_TTL", "FMM_MAX_LIVE_SECONDS"):
+                "FMM_MAX_SYNC_SECONDS", "FMM_MAX_JOBS", "FMM_MAX_SESSIONS", "FMM_SESSION_TTL", "FMM_MAX_LIVE_SECONDS",
+                "FMM_HTTP_PORT", "FMM_HTTP_TOKEN", "FMM_BIND_HOST"):
         monkeypatch.delenv(var, raising=False)
     config.settings.cache_clear()
     yield monkeypatch

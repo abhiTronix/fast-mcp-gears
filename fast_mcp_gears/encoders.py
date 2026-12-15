@@ -29,7 +29,8 @@ def options(
     name = ["-c:v", ENCODERS[hw][codec]]
     if hw == "nvenc":
         rate = ["-b:v", bitrate] if bitrate else ["-cq", q, "-b:v", "0"]
-        return [], [], [*name, *rate, "-pix_fmt", "yuv420p"]
+        # decode there too; FFmpeg falls back to the CPU for what the GPU cannot decode
+        return ["-hwaccel", "cuda"], [], [*name, *rate, "-pix_fmt", "yuv420p"]
     if hw == "vaapi":
         # without a node FFmpeg is left to fail on the default path, with a clear message
         node = next(iter(sorted(Path("/dev/dri").glob("renderD*"))), "/dev/dri/renderD128")
