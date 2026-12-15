@@ -79,7 +79,3 @@ def main() -> None:
     except (RuntimeError, ValueError, OSError) as e:
         sys.exit(f"fast-mcp-gears: {e}")
     server.run()
-
-
-if __name__ == "__main__":
-    main()

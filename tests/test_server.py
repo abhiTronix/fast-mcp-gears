@@ -115,7 +115,7 @@ async def test_resources(client, env):
 async def test_stdio_round_trip(env):
     """The real entry point over stdio: no stray bytes on stdout break the JSON-RPC stream."""
     params = StdioServerParameters(
-        command=sys.executable, args=["-m", "fast_mcp_gears.server"], env=dict(os.environ)
+        command=sys.executable, args=["-m", "fast_mcp_gears"], env=dict(os.environ)
     )
     async with Client(params) as c:
         tools = {t.name for t in (await c.list_tools()).tools}
