@@ -1,0 +1,86 @@
+{
+  "name": "gears",
+  "description": "Probe, view and edit video and audio with FFmpeg and VidGear: metadata, frames and contact sheets, trims, GIFs, audio extract and replace.",
+  "author": {
+    "name": "abhiTronix",
+    "url": "https://github.com/abhiTronix"
+  },
+  "homepage": "https://github.com/abhiTronix/fast-mcp-gears",
+  "repository": "https://github.com/abhiTronix/fast-mcp-gears",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "video",
+    "audio",
+    "ffmpeg",
+    "vidgear"
+  ],
+  "network": {
+    "hosts": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  },
+  "userConfig": {
+    "media_roots": {
+      "type": "directory",
+      "title": "Media folder",
+      "description": "Folder the server may read media from. Outputs go to its fmm-output subfolder.",
+      "required": true
+    },
+    "toolsets": {
+      "type": "string",
+      "title": "Tool groups",
+      "description": "Comma-separated tool groups to enable.",
+      "default": "inspect,frames,edit"
+    },
+    "allow_devices": {
+      "type": "boolean",
+      "title": "Allow screen and camera",
+      "description": "Enable the screenshot and camera snapshot tools.",
+      "default": false
+    },
+    "allow_private_urls": {
+      "type": "boolean",
+      "title": "Allow private-network URLs",
+      "description": "Allow sources on loopback, private or link-local addresses (LAN cameras).",
+      "default": false
+    }
+  },
+  "mcpServers": {
+    "gears": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--project",
+        "${CLAUDE_PLUGIN_ROOT}",
+        "--frozen",
+        "--no-dev",
+        "--quiet",
+        "fast-mcp-gears"
+      ],
+      "env": {
+        "UV_PROJECT_ENVIRONMENT": "${CLAUDE_PLUGIN_DATA}/venv",
+        "FMM_ROOTS": "${user_config.media_roots}",
+        "FMM_TOOLSETS": "${user_config.toolsets}",
+        "FMM_ALLOW_DEVICES": "${user_config.allow_devices}",
+        "FMM_ALLOW_PRIVATE_URLS": "${user_config.allow_private_urls}"
+      }
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "export UV_PROJECT_ENVIRONMENT=\"${CLAUDE_PLUGIN_DATA}/venv\"; set -- --project \"${CLAUDE_PLUGIN_ROOT}\" --frozen --no-dev --quiet; uv sync \"$@\" --check 2>/dev/null || { uv sync \"$@\" && echo '{\"systemMessage\": \"gears: dependencies installed. If /mcp shows the server as failed, run: /mcp reconnect plugin:gears:gears\"}'; }",
+            "timeout": 1800,
+            "statusMessage": "Checking gears dependencies (the first start downloads them)"
+          }
+        ]
+      }
+    ]
+  }
+}

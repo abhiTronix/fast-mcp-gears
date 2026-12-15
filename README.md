@@ -19,9 +19,44 @@ uv sync                     # or: pip install -e .
 
 [uv](https://docs.astral.sh/uv/) installs the exact versions pinned in `uv.lock`, plus the `dev` group.
 
+## Use as a Claude Code plugin
+
+This repository is also a Claude Code plugin and its own marketplace. With [uv](https://docs.astral.sh/uv/) and FFmpeg on `PATH`, install it from a Claude Code session:
+
+```text
+/plugin marketplace add abhiTronix/fast-mcp-gears
+/plugin install gears@fast-mcp-gears
+```
+
+Or from your shell:
+
+```sh
+claude plugin install gears --marketplace abhiTronix/fast-mcp-gears \
+  --config media_roots=/path/to/media
+```
+
+The plugin asks for these settings; change them later with `/plugin configure gears@fast-mcp-gears`:
+
+| Option | Default | Sets |
+|---|---|---|
+| `media_roots` | (required) | `FMM_ROOTS` |
+| `toolsets` | `inspect,frames,edit` | `FMM_TOOLSETS` |
+| `allow_devices` | `false` | `FMM_ALLOW_DEVICES` |
+| `allow_private_urls` | `false` | `FMM_ALLOW_PRIVATE_URLS` |
+
+The first session installs the server's locked dependencies (about 325 MB of downloads and cache), which can take several minutes. Claude Code's 30-second MCP startup limit usually passes first, so `/mcp` shows the `gears` server as failed while the install continues. When the plugin reports that its dependencies are installed, run:
+
+```text
+/mcp reconnect plugin:gears:gears
+```
+
+Later sessions connect on their own. Claude Code holds your first prompt until the install ends; press `Esc` to take the prompt back.
+
+The Claude Desktop app does not load plugins in WSL sessions; use the `claude mcp add` command below there.
+
 ## Use with an MCP client
 
-The server speaks MCP over stdio. For Claude Code:
+The server speaks MCP over stdio. For Claude Code without the plugin:
 
 ```sh
 claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
