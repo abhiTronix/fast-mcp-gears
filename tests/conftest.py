@@ -32,6 +32,10 @@ CLIPS: dict[str, list[str]] = {
     # top-field-first interlaced, 30 frames/s from a 60 fps source
     "interlaced.mp4": ["-f", "lavfi", "-i", "testsrc2=size=320x240:rate=60:duration=2",
                        "-vf", "interlace=scan=tff,setfield=tff", *_H264, "-flags", "+ildct+ilme"],
+    # a keyframe exactly every 15 frames
+    "gop.mp4": ["-f", "lavfi", "-i", _SRC.format(d=2), *_H264, "-g", "15", "-keyint_min", "15", "-sc_threshold", "0"],
+    # 1 s of test pattern, then its last frame held for 1 s
+    "frozen.mp4": ["-f", "lavfi", "-i", _SRC.format(d=1), "-vf", "tpad=stop_mode=clone:stop_duration=1", *_H264],
     "two_streams.mkv": ["-f", "lavfi", "-i", _SRC.format(d=2), "-f", "lavfi", "-i",
                         "smptebars=size=320x240:rate=30:duration=2", "-map", "0:v", "-map", "1:v", *_H264],
 }
@@ -68,7 +72,8 @@ def env(monkeypatch: pytest.MonkeyPatch, media_root: Path, tmp_path: Path) -> py
     """
     monkeypatch.setenv("FMM_ROOTS", str(media_root))
     monkeypatch.setenv("FMM_OUTPUT_DIR", str(tmp_path / "out"))
-    for var in ("FMM_TOOLSETS", "FMM_ALLOW_PRIVATE_URLS", "FMM_ALLOW_DEVICES", "FMM_ALLOW_RAW_FFMPEG"):
+    for var in ("FMM_TOOLSETS", "FMM_ALLOW_PRIVATE_URLS", "FMM_ALLOW_DEVICES", "FMM_ALLOW_RAW_FFMPEG",
+                "FMM_MAX_SYNC_SECONDS", "FMM_MAX_JOBS", "FMM_MAX_SESSIONS", "FMM_SESSION_TTL"):
         monkeypatch.delenv(var, raising=False)
     config.settings.cache_clear()
     yield monkeypatch

@@ -3,14 +3,14 @@
 A high-performance Model Context Protocol (MCP) server for real-time video and audio processing, powered by the [VidGear](https://github.com/abhiTronix/vidgear) Python framework and [DeFFcode](https://github.com/abhiTronix/deffcode).
 
 > [!NOTE]
-> **Early development.** An agent can probe, view and convert local files and public URLs (HLS included). Long-running jobs with progress, analysis and live sessions are coming next.
+> **Early development.** An agent can probe, watch, analyse, edit and package local files, and read public URLs (HLS included). Long jobs report progress and can run in the background. Live sessions are coming next.
 
 **Get started:** [Claude Code plugin](#use-as-a-claude-code-plugin) · [other MCP clients](#use-with-an-mcp-client) · [tools](#tools) · [configuration](#configuration) · [safety](#safety)
 
 ## Requirements
 
 - Python 3.11+
-- FFmpeg on `PATH`, or set `FMM_FFMPEG` to the binary. On Windows, install it with WinGet, Chocolatey or Scoop and point `FMM_FFMPEG` at the real `ffmpeg.exe`, not a package-manager shim. The server checks FFmpeg at startup and exits if it is missing.
+- FFmpeg 5.1 or newer on `PATH`, or set `FMM_FFMPEG` to the binary. On Windows, install it with WinGet, Chocolatey or Scoop and point `FMM_FFMPEG` at the real `ffmpeg.exe`, not a package-manager shim. The server checks FFmpeg at startup and exits if it is missing.
 
 ## Install
 
@@ -138,7 +138,7 @@ Read-only facts about the server, its FFmpeg and your media.
 
 | Tool | What it does |
 |---|---|
-| `system_info` | Versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and build flags, hardware accelerators, optional backends, display availability, enabled toolsets, readable roots, output directory and limits. Call it first. |
+| `system_info` | Versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and build flags, which video encoders work on this machine (and why the others do not), hardware accelerators, optional backends, display availability, enabled toolsets, readable roots, output directory and limits. Call it first. |
 | `list_ffmpeg_capabilities` | What this FFmpeg build supports: `encoders`, `decoders`, `demuxers`, `pixfmts` (with bits per pixel), `protocols`, `hwaccels` or `filters`, with an optional substring filter. |
 | `probe_media` | Resolution, fps, codec and profile, duration, frame count, bitrates, rotation, SAR/DAR, colour/HDR, field order and audio; `detail="full"` adds every stream, tags, chapters and programs. `warnings` say what needs fixing (interlaced, anamorphic, HDR, …). |
 | `list_capture_devices` | Cameras and monitors with the index to capture from. |
@@ -151,12 +151,16 @@ Images for the model.
 |---|---|
 | `grab_frame` | One frame at `at_sec`, resized to `max_dim`; optionally saved at full size. |
 | `extract_frames` | Frames at explicit `timestamps`, every `every_sec` seconds, or `count` evenly spaced, returned as one labelled contact sheet (default), separate images, or JPEG files. |
+| `extract_keyframes` | The first keyframes after `start`, as a contact sheet, images or files. Fast, because nothing else is decoded. |
+| `storyboard` | A whole video in one image: pictures from every scene, labelled with scene number and time, plus the list of scenes. The cheapest way for a model to watch a video. |
+| `analyze_video` | Scene cuts, black and frozen parts, variable frame rate, and GOP structure (keyframe distance, I/P/B counts), as numbers. |
+| `frame_timeline` | Timestamp, type and keyframe flag of single frames, in pages. |
 | `capture_screenshot` | A monitor or a region of it. Only with `FMM_ALLOW_DEVICES=1`. |
 | `capture_camera_snapshot` | One picture from a camera. Only with `FMM_ALLOW_DEVICES=1`. |
 
 ### `edit`
 
-Each tool runs one FFmpeg process and returns the file as a resource link.
+Each tool is a [job](#long-jobs) and returns its file as a resource link.
 
 | Tool | What it does |
 |---|---|
@@ -166,8 +170,33 @@ Each tool runs one FFmpeg process and returns the file as a resource link.
 | `extract_audio` | The audio track, copied or encoded to AAC, MP3, Opus, FLAC or WAV. |
 | `replace_audio` | Swap a video's audio for another track, with an optional offset. |
 | `images_to_video` | An image sequence (`img_%03d.png` or a glob) or a single still, with optional typed filters. |
+| `transcode_video` | Convert codec (H.264, HEVC, AV1, VP9 or copy), quality or bitrate, container and audio, with typed filters and optional hardware encoding (`nvenc`, `vaapi`, `qsv`). |
+| `stabilize_video` | Remove camera shake with VidGear's ASW or Kalman stabilizer, keeping audio in sync. |
+| `compose_videos` | Side by side, stacked, grid, picture-in-picture, or joined with crossfades. |
+| `add_watermark` | A logo over the whole video, with position, size and opacity. |
+| `package_adaptive_stream` | A DASH or HLS folder (manifest and segments) from a video file, in one or more resolutions. |
 
-They run synchronously and stop after `FMM_MAX_SYNC_SECONDS`; a failed or timed-out run leaves no partial file.
+Hardware encoding needs an FFmpeg build, a GPU and a driver that support it. `system_info` tries each hardware encoder and reports `ok` or the reason it cannot be used, such as a missing driver. `transcode_video` makes the same check first and refuses with that reason; it never switches to the CPU on its own.
+
+### Long jobs
+
+The `edit` tools, `analyze_video` and `storyboard` report progress and return their result when they finish. A run that takes longer than `FMM_MAX_SYNC_SECONDS` keeps going and returns a `session_id` instead. The newer tools also take `background=true` to return one at once.
+
+| Tool | What it does |
+|---|---|
+| `get_session` | Status, progress, and the result once the job is completed. |
+| `list_sessions` | Queued, running and recently finished jobs. |
+| `close_session` | Cancel a job, or drop a finished one. |
+
+These three are always available. A running job never expires; a finished one is kept for `FMM_SESSION_TTL` seconds after you last looked at it. Output appears under its final name only when it is complete, so a failed or cancelled job leaves no partial file and does not damage a file it was going to replace. Jobs stop when the server stops.
+
+### Prompts
+
+| Prompt | What it does |
+|---|---|
+| `watch_video` | Probe, storyboard, look closer, summarise. |
+| `fix_shaky_footage` | Compare both stabilizers on a short sample, then run the better one on the whole video. |
+| `make_streamable` | Choose a format and renditions, then package the video for DASH or HLS. |
 
 ### Resources
 
@@ -190,7 +219,10 @@ All settings come from environment variables.
 | `FMM_ALLOW_DEVICES` | `0` | Allow cameras, screen capture and microphones |
 | `FMM_ALLOW_RAW_FFMPEG` | `0` | Enable the `expert` group |
 | `FMM_BIND_HOST` | `127.0.0.1` | Host for preview and streaming servers |
-| `FMM_MAX_SESSIONS` / `FMM_SESSION_TTL` / `FMM_MAX_SYNC_SECONDS` / `FMM_MAX_JOBS` | 8 / 600 / 120 / CPUs÷2 | Limits |
+| `FMM_MAX_SYNC_SECONDS` | `120` | How long a tool call waits for its job before it returns a `session_id` |
+| `FMM_MAX_JOBS` | half the CPUs | Jobs running at the same time; more are queued |
+| `FMM_MAX_SESSIONS` | `8` | Queued and running jobs together; more are refused |
+| `FMM_SESSION_TTL` | `600` | Seconds a finished job's result is kept after the last look |
 | `FMM_SECRET_<NAME>` | – | Stream keys and passwords. Tools take a reference (`<NAME>`), never the raw secret. |
 
 ## Safety

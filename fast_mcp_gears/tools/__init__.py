@@ -1,35 +1,88 @@
-"""Helpers shared by the tool groups: sources, outputs, the one-shot FFmpeg runner, result building."""
+"""Helpers shared by the tool groups: sources, probing, outputs, the one-shot FFmpeg job."""
 
 from __future__ import annotations
 
-import asyncio
+import contextlib
 import mimetypes
-import subprocess
-import threading
+import os
+import re
+import secrets
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Annotated, Any
 from urllib.parse import quote
 
+from deffcode import Sourcer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp_types import CallToolResult, ContentBlock, ResourceLink, TextContent, ToolAnnotations
+from mcp_types import CallToolResult, ResourceLink, ToolAnnotations
 from pydantic import BaseModel, Field
+from vidgear.gears import FFGear
 from vidgear.gears.helper import run_ffmpeg
 
-from .. import safety
+from .. import jobs, safety
 from ..config import settings
+from ..jobs import result as result
+
+# Not in every platform's mime table.
+mimetypes.add_type("application/dash+xml", ".mpd")
+mimetypes.add_type("application/vnd.apple.mpegurl", ".m3u8")
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
 READ_ONLY_OPEN = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=True)
 WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False)
 WRITES_OPEN = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True)
 
+READ_TIMEOUT = 30.0  # seconds to wait for a decoded frame (stalled URLs)
+
 SOURCE_DOC = "A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included)."
 OUTPUT_DOC = "Output file path, relative to the output directory."
+Background = Annotated[bool, Field(
+    description="Return a session_id at once instead of waiting; read the result with get_session")]
 
 
 def source(value: str) -> tuple[str, list[str]]:
     """`(input, input_options)` for a validated source; put the options right before `-i`."""
     cfg = settings()
     return safety.check_source(value, cfg.roots, cfg.allow_private_urls)
+
+
+def probe(src: str, opts: list[str]) -> dict[str, Any]:
+    """DeFFcode Sourcer metadata of a validated source."""
+    try:
+        sourcer = Sourcer(src, custom_ffmpeg=settings().ffmpeg, verbose=False, **{"-ffprefixes": opts})
+        return sourcer.probe_stream().retrieve_metadata()
+    except (RuntimeError, ValueError, AssertionError) as e:
+        raise ToolError(f"Cannot probe source: {e}") from None
+
+
+def display_size(meta: dict[str, Any]) -> tuple[int, int]:
+    """(width, height) of decoded frames: the probed size is the stored one, before rotation."""
+    w, h = meta["source_video_resolution"]
+    return (h, w) if abs(meta.get("source_video_orientation") or 0) % 180 == 90 else (w, h)
+
+
+@contextlib.contextmanager
+def decoder(src: str, opts: list[str], frame_format: str = "bgr24", **params: Any) -> Iterator[FFGear]:
+    """A started FFGear; `opts` go right before `-i`. Read it with `frames_of`."""
+    try:
+        gear = FFGear(
+            source=src, frame_format=frame_format, custom_ffmpeg=settings().ffmpeg, **{"-ffprefixes": opts, **params}
+        )
+    except (RuntimeError, ValueError) as e:
+        raise ToolError(f"Cannot decode the source: {e}") from None
+    try:
+        yield gear.start()
+    finally:
+        gear.stop()
+
+
+def frames_of(gear: FFGear) -> Iterator[Any]:
+    try:
+        while (frame := gear.read(timeout=READ_TIMEOUT)) is not None:
+            yield frame
+    except TimeoutError:
+        raise ToolError(f"The source delivered no frame for {READ_TIMEOUT:g}s.") from None
 
 
 def output(path: str, overwrite: bool) -> Path:
@@ -53,32 +106,51 @@ def link(f: OutputFile) -> ResourceLink:
     return ResourceLink(name=Path(f.path).name, uri=f.uri, mime_type=f.mime_type, size=f.size_bytes)
 
 
-def result(data: BaseModel, *blocks: ContentBlock) -> CallToolResult:
-    """Content blocks for the model plus `data` as structured content and its JSON text mirror."""
-    return CallToolResult(
-        content=[*blocks, TextContent(text=data.model_dump_json())],
-        structured_content=data.model_dump(mode="json"),
-    )
-
-
-async def ffmpeg(args: list[str], out: Path) -> CallToolResult:
-    """Run one FFmpeg process writing `out` (already validated), off the event loop, bounded by
-    `FMM_MAX_SYNC_SECONDS`. If the call is cancelled, FFmpeg is stopped too. Returns the file as
-    a resource link plus `OutputFile`.
+@contextlib.contextmanager
+def staged(out: Path) -> Iterator[Path]:
+    """A hidden temporary path next to `out`, moved over it only on success. A failed, cancelled or
+    killed run never leaves a partial file under the final name, nor damages the file it replaces.
     """
-    cfg = settings()
-    cmd = [cfg.ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", *args, "-y", str(out)]
-    cancel = threading.Event()
-    # ponytail: synchronous with a hard timeout; progress and session-as-job handles arrive with jobs.py.
+    tmp = out.with_name(f".{secrets.token_hex(4)}.{out.name}")  # keeps the extension: FFmpeg reads it
     try:
-        proc = await asyncio.to_thread(run_ffmpeg, cmd, timeout=cfg.max_sync_seconds, cancel=cancel)
-    except subprocess.TimeoutExpired:
-        out.unlink(missing_ok=True)
-        raise ToolError(f"FFmpeg timed out after {cfg.max_sync_seconds}s (FMM_MAX_SYNC_SECONDS).") from None
+        yield tmp
+        os.replace(tmp, out)
     finally:
-        cancel.set()
-    if proc.returncode != 0:
-        out.unlink(missing_ok=True)
-        raise ToolError(f"FFmpeg failed (exit {proc.returncode}): {proc.stderr.strip()[-1500:] or 'no output'}")
-    f = output_file(out)
-    return result(f, link(f))
+        tmp.unlink(missing_ok=True)
+
+
+_ERROR = re.compile(r"(?:\[[^\]]* @ [^\]]*\] )?\[(?:error|fatal|panic)\] (.*)")
+
+
+async def ffmpeg(
+    ctx: Context,
+    kind: str,
+    args: list[str],
+    out: Path,
+    *,
+    start: float = 0,
+    total: float | None = None,
+    background: bool = False,
+) -> CallToolResult:
+    """Run one FFmpeg process writing `out` (already validated) as a job. `total` is the expected
+    output length in seconds; without it, progress uses the first input's duration minus `start`.
+    """
+
+    def work(job: jobs.Job):
+        def progress(done: float, duration: float) -> None:
+            job.report(done, total or duration - start)
+
+        with staged(out) as tmp:
+            # level+info: `Duration:`/`time=` lines for progress, and errors marked as such
+            cmd = [settings().ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "level+info", *args, "-y", str(tmp)]
+            proc = run_ffmpeg(cmd, progress=progress, cancel=job.cancel, tail_lines=200)
+            job.check()
+            if proc.returncode != 0:
+                lines = proc.stderr.splitlines()
+                errors = [m[1] for line in lines if (m := _ERROR.match(line))] or lines[-5:]
+                text = "\n".join(errors).replace(tmp.name, out.name)[-1500:]
+                raise ToolError(f"FFmpeg failed (exit {proc.returncode}): {text or 'no output'}")
+        f = output_file(out)
+        return f, [link(f)]
+
+    return await jobs.run(ctx, kind, work, background)

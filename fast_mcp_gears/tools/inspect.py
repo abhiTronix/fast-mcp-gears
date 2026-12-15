@@ -25,8 +25,9 @@ from vidgear.gears.helper import (
     get_supported_vencoders,
 )
 
+from .. import encoders
 from ..config import settings
-from . import READ_ONLY, READ_ONLY_OPEN, SOURCE_DOC, source
+from . import READ_ONLY, READ_ONLY_OPEN, SOURCE_DOC, probe, source
 
 # Optional backends, probed without importing them.
 _BACKENDS = ("mss", "dxcam", "picamera2", "aiortc", "simplejpeg", "zmq", "uvicorn", "starlette", "yt_dlp")
@@ -118,6 +119,9 @@ class SystemInfo(BaseModel):
     versions: dict[str, str]
     ffmpeg: FFmpegInfo
     hwaccels: list[str]
+    video_encoders: dict[str, dict[str, str]] = Field(
+        description="For transcode_video, by hw and codec: ok, or why it cannot be used. Hardware encoders are "
+        "really tried, so ok means that the driver works")
     backends: dict[str, bool] = Field(description="Optional capture/serve/network backends installed")
     gstreamer: bool = Field(description="OpenCV built with GStreamer")
     display: bool = Field(description="A display is available for screen capture")
@@ -145,6 +149,7 @@ def _system_info() -> SystemInfo:
         },
         ffmpeg=FFmpegInfo(path=cfg.ffmpeg, version=version, configuration=list(configuration)),
         hwaccels=list(_capability(cfg.ffmpeg, "hwaccels")),
+        video_encoders=encoders.status(cfg.ffmpeg),
         backends={name: importlib.util.find_spec(name) is not None for name in _BACKENDS},
         gstreamer=check_gstreamer_support(),
         display=_display_available(),
@@ -163,9 +168,10 @@ def _system_info() -> SystemInfo:
 
 
 async def system_info() -> SystemInfo:
-    """Report versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and its build flags,
-    hardware accelerators, optional backends, display availability, enabled toolsets, readable
-    roots, the output directory and limits. Call this first to learn what this server can do here.
+    """Report versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and its build flags, which
+    video encoders really work here (hardware and driver included), optional backends, display
+    availability, enabled toolsets, readable roots, the output directory and limits. Call this first
+    to learn what this server can do here.
     """
     return await asyncio.to_thread(_system_info)
 
@@ -190,7 +196,8 @@ def _list_capabilities(kind: str, filter: str | None) -> Capabilities:
 async def list_ffmpeg_capabilities(kind: CapabilityKind, filter: str | None = None) -> Capabilities:
     """List what this FFmpeg build supports: video `encoders`, video `decoders`, `demuxers`,
     `pixfmts` (with bits per pixel), `protocols`, `hwaccels` or `filters`. `filter` keeps
-    names containing that substring (case-insensitive). Results are cached per process.
+    names containing that substring (case-insensitive). Listed means built in, not that the
+    hardware or driver is there: see `video_encoders` in system_info.
     """
     return await asyncio.to_thread(_list_capabilities, kind, filter)
 
@@ -222,11 +229,7 @@ def _warnings(m: dict[str, Any]) -> list[str]:
 
 def _probe(value: str, detail: str) -> ProbeResult:
     src, opts = source(value)
-    try:
-        sourcer = Sourcer(src, custom_ffmpeg=settings().ffmpeg, verbose=False, **{"-ffprefixes": opts})
-        metadata = sourcer.probe_stream().retrieve_metadata()
-    except (RuntimeError, ValueError, AssertionError) as e:
-        raise ToolError(f"Cannot probe {value!r}: {e}") from None
+    metadata = probe(src, opts)
     metadata.pop("ffmpeg_binary_path", None)
     if detail == "summary":
         for key in _FULL_ONLY:

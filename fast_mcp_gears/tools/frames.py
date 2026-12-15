@@ -1,26 +1,45 @@
-"""Frames: seeing video (group `frames`, PLAN §6.2)."""
+"""Frames: seeing and analysing video (group `frames`, PLAN §6.2)."""
 
 from __future__ import annotations
 
 import asyncio
+import itertools
+import math
 from pathlib import Path
 from typing import Annotated, Literal
 
 import cv2
 import numpy as np
-from deffcode import Sourcer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult
 from pydantic import BaseModel, Field
 from vidgear.gears import CamGear, FFGear, ScreenGear
 
-from .. import media
+from .. import jobs, media
 from ..config import settings
-from . import OUTPUT_DOC, READ_ONLY, READ_ONLY_OPEN, SOURCE_DOC, OutputFile, link, output, output_file, result, source
+from ..jobs import JobStatus
+from . import (
+    OUTPUT_DOC,
+    READ_ONLY,
+    READ_ONLY_OPEN,
+    READ_TIMEOUT,
+    SOURCE_DOC,
+    Background,
+    OutputFile,
+    decoder,
+    frames_of,
+    link,
+    output,
+    output_file,
+    probe,
+    result,
+    source,
+)
+from . import source as _source  # tools below have a parameter named `source`
 
 MAX_FRAMES = 64
 MAX_IMAGES = 16
-READ_TIMEOUT = 30.0  # seconds to wait for a decoded frame (stalled URLs)
 
 MaxDim = Annotated[int, Field(ge=64, le=2048, description="Longest side of the returned image, in pixels")]
 
@@ -86,10 +105,7 @@ class FramesResult(BaseModel):
 
 
 def _timestamps(src: str, opts: list[str], every_sec: float | None, count: int) -> list[float]:
-    try:
-        meta = Sourcer(src, custom_ffmpeg=settings().ffmpeg, **{"-ffprefixes": opts}).probe_stream().retrieve_metadata()
-    except (RuntimeError, ValueError, AssertionError) as e:
-        raise ToolError(f"Cannot probe source: {e}") from None
+    meta = probe(src, opts)
     duration = float(meta.get("source_duration_sec") or 0)
     if duration <= 0:
         raise ToolError("Source has no known duration (live stream?); pass explicit timestamps.")
@@ -99,6 +115,20 @@ def _timestamps(src: str, opts: list[str], every_sec: float | None, count: int) 
             raise ToolError(f"every_sec={every_sec:g} gives {n} frames; the limit is {MAX_FRAMES}.")
         return [round(i * every_sec, 3) for i in range(n) if i * every_sec < duration]
     return [round(duration * (i + 0.5) / count, 3) for i in range(count)]  # cell centres, never the very end
+
+
+def _deliver(
+    frames: list[np.ndarray], ts: list[float], return_as: str, max_dim: int, folder: str, overwrite: bool
+) -> CallToolResult:
+    h, w = frames[0].shape[:2]
+    data = FramesResult(timestamps=ts, width=w, height=h)
+    if return_as == "files":
+        data.files = [_save(f, output(f"{folder}/{t:09.3f}.jpg", overwrite)) for f, t in zip(frames, ts, strict=True)]
+        return result(data, *(link(f) for f in data.files))
+    if return_as == "images":
+        return result(data, *(media.to_image(f, max_dim).to_image_content() for f in frames))
+    sheet = media.contact_sheet(frames, [f"{t:.2f}s" for t in ts])
+    return result(data, media.to_image(sheet, max_dim).to_image_content())
 
 
 def _extract(
@@ -111,16 +141,8 @@ def _extract(
         raise ToolError(f"{len(ts)} frames as separate images is too many (max {MAX_IMAGES}); use a contact sheet.")
     # ponytail: one seek + decode per timestamp; a single fps/select pass wins past ~50 frames.
     frames = [_grab(src, opts, t) for t in ts]
-    h, w = frames[0].shape[:2]
-    data = FramesResult(timestamps=ts, width=w, height=h)
-    if return_as == "files":
-        folder = save_dir or f"{Path(value).stem or 'frames'}_frames"
-        data.files = [_save(f, output(f"{folder}/{t:09.3f}.jpg", overwrite)) for f, t in zip(frames, ts, strict=True)]
-        return result(data, *(link(f) for f in data.files))
-    if return_as == "images":
-        return result(data, *(media.to_image(f, max_dim).to_image_content() for f in frames))
-    sheet = media.contact_sheet(frames, [f"{t:.2f}s" for t in ts])
-    return result(data, media.to_image(sheet, max_dim).to_image_content())
+    folder = save_dir or f"{Path(value).stem or 'frames'}_frames"
+    return _deliver(frames, ts, return_as, max_dim, folder, overwrite)
 
 
 async def extract_frames(
@@ -141,6 +163,309 @@ async def extract_frames(
     return await asyncio.to_thread(
         _extract, source, timestamps, every_sec, count, return_as, max_dim, save_dir, overwrite
     )
+
+
+# --------------------------------------------------------------------------- per-frame metadata
+
+# Without passthrough FFmpeg duplicates frames of variable-rate or keyframe-only decodes after their
+# metadata was printed, which mispairs the two and then stalls (§7 #23).
+_METADATA = {"-extract_metadata": True, "-fps_mode": "passthrough"}
+
+
+def _extract_keyframes(
+    value: str, start: float, limit: int, return_as: str, max_dim: int, save_dir: str | None, overwrite: bool
+) -> CallToolResult:
+    src, opts = source(value)
+    if return_as == "images" and limit > MAX_IMAGES:
+        raise ToolError(f"At most {MAX_IMAGES} separate images; lower limit or use a contact sheet.")
+    frames, ts = [], []
+    with decoder(src, ["-skip_frame", "nokey", "-ss", f"{start:.3f}", *opts], **_METADATA) as gear:
+        for frame, meta in frames_of(gear):
+            frames.append(frame)
+            ts.append(round(start + (meta or {}).get("pts_time", 0.0), 3))
+            if len(frames) == limit:
+                break
+    folder = save_dir or f"{Path(value).stem or 'frames'}_keyframes"
+    return _deliver(frames, ts, return_as, max_dim, folder, overwrite)
+
+
+async def extract_keyframes(
+    source: Annotated[str, Field(description=SOURCE_DOC)],
+    start: Annotated[float, Field(ge=0, description="Skip to this second, to read on after a previous call")] = 0,
+    limit: Annotated[int, Field(ge=1, le=MAX_FRAMES)] = 16,
+    return_as: Literal["contact_sheet", "images", "files"] = "contact_sheet",
+    max_dim: MaxDim = 1024,
+    save_dir: Annotated[str | None, Field(
+        description="Folder for return_as=files, relative to the output directory")] = None,
+    overwrite: bool = False,
+) -> Annotated[CallToolResult, FramesResult]:
+    """See the first `limit` keyframes after `start`, with their timestamps. Very fast, because
+    nothing else is decoded; keyframes are also the points where trim_video can cut without
+    re-encoding.
+    """
+    return await asyncio.to_thread(
+        _extract_keyframes, source, start, limit, return_as, max_dim, save_dir, overwrite
+    )
+
+
+class FrameInfo(BaseModel):
+    frame_num: int = Field(description="Counted from `start`")
+    pts_time: float = Field(description="Seconds from the beginning of the source")
+    is_keyframe: bool
+    frame_type: str = Field(description="I, P, B or ?")
+
+
+class Timeline(BaseModel):
+    frames: list[FrameInfo]
+    next_start: float | None = Field(description="Pass as `start` for the next page; null at the end")
+
+
+def _timeline(value: str, start: float, end: float | None, limit: int) -> Timeline:
+    src, opts = source(value)
+    infos: list[FrameInfo] = []
+    following = None
+    # the picture itself is not needed: decode to a tiny gray one
+    with decoder(src, [*opts, "-ss", f"{start:.3f}"], "gray", **{"-vf": "scale=16:16", **_METADATA}) as gear:
+        for _, meta in frames_of(gear):
+            if meta is None:
+                break
+            at = start + meta["pts_time"]
+            if end is not None and at >= end:
+                break
+            if len(infos) == limit:
+                following = math.floor(at * 1000) / 1000  # not past this frame: seeking drops earlier ones
+                break
+            infos.append(FrameInfo(**{**meta, "pts_time": round(at, 6)}))
+    return Timeline(frames=infos, next_start=following)
+
+
+async def frame_timeline(
+    source: Annotated[str, Field(description=SOURCE_DOC)],
+    start: Annotated[float, Field(ge=0)] = 0,
+    end: Annotated[float | None, Field(gt=0)] = None,
+    limit: Annotated[int, Field(ge=1, le=1000)] = 120,
+) -> Timeline:
+    """List single frames with timestamp, type (I/P/B) and keyframe flag, one page at a time. For a
+    summary of a whole video use analyze_video.
+    """
+    if end is not None and end <= start:
+        raise ToolError("end must be greater than start.")
+    return await asyncio.to_thread(_timeline, source, start, end, limit)
+
+
+# --------------------------------------------------------------------------- analysis
+
+MAX_LISTED = 200  # scenes or ranges returned
+# Same measures and defaults as FFmpeg's blackdetect, freezedetect and scene score.
+_BLACK_PIXEL = 0.10 * 255
+_BLACK_SHARE = 0.98
+_FROZEN_DIFF = 0.001 * 255
+
+
+class Span(BaseModel):
+    start: float
+    end: float
+
+
+class VfrInfo(BaseModel):
+    is_vfr: bool
+    min_interval: float = Field(description="Seconds between two frames")
+    median_interval: float
+    max_interval: float
+
+
+class GopInfo(BaseModel):
+    keyframes: int
+    min_length: int = Field(description="Frames from one keyframe to the next")
+    mean_length: float
+    max_length: int
+    i_frames: int
+    p_frames: int
+    b_frames: int
+
+
+class Analysis(BaseModel):
+    """Fields of checks that did not run are null."""
+
+    duration_sec: float
+    frames: int = Field(description="Frames looked at")
+    scene_count: int | None = None
+    scenes: list[Span] | None = Field(None, description=f"At most {MAX_LISTED}")
+    black: list[Span] | None = None
+    frozen: list[Span] | None = Field(None, description="Picture does not change; black parts are not repeated here")
+    vfr: VfrInfo | None = None
+    gop: GopInfo | None = None
+
+
+class _Scan:
+    """Per-frame measurements of a whole source, from one decode to small gray frames."""
+
+    def __init__(self, job: jobs.Job, src: str, opts: list[str], sample_fps: float | None = None):
+        vf = ",".join(filter(None, [sample_fps and f"fps={sample_fps:g}", "scale=160:-2"]))
+        pts, diff, dark, self.types, self.keys = [], [], [], [], []
+        previous = None
+        with decoder(src, opts, "gray", **{"-vf": vf, **_METADATA}) as gear:
+            total = float(gear.metadata.get("source_duration_sec") or 0)
+            for frame, meta in frames_of(gear):
+                job.check()
+                if meta is None:
+                    break
+                pts.append(meta["pts_time"])
+                self.types.append(meta["frame_type"])
+                self.keys.append(meta["is_keyframe"])
+                diff.append(0.0 if previous is None else float(cv2.absdiff(frame, previous).mean()))
+                dark.append(float((frame <= _BLACK_PIXEL).mean()))
+                previous = frame
+                job.report(meta["pts_time"], total)
+        job.check()
+        if not pts:
+            raise ToolError("The source has no readable frames.")
+        self.pts, self.diff = np.array(pts), np.array(diff)
+        self.black = np.array(dark) >= _BLACK_SHARE
+        self.gaps = np.diff(self.pts)
+        self.end = float(self.pts[-1] + (np.median(self.gaps) if len(self.gaps) else 0))
+
+    def scenes(self, threshold: float) -> list[Span]:
+        # FFmpeg's scene score: a jump in the frame difference, so steady motion does not count.
+        score = np.minimum(self.diff, np.abs(np.diff(self.diff, prepend=0.0))) / 100
+        cuts = [float(self.pts[i]) for i in np.flatnonzero(score > threshold)]
+        edges = [float(self.pts[0]), *cuts, self.end]
+        return [_span(a, b) for a, b in itertools.pairwise(edges)]
+
+    def spans(self, mask: np.ndarray, min_sec: float, lead: int = 0) -> list[Span]:
+        """Runs of True lasting `min_sec`. `lead`: frames before the run that belong to it."""
+        steps = np.flatnonzero(np.diff(np.concatenate(([0], mask.astype(np.int8), [0]))))
+        times = np.append(self.pts, self.end)
+        runs = [(times[max(a - lead, 0)], times[b]) for a, b in zip(steps[::2], steps[1::2], strict=True)]
+        return [_span(a, b) for a, b in runs if b - a >= min_sec - 1e-6]
+
+
+def _span(a: float, b: float) -> Span:
+    return Span(start=round(float(a), 3), end=round(float(b), 3))
+
+
+Check = Literal["scenes", "black", "frozen", "vfr", "gop"]
+
+
+def _analyze(
+    job: jobs.Job, src: str, opts: list[str], checks: set[str], threshold: float, sample_fps: float | None,
+    min_range_sec: float,
+) -> Analysis:
+    scan = _Scan(job, src, opts, sample_fps)
+    data = Analysis(duration_sec=round(scan.end, 3), frames=len(scan.pts))
+    if "scenes" in checks:
+        scenes = scan.scenes(threshold)
+        data.scene_count, data.scenes = len(scenes), scenes[:MAX_LISTED]
+    if "black" in checks:
+        data.black = scan.spans(scan.black, min_range_sec)[:MAX_LISTED]
+    if "frozen" in checks:
+        same = (scan.diff < _FROZEN_DIFF) & ~scan.black
+        same[0] = False
+        data.frozen = scan.spans(same, min_range_sec, lead=1)[:MAX_LISTED]
+    if "vfr" in checks and len(scan.gaps):
+        median = float(np.median(scan.gaps))
+        uneven = np.abs(scan.gaps - median).max() > max(0.002, 0.1 * median)  # containers round to 1 ms
+        low, high = float(scan.gaps.min()), float(scan.gaps.max())
+        data.vfr = VfrInfo(
+            is_vfr=bool(uneven), min_interval=round(low, 6), median_interval=round(median, 6),
+            max_interval=round(high, 6),
+        )
+    if "gop" in checks:
+        lengths = np.diff([*np.flatnonzero(scan.keys), len(scan.keys)])
+        if len(lengths):
+            data.gop = GopInfo(
+                keyframes=len(lengths), min_length=int(lengths.min()), mean_length=round(float(lengths.mean()), 1),
+                max_length=int(lengths.max()), i_frames=scan.types.count("I"), p_frames=scan.types.count("P"),
+                b_frames=scan.types.count("B"),
+            )
+    return data
+
+
+Threshold = Annotated[float, Field(gt=0, lt=1, description="Lower finds more cuts (FFmpeg scene score)")]
+
+
+async def analyze_video(
+    ctx: Context,
+    source: Annotated[str, Field(description=SOURCE_DOC)],
+    checks: Annotated[list[Check] | None, Field(min_length=1, description="Default: all")] = None,
+    scene_threshold: Threshold = 0.3,
+    sample_fps: Annotated[float | None, Field(
+        gt=0, le=240, description="Look at fewer frames per second; not possible with vfr and gop")] = None,
+    min_range_sec: Annotated[float, Field(gt=0, description="Shortest black or frozen part to report")] = 0.5,
+    background: Background = False,
+) -> Annotated[CallToolResult, JobStatus[Analysis]]:
+    """Measure a whole video: scene cuts, black and frozen parts, variable frame rate, and GOP
+    structure (keyframe distance, I/P/B counts). Numbers only; use storyboard to see the scenes.
+    """
+    wanted = set(checks or Check.__args__)
+    if sample_fps:
+        if checks and wanted & {"vfr", "gop"}:
+            raise ToolError("vfr and gop need every frame: drop sample_fps or those checks.")
+        wanted -= {"vfr", "gop"}
+    src, opts = await asyncio.to_thread(_source, source)
+
+    def work(job: jobs.Job):
+        return _analyze(job, src, opts, wanted, scene_threshold, sample_fps, min_range_sec), []
+
+    return await jobs.run(ctx, "analyze_video", work, background)
+
+
+class Storyboard(BaseModel):
+    duration_sec: float
+    scene_count: int
+    scenes: list[Span] = Field(description=f"At most {MAX_LISTED}")
+    tiles: list[float] = Field(description="Timestamps of the pictures, left to right, top to bottom")
+
+
+def _tiles(scenes: list[Span], limit: int) -> list[tuple[int, float]]:
+    """`(scene number, timestamp)` of up to `limit` pictures: the middle of each scene, or, with
+    fewer scenes than tiles, several per scene in proportion to its length (at least 1 s apart).
+    """
+    if len(scenes) >= limit:
+        picked = [round(i * (len(scenes) - 1) / max(1, limit - 1)) for i in range(limit)]
+        return [(i + 1, (scenes[i].start + scenes[i].end) / 2) for i in picked]
+    counts = [1] * len(scenes)
+    lengths = [s.end - s.start for s in scenes]
+    while sum(counts) < limit:
+        i = max(range(len(scenes)), key=lambda k: lengths[k] / counts[k])
+        if lengths[i] / (counts[i] + 1) < 1:
+            break
+        counts[i] += 1
+    return [
+        (i + 1, s.start + lengths[i] * (k + 0.5) / counts[i]) for i, s in enumerate(scenes) for k in range(counts[i])
+    ]
+
+
+async def storyboard(
+    ctx: Context,
+    source: Annotated[str, Field(description=SOURCE_DOC)],
+    max_tiles: Annotated[int, Field(ge=1, le=36)] = 16,
+    scene_threshold: Threshold = 0.3,
+    max_dim: MaxDim = 1280,
+    background: Background = False,
+) -> Annotated[CallToolResult, JobStatus[Storyboard]]:
+    """Watch a whole video in one image: a grid with pictures from every scene, each labelled with
+    scene number and time, plus the list of scenes. The cheapest way to understand a video; look
+    closer with grab_frame or extract_frames.
+    """
+    src, opts = await asyncio.to_thread(_source, source)
+
+    def work(job: jobs.Job):
+        scan = _Scan(job, src, opts)
+        scenes = scan.scenes(scene_threshold)
+        frames, labels, times = [], [], []
+        for number, at in _tiles(scenes, max_tiles):
+            job.check()
+            frames.append(media.fit(_grab(src, opts, at), 640))
+            labels.append(f"#{number} {at:.1f}s")
+            times.append(round(at, 3))
+        data = Storyboard(
+            duration_sec=round(scan.end, 3), scene_count=len(scenes), scenes=scenes[:MAX_LISTED], tiles=times
+        )
+        sheet = media.contact_sheet(frames, labels)
+        return data, [media.to_image(sheet, max_dim).to_image_content()]
+
+    return await jobs.run(ctx, "storyboard", work, background)
 
 
 # --------------------------------------------------------------------------- devices (FMM_ALLOW_DEVICES)
@@ -210,5 +535,12 @@ async def capture_camera_snapshot(
     return await asyncio.to_thread(_snapshot, device, warmup_frames, max_dim)
 
 
-TOOLS = [(grab_frame, READ_ONLY_OPEN), (extract_frames, READ_ONLY_OPEN)]
+TOOLS = [
+    (grab_frame, READ_ONLY_OPEN),
+    (extract_frames, READ_ONLY_OPEN),
+    (extract_keyframes, READ_ONLY_OPEN),
+    (frame_timeline, READ_ONLY_OPEN),
+    (analyze_video, READ_ONLY_OPEN),
+    (storyboard, READ_ONLY_OPEN),
+]
 DEVICE_TOOLS = [(capture_screenshot, READ_ONLY), (capture_camera_snapshot, READ_ONLY)]

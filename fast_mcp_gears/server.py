@@ -6,8 +6,10 @@ device and fd 1 points at stderr, so FFmpeg children and C libraries cannot corr
 
 from __future__ import annotations
 
+import contextlib
 import importlib.metadata
 import sys
+from collections.abc import AsyncIterator
 from typing import Any
 
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
@@ -15,8 +17,9 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError
 from pydantic import BaseModel
 
-from . import config, safety
-from .tools import edit, frames, inspect
+from . import config, jobs, safety
+from .prompts import PROMPTS
+from .tools import edit, frames, inspect, sessions
 
 GROUPS = {"inspect": inspect.TOOLS, "frames": frames.TOOLS, "edit": edit.TOOLS}
 MAX_RESOURCE_BYTES = 64 * 1024 * 1024
@@ -37,6 +40,14 @@ async def redact_results(ctx: ServerRequestContext[Any, Any], call_next: CallNex
     return safety.redact_obj(result, list(config.settings().secrets.values()))
 
 
+@contextlib.asynccontextmanager
+async def _lifespan(_: MCPServer) -> AsyncIterator[None]:
+    try:
+        yield
+    finally:
+        jobs.shutdown()  # blocks on purpose: no FFmpeg or partial file may outlive the server
+
+
 def build() -> MCPServer:
     cfg = config.settings()
     mcp = MCPServer(
@@ -44,13 +55,20 @@ def build() -> MCPServer:
         version=importlib.metadata.version("fast-mcp-gears"),
         instructions=(
             "Video and audio tools built on VidGear and FFmpeg. Call system_info first: it lists the "
-            "readable roots, the output directory, the FFmpeg build and the enabled toolsets."
+            "readable roots, the output directory, the FFmpeg build and the enabled toolsets. Long work "
+            "returns a session_id instead of a result: follow it with get_session, stop it with close_session."
         ),
+        lifespan=_lifespan,
         middleware=[redact_results],
     )
     for group in sorted(cfg.toolsets):
         for fn, ann in GROUPS.get(group, ()):
             mcp.add_tool(fn, annotations=ann)
+    for fn, ann in sessions.TOOLS:
+        mcp.add_tool(fn, annotations=ann)
+    for fn, needs in PROMPTS:
+        if needs <= cfg.toolsets:
+            mcp.prompt()(fn)
     if "frames" in cfg.toolsets and cfg.allow_devices:
         for fn, ann in frames.DEVICE_TOOLS:
             mcp.add_tool(fn, annotations=ann)

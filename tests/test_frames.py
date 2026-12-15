@@ -12,6 +12,7 @@ import pytest
 from mcp import Client
 
 from fast_mcp_gears import config, server
+from fast_mcp_gears.tools import frames
 
 pytestmark = pytest.mark.anyio
 
@@ -169,3 +170,79 @@ async def test_public_hls_url(client):
     assert image(r.content[0]).shape[1] == 320
     r = await call(client, "trim_video", source=HLS, output="hls_cut.mp4", start=2, end=4)
     assert r.structured_content["size_bytes"] > 0
+
+
+async def test_extract_keyframes(client, clip, env):
+    clip("gop.mp4")
+    r = await client.call_tool("extract_keyframes", {"source": "gop.mp4"})
+    assert not r.is_error, r.content[0].text
+    assert r.structured_content["timestamps"] == [0, 0.5, 1.0, 1.5] and r.content[0].type == "image"
+    r = await client.call_tool("extract_keyframes", {
+        "source": "gop.mp4", "start": 0.5, "limit": 2, "return_as": "files"})
+    assert r.structured_content["timestamps"] == [0.5, 1.0] and len(r.structured_content["files"]) == 2
+
+
+async def test_frame_timeline_pages_cover_every_frame_once(client, clip):
+    clip("vfr.mkv")
+    seen, start = [], 0
+    while start is not None:
+        r = await client.call_tool("frame_timeline", {"source": "vfr.mkv", "start": start, "limit": 15})
+        assert not r.is_error, r.content[0].text
+        seen += [round(f["pts_time"], 3) for f in r.structured_content["frames"]]
+        start = r.structured_content["next_start"]
+    assert len(seen) == 40 and seen == sorted(set(seen)) and seen[:3] == [0, 0.067, 0.1]
+    r = await client.call_tool("frame_timeline", {"source": "vfr.mkv", "start": 0.5, "end": 0.7})
+    assert [round(f["pts_time"], 3) for f in r.structured_content["frames"]] == [0.5, 0.567, 0.6, 0.667]
+
+
+async def analyze(client, **args) -> dict:
+    r = await client.call_tool("analyze_video", args)
+    assert not r.is_error, r.content[0].text
+    return r.structured_content["result"]
+
+
+async def test_analyze_scenes_and_black(client, clip):
+    clip("black.mp4")
+    a = await analyze(client, source="black.mp4")
+    assert a["scenes"] == [{"start": 0, "end": 1}, {"start": 1, "end": 2}] and a["scene_count"] == 2
+    assert a["black"] == [{"start": 1, "end": 2}] and a["frozen"] == []
+    assert a["frames"] == 60 and a["duration_sec"] == 2 and a["vfr"]["is_vfr"] is False
+
+
+async def test_analyze_frozen_vfr_gop(client, clip):
+    for name in ("frozen.mp4", "vfr.mkv", "gop.mp4"):
+        clip(name)
+    a = await analyze(client, source="frozen.mp4", checks=["frozen"])
+    assert len(a["frozen"]) == 1 and a["scenes"] is None and a["gop"] is None
+    assert abs(a["frozen"][0]["start"] - 1) < 0.05 and abs(a["frozen"][0]["end"] - 2) < 0.05
+    v = (await analyze(client, source="vfr.mkv"))["vfr"]
+    assert v["is_vfr"] and abs(v["min_interval"] - 1 / 30) < 0.002 and abs(v["max_interval"] - 2 / 30) < 0.002
+    g = (await analyze(client, source="gop.mp4", checks=["gop"]))["gop"]
+    assert (g["keyframes"], g["min_length"], g["max_length"]) == (4, 15, 15)
+    assert g["i_frames"] + g["p_frames"] + g["b_frames"] == 60 and g["p_frames"] > 0
+
+
+async def test_analyze_sample_fps(client, clip):
+    clip("black.mp4")
+    a = await analyze(client, source="black.mp4", sample_fps=10)
+    assert a["frames"] == 20 and a["scene_count"] == 2 and a["vfr"] is None
+    r = await client.call_tool("analyze_video", {"source": "black.mp4", "sample_fps": 10, "checks": ["gop"]})
+    assert r.is_error and "every frame" in r.content[0].text
+
+
+async def test_storyboard(client, clip):
+    clip("black.mp4")
+    r = await client.call_tool("storyboard", {"source": "black.mp4", "max_tiles": 4})
+    assert not r.is_error, r.content[0].text
+    s = r.structured_content["result"]
+    assert s["scene_count"] == 2 and s["tiles"] == [0.5, 1.5] and r.content[0].type == "image"
+
+
+def test_storyboard_tiles():
+    span = frames.Span
+    many = [span(start=i, end=i + 1) for i in range(100)]
+    tiles = frames._tiles(many, 5)
+    assert [n for n, _ in tiles] == [1, 26, 51, 75, 100] and frames._tiles(many, 1) == [(1, 0.5)]
+    uneven = frames._tiles([span(start=0, end=30), span(start=30, end=40)], 4)
+    assert uneven == [(1, 5), (1, 15), (1, 25), (2, 35)]
+    assert frames._tiles([span(start=0, end=0.5)], 9) == [(1, 0.25)]

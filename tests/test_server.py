@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -15,22 +16,26 @@ from mcp.server.mcpserver.exceptions import ToolError
 from fast_mcp_gears import config, server
 
 pytestmark = pytest.mark.anyio
+VERBS = {"probe", "grab", "extract", "trim", "stabilize", "compose", "transcode", "package", "get"}
 
 
 GROUP_TOOLS = {
     "inspect": {"system_info", "list_ffmpeg_capabilities", "probe_media", "list_capture_devices"},
-    "frames": {"grab_frame", "extract_frames"},
-    "edit": {"trim_video", "video_to_gif", "generate_test_video", "extract_audio", "replace_audio", "images_to_video"},
+    "frames": {"grab_frame", "extract_frames", "extract_keyframes", "frame_timeline", "analyze_video", "storyboard"},
+    "edit": {"trim_video", "video_to_gif", "generate_test_video", "extract_audio", "replace_audio", "images_to_video",
+             "transcode_video", "stabilize_video", "compose_videos", "add_watermark", "package_adaptive_stream"},
 }
+SESSION_TOOLS = {"get_session", "list_sessions", "close_session"}  # registered with every group
 
 
 async def test_default_tools_listed_with_annotations_and_schema(client):
     tools = {t.name: t for t in (await client.list_tools()).tools}
-    assert set(tools) == set().union(*GROUP_TOOLS.values())
+    assert set(tools) == SESSION_TOOLS.union(*GROUP_TOOLS.values())
     for name, t in tools.items():
         assert t.output_schema and t.description, name
         writes = name in GROUP_TOOLS["edit"]
-        assert t.annotations.read_only_hint is not writes and bool(t.annotations.destructive_hint) is writes, name
+        assert bool(t.annotations.destructive_hint) is writes, name
+        assert t.annotations.read_only_hint is not (writes or name == "close_session"), name
 
 
 async def test_system_info(client, media_root):
@@ -71,7 +76,8 @@ async def test_toolsets_gate_registration(env):
     env.setenv("FMM_TOOLSETS", "frames")
     config.settings.cache_clear()
     async with Client(server.build()) as c:
-        assert {t.name for t in (await c.list_tools()).tools} == GROUP_TOOLS["frames"]
+        assert {t.name for t in (await c.list_tools()).tools} == GROUP_TOOLS["frames"] | SESSION_TOOLS
+        assert {p.name for p in (await c.list_prompts()).prompts} == set()  # each needs inspect too
 
 
 async def test_errors_are_redacted(env):
@@ -110,6 +116,17 @@ async def test_resources(client, env):
     for uri in ("fmm://outputs/../secret", "fmm://outputs/%2E%2E/secret", "fmm://outputs/missing.bin", "fmm://outputs/sub"):
         with pytest.raises(MCPError):
             await client.read_resource(uri)
+
+
+async def test_prompts(client):
+    prompts = {p.name for p in (await client.list_prompts()).prompts}
+    assert prompts == {"watch_video", "fix_shaky_footage", "make_streamable"}
+    tools = {t.name for t in (await client.list_tools()).tools}
+    for name in prompts:
+        text = (await client.get_prompt(name, {"source": "a b.mp4"})).messages[0].content.text
+        assert "'a b.mp4'" in text
+        # every tool a prompt names exists
+        assert {w for w in re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", text) if w.split("_")[0] in VERBS} <= tools
 
 
 async def test_stdio_round_trip(env):

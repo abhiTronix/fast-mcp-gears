@@ -1,0 +1,258 @@
+"""Long-running work (PLAN §4.2-4.4): a job is a session with a handle.
+
+`run()` starts the work in a thread and waits for it, reporting progress. Work that outlives
+`FMM_MAX_SYNC_SECONDS`, or is started with `background=True`, keeps running and the caller gets a
+`session_id` for `get_session` / `close_session`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import concurrent.futures
+import functools
+import secrets
+import threading
+import time
+from collections.abc import Callable
+from typing import Any, Generic, Literal, TypeVar
+
+from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp_types import CallToolResult, ContentBlock, TextContent
+from pydantic import BaseModel, Field
+
+from .config import settings
+
+# ponytail: one deadline for every job, only there to end stalled sources; make it a setting if jobs
+# legitimately run longer.
+DEADLINE = 24 * 3600.0
+
+T = TypeVar("T")
+Status = Literal["queued", "running", "completed", "failed", "cancelled"]
+
+
+class JobStatus(BaseModel, Generic[T]):
+    session_id: str | None = Field(
+        None, description="Handle for get_session / close_session; null when the result is already here")
+    kind: str = Field(description="Tool that started the work")
+    status: Status
+    progress: float | None = Field(None, description="0 to 1; null when the total is unknown")
+    processed_sec: float = Field(0, description="Seconds of media processed")
+    total_sec: float | None = None
+    elapsed_sec: float = Field(0, description="Wall-clock seconds spent running")
+    expires_in_sec: int | None = Field(None, description="When a finished session is forgotten; null while it runs")
+    error: str | None = None
+    result: T | None = None
+
+
+class Cancelled(Exception):
+    """Raised inside the work once the job was stopped."""
+
+
+class Job:
+    """One unit of work. `work(job)` runs in a pool thread and returns `(data, content blocks)`; it
+    must watch `job.cancel` or call `job.check()` regularly, and clean up its own files.
+    """
+
+    def __init__(self, kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]):
+        self.id = secrets.token_urlsafe(16)
+        self.kind = kind
+        self.work = work
+        self.status: Status = "queued"
+        self.cancel = threading.Event()
+        self.on_stop: Callable[[], Any] | None = None  # for work that cannot watch `cancel` itself
+        self.future: concurrent.futures.Future[None]
+        self.error: str | None = None
+        self._timed_out = False
+        self._data: BaseModel | None = None
+        self._blocks: list[ContentBlock] = []
+        self._processed = 0.0
+        self._total: float | None = None
+        self._started: float | None = None
+        self._finished: float | None = None
+        self.touched = 0.0  # last time a finished job was looked at
+
+    def report(self, processed: float, total: float | None = None) -> None:
+        """Progress in seconds of media. Never goes backwards."""
+        self._processed = max(self._processed, processed)
+        self._total = total if total and total > 0 else None
+
+    def check(self) -> None:
+        if self.cancel.is_set():
+            raise Cancelled
+
+    def stop(self) -> None:
+        """Ask the work to end. Returns at once; wait on `future` for the cleanup."""
+        self.cancel.set()
+        if self.future.cancel():  # still queued: `_run` will never be called
+            self._finish("cancelled", "Cancelled before it started.")
+        elif self.on_stop:
+            self.on_stop()
+
+    def _finish(self, status: Status, error: str | None = None) -> None:
+        self.error = error
+        self.status = status
+        self.touched = self._finished = time.monotonic()  # last: `done` implies the rest is set
+
+    def _expire(self) -> None:
+        self._timed_out = True
+        self.stop()
+
+    def _run(self) -> None:
+        self._started = time.monotonic()
+        self.status = "running"
+        timer = threading.Timer(DEADLINE, self._expire)
+        timer.daemon = True
+        timer.start()
+        try:
+            self.check()
+            self._data, self._blocks = self.work(self)
+            self._finish("completed")
+        except Exception as e:
+            if self._timed_out:
+                self._finish("failed", f"Stopped after the {DEADLINE / 3600:g} h deadline.")
+            elif self.cancel.is_set():  # whatever the work raised, stopping it was the cause
+                self._finish("cancelled", "Cancelled.")
+            else:
+                self._finish("failed", str(e) if isinstance(e, ToolError) else f"{type(e).__name__}: {e}")
+        finally:
+            timer.cancel()
+
+    @property
+    def done(self) -> bool:
+        return self._finished is not None
+
+    @property
+    def expired(self) -> bool:
+        """A queued or running job never expires (§4.4): its TTL starts when it finishes."""
+        return self.done and time.monotonic() - self.touched > settings().session_ttl
+
+    def snapshot(self, with_result: bool = True) -> JobStatus[Any]:
+        progress = min(self._processed / self._total, 0.99) if self._total else None
+        ttl = settings().session_ttl - (time.monotonic() - self.touched) if self.done else None
+        return JobStatus[Any](
+            session_id=self.id,
+            kind=self.kind,
+            status=self.status,
+            progress=1.0 if self.status == "completed" else progress and round(progress, 3),
+            processed_sec=round(self._processed, 2),
+            total_sec=self._total and round(self._total, 2),
+            elapsed_sec=round((self._finished or time.monotonic()) - self._started, 2) if self._started else 0,
+            expires_in_sec=None if ttl is None else max(0, int(ttl)),
+            error=self.error,
+            result=self._data.model_dump(mode="json") if with_result and self._data else None,
+        )
+
+    def to_result(self, delivered: bool = False) -> CallToolResult:
+        """The job as a tool result. `delivered`: the caller has everything, so no handle."""
+        snap = self.snapshot()
+        if delivered:
+            snap.session_id = snap.expires_in_sec = None
+        return result(snap, *self._blocks)
+
+
+def result(data: BaseModel, *blocks: ContentBlock) -> CallToolResult:
+    """Content blocks for the model plus `data` as structured content and its JSON text mirror."""
+    return CallToolResult(
+        content=[*blocks, TextContent(text=data.model_dump_json())],
+        structured_content=data.model_dump(mode="json"),
+    )
+
+
+# --------------------------------------------------------------------------- registry
+
+_jobs: dict[str, Job] = {}
+_lock = threading.Lock()
+
+
+@functools.cache
+def _pool(workers: int) -> concurrent.futures.ThreadPoolExecutor:
+    """At most `FMM_MAX_JOBS` jobs run at once; the rest wait in the pool's queue."""
+    return concurrent.futures.ThreadPoolExecutor(workers, thread_name_prefix="fmm-job")
+
+
+def _purge() -> None:
+    # ponytail: expiry is checked on access, which is enough for finished jobs (they hold only their
+    # result); live sessions (Phase 3) hold devices and need a reaper thread.
+    for job in [j for j in _jobs.values() if j.expired]:
+        del _jobs[job.id]
+
+
+def start(kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]) -> Job:
+    cfg = settings()
+    job = Job(kind, work)
+    with _lock:
+        _purge()
+        if sum(not j.done for j in _jobs.values()) >= cfg.max_sessions:
+            raise ToolError(
+                f"{cfg.max_sessions} sessions are already active (FMM_MAX_SESSIONS); "
+                "wait for one to finish or stop one with close_session."
+            )
+        job.future = _pool(cfg.max_jobs).submit(job._run)
+        _jobs[job.id] = job
+    return job
+
+
+def get(session_id: str) -> Job:
+    with _lock:
+        _purge()
+        job = _jobs.get(session_id)
+    if job is None:
+        raise ToolError("Unknown or expired session_id; start the work again to get a new one.")
+    if job.done:
+        job.touched = time.monotonic()
+    return job
+
+
+def all_jobs() -> list[Job]:
+    with _lock:
+        _purge()
+        return list(_jobs.values())
+
+
+def forget(job: Job) -> None:
+    with _lock:
+        _jobs.pop(job.id, None)
+
+
+def shutdown(timeout: float = 10) -> None:
+    """Stop every job and wait until its FFmpeg is gone and its partial output is deleted."""
+    with _lock:
+        jobs = list(_jobs.values())
+        _jobs.clear()
+    for job in jobs:
+        job.stop()
+    concurrent.futures.wait([j.future for j in jobs], timeout)
+
+
+async def run(
+    ctx: Context,
+    kind: str,
+    work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]],
+    background: bool = False,
+) -> CallToolResult:
+    """Run `work` as a job. Returns its result when it ends within `FMM_MAX_SYNC_SECONDS`, else (or
+    with `background`) a handle. Cancelling the tool call while it waits stops the job.
+    """
+    job = start(kind, work)
+    if background:
+        return job.to_result()
+    limit = time.monotonic() + settings().max_sync_seconds
+    future = asyncio.wrap_future(job.future)
+    sent = 0.0
+    try:
+        while not future.done() and (left := limit - time.monotonic()) > 0:
+            await asyncio.wait({future}, timeout=min(1.0, left))
+            snap = job.snapshot(with_result=False)
+            if not job.done and snap.processed_sec > sent:
+                sent = snap.processed_sec
+                await ctx.report_progress(sent, snap.total_sec, f"{kind}: {sent:g}s processed")
+    except BaseException:
+        job.stop()
+        raise
+    if not job.done:
+        return job.to_result()
+    forget(job)
+    if job.status != "completed":
+        raise ToolError(job.error or job.status)
+    return job.to_result(delivered=True)
