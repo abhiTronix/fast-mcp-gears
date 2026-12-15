@@ -2,7 +2,10 @@
 
 A high-performance Model Context Protocol (MCP) server for real-time video and audio processing, powered by the [VidGear](https://github.com/abhiTronix/vidgear) Python framework and [DeFFcode](https://github.com/abhiTronix/deffcode).
 
-> **Status: early development.** An agent can probe, view and convert local files and public URLs (HLS included). Long-running jobs with progress, analysis and live sessions are coming next.
+> [!NOTE]
+> **Early development.** An agent can probe, view and convert local files and public URLs (HLS included). Long-running jobs with progress, analysis and live sessions are coming next.
+
+**Get started:** [Claude Code plugin](#use-as-a-claude-code-plugin) · [other MCP clients](#use-with-an-mcp-client) · [tools](#tools) · [configuration](#configuration) · [safety](#safety)
 
 ## Requirements
 
@@ -11,17 +14,29 @@ A high-performance Model Context Protocol (MCP) server for real-time video and a
 
 ## Install
 
-```sh
-git clone https://github.com/abhiTronix/fast-mcp-gears.git
-cd fast-mcp-gears
-uv sync                     # or: pip install -e .
-```
+To use the server only as a Claude Code plugin, skip this section and go to [Use as a Claude Code plugin](#use-as-a-claude-code-plugin).
 
-[uv](https://docs.astral.sh/uv/) installs the exact versions pinned in `uv.lock`, plus the `dev` group.
+1. Clone the repository:
+
+   ```sh
+   git clone https://github.com/abhiTronix/fast-mcp-gears.git
+   cd fast-mcp-gears
+   ```
+
+2. Install it with **one** of these tools:
+
+   - **[uv](https://docs.astral.sh/uv/) (recommended):** `uv sync`. It creates `.venv` and installs the exact versions pinned in [`uv.lock`](uv.lock), plus the `dev` group.
+   - **pip:** `pip install .`, inside a virtual environment. It installs the newest versions that [`pyproject.toml`](pyproject.toml) allows.
+
+3. [Connect your MCP client](#use-with-an-mcp-client).
 
 ## Use as a Claude Code plugin
 
-This repository is also a Claude Code plugin and its own marketplace. With [uv](https://docs.astral.sh/uv/) and FFmpeg on `PATH`, install it from a Claude Code session:
+This repository is also a Claude Code plugin and its own marketplace. It needs [uv](https://docs.astral.sh/uv/) and FFmpeg on `PATH`.
+
+### Install the plugin
+
+From a Claude Code session:
 
 ```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
@@ -35,7 +50,9 @@ claude plugin install gears --marketplace abhiTronix/fast-mcp-gears \
   --config media_roots=/path/to/media
 ```
 
-The plugin asks for these settings; change them later with `/plugin configure gears@fast-mcp-gears`:
+### Plugin options
+
+The plugin asks for these settings. Each one sets the variable described in [Configuration](#configuration). Change them later with `/plugin configure gears@fast-mcp-gears`.
 
 | Option | Default | Sets |
 |---|---|---|
@@ -44,32 +61,80 @@ The plugin asks for these settings; change them later with `/plugin configure ge
 | `allow_devices` | `false` | `FMM_ALLOW_DEVICES` |
 | `allow_private_urls` | `false` | `FMM_ALLOW_PRIVATE_URLS` |
 
-The first session installs the server's locked dependencies (about 325 MB of downloads and cache), which can take several minutes. Claude Code's 30-second MCP startup limit usually passes first, so `/mcp` shows the `gears` server as failed while the install continues. When the plugin reports that its dependencies are installed, run:
+### First start
 
-```text
-/mcp reconnect plugin:gears:gears
-```
+The first session installs the server's locked dependencies (about 325 MB of downloads and cache), which can take several minutes. Claude Code holds your first prompt until the install ends; press <kbd>Esc</kbd> to take the prompt back.
 
-Later sessions connect on their own. Claude Code holds your first prompt until the install ends; press `Esc` to take the prompt back.
+> [!IMPORTANT]
+> Claude Code's 30-second MCP startup limit usually passes before the install ends, so `/mcp` shows the `gears` server as failed. When the plugin reports that its dependencies are installed, run:
+>
+> ```text
+> /mcp reconnect plugin:gears:gears
+> ```
 
-The Claude Desktop app does not load plugins in WSL sessions; use the `claude mcp add` command below there.
+Later sessions connect on their own.
+
+The Claude Desktop app does not load plugins in WSL sessions; use [`claude mcp add`](#claude-code-without-the-plugin) there.
 
 ## Use with an MCP client
 
-The server speaks MCP over stdio. For Claude Code without the plugin:
+The server speaks MCP over stdio. Use the command that matches how you installed it.
+
+### Claude Code without the plugin
+
+With uv:
 
 ```sh
 claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
   uv run --directory /path/to/fast-mcp-gears fast-mcp-gears
 ```
 
-For other clients, run `uv run --directory /path/to/fast-mcp-gears fast-mcp-gears` (or, in an activated environment, `fast-mcp-gears`) as a stdio server.
+With pip:
+
+```sh
+claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
+  /path/to/venv/bin/python -m fast_mcp_gears
+```
+
+### Clients configured with JSON
+
+For Claude Desktop, Cursor and others, with uv:
+
+```json
+{
+  "mcpServers": {
+    "fast-mcp-gears": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/fast-mcp-gears", "fast-mcp-gears"],
+      "env": { "FMM_ROOTS": "/path/to/media" }
+    }
+  }
+}
+```
+
+With pip:
+
+```json
+{
+  "mcpServers": {
+    "fast-mcp-gears": {
+      "command": "/path/to/venv/bin/python",
+      "args": ["-m", "fast_mcp_gears"],
+      "env": { "FMM_ROOTS": "/path/to/media" }
+    }
+  }
+}
+```
+
+Use the full path to the virtual environment's Python, because clients do not activate it. On Windows that is `C:\path\to\venv\Scripts\python.exe`, with each backslash doubled in JSON.
 
 ## Tools
 
-Tools come in groups, enabled with `FMM_TOOLSETS`. A `source` is a file under `FMM_ROOTS` or an `http(s)`, `rtsp(s)`, `rtmp(s)` or `srt` URL; outputs are paths relative to `FMM_OUTPUT_DIR`.
+Tools come in groups, enabled with [`FMM_TOOLSETS`](#configuration). A `source` is a file under `FMM_ROOTS` or an `http(s)`, `rtsp(s)`, `rtmp(s)` or `srt` URL; outputs are paths relative to `FMM_OUTPUT_DIR`.
 
-**`inspect`** (read-only)
+### `inspect`
+
+Read-only facts about the server, its FFmpeg and your media.
 
 | Tool | What it does |
 |---|---|
@@ -78,7 +143,9 @@ Tools come in groups, enabled with `FMM_TOOLSETS`. A `source` is a file under `F
 | `probe_media` | Resolution, fps, codec and profile, duration, frame count, bitrates, rotation, SAR/DAR, colour/HDR, field order and audio; `detail="full"` adds every stream, tags, chapters and programs. `warnings` say what needs fixing (interlaced, anamorphic, HDR, …). |
 | `list_capture_devices` | Cameras and monitors with the index to capture from. |
 
-**`frames`** (images for the model)
+### `frames`
+
+Images for the model.
 
 | Tool | What it does |
 |---|---|
@@ -87,7 +154,9 @@ Tools come in groups, enabled with `FMM_TOOLSETS`. A `source` is a file under `F
 | `capture_screenshot` | A monitor or a region of it. Only with `FMM_ALLOW_DEVICES=1`. |
 | `capture_camera_snapshot` | One picture from a camera. Only with `FMM_ALLOW_DEVICES=1`. |
 
-**`edit`** (each runs one FFmpeg process and returns the file as a resource link)
+### `edit`
+
+Each tool runs one FFmpeg process and returns the file as a resource link.
 
 | Tool | What it does |
 |---|---|
@@ -98,9 +167,9 @@ Tools come in groups, enabled with `FMM_TOOLSETS`. A `source` is a file under `F
 | `replace_audio` | Swap a video's audio for another track, with an optional offset. |
 | `images_to_video` | An image sequence (`img_%03d.png` or a glob) or a single still, with optional typed filters. |
 
-Edit tools run synchronously and stop after `FMM_MAX_SYNC_SECONDS`; a failed or timed-out run leaves no partial file.
+They run synchronously and stop after `FMM_MAX_SYNC_SECONDS`; a failed or timed-out run leaves no partial file.
 
-**Resources**
+### Resources
 
 | URI | Content |
 |---|---|
@@ -134,12 +203,20 @@ All settings come from environment variables.
 
 ## Development
 
+With uv:
+
 ```sh
 uv run pytest
 uv run ruff check
 ```
 
-With pip instead: `pip install -e . --group dev`, then `pytest` and `ruff check` (pip 25.1+).
+With pip 25.1 or later:
+
+```sh
+pip install -e . --group dev
+pytest
+ruff check
+```
 
 Tests generate every media clip with FFmpeg's `lavfi` at session start; no binary fixtures are stored in git. `FMM_TEST_NETWORK=1` also runs a test against a public HLS stream; screen and camera tests run only when a display or `/dev/video0` is present.
 
