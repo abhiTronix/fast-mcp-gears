@@ -3,6 +3,9 @@
 `run()` starts the work in a thread and waits for it, reporting progress. Work that outlives
 `FMM_MAX_SYNC_SECONDS`, or is started with `background=True`, keeps running and the caller gets a
 `session_id` for `get_session` / `close_session`.
+
+`run_live()` starts a live session: work that only ends when its source does, when it is closed, or
+at a time limit. Closing one is its normal end, so it finishes its files instead of deleting them.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from .config import settings
 # ponytail: one deadline for every job, only there to end stalled sources; make it a setting if jobs
 # legitimately run longer.
 DEADLINE = 24 * 3600.0
+LIVE_START = 45.0  # seconds to wait for a live session to come up before returning its handle anyway
 
 T = TypeVar("T")
 Status = Literal["queued", "running", "completed", "failed", "cancelled"]
@@ -41,7 +45,7 @@ class JobStatus(BaseModel, Generic[T]):
     total_sec: float | None = None
     elapsed_sec: float = Field(0, description="Wall-clock seconds spent running")
     expires_in_sec: int | None = Field(None, description="When a finished session is forgotten; null while it runs")
-    error: str | None = None
+    error: str | None = Field(None, description="Why it failed, or which limit ended it")
     result: T | None = None
 
 
@@ -51,31 +55,44 @@ class Cancelled(Exception):
 
 class Job:
     """One unit of work. `work(job)` runs in a pool thread and returns `(data, content blocks)`; it
-    must watch `job.cancel` or call `job.check()` regularly, and clean up its own files.
+    must watch `job.cancel` or call `job.check()` regularly, and clean up its own files. A `live`
+    one returns normally when cancelled, and calls `publish()` once it is up.
     """
 
-    def __init__(self, kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]):
+    def __init__(self, kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]], live: bool = False):
         self.id = secrets.token_urlsafe(16)
         self.kind = kind
         self.work = work
+        self.live = live
+        self.feed: Any = None  # the live source an `open_source` session holds
+        self.ready = threading.Event()  # a live session is up, or the work has ended
         self.status: Status = "queued"
         self.cancel = threading.Event()
         self.on_stop: Callable[[], Any] | None = None  # for work that cannot watch `cancel` itself
         self.future: concurrent.futures.Future[None]
         self.error: str | None = None
-        self._timed_out = False
-        self._data: BaseModel | None = None
+        self._limit: str | None = None  # the limit that ended it
+        self._data: BaseModel | Callable[[], BaseModel] | None = None
         self._blocks: list[ContentBlock] = []
         self._processed = 0.0
         self._total: float | None = None
         self._started: float | None = None
         self._finished: float | None = None
-        self.touched = 0.0  # last time a finished job was looked at
+        self.touched = 0.0  # last time it was looked at, or a live session did something
 
     def report(self, processed: float, total: float | None = None) -> None:
         """Progress in seconds of media. Never goes backwards."""
         self._processed = max(self._processed, processed)
         self._total = total if total and total > 0 else None
+        self.touch()
+
+    def touch(self) -> None:
+        self.touched = time.monotonic()
+
+    def publish(self, data: BaseModel | Callable[[], BaseModel] | None = None) -> None:
+        """A live session is up. `data` is its result while it runs; a function gives fresh numbers."""
+        self._data = data
+        self.ready.set()
 
     def check(self) -> None:
         if self.cancel.is_set():
@@ -93,30 +110,40 @@ class Job:
         self.error = error
         self.status = status
         self.touched = self._finished = time.monotonic()  # last: `done` implies the rest is set
+        self.ready.set()
 
-    def _expire(self) -> None:
-        self._timed_out = True
-        self.stop()
+    def _watch(self, over: threading.Event) -> None:
+        """Stop the work at its time limit, and a live session also when nothing uses it."""
+        cfg = settings()
+        limit, idle = (cfg.max_live_seconds, cfg.session_ttl) if self.live else (DEADLINE, None)
+        while not over.wait(min(1.0, limit)):
+            now = time.monotonic()
+            if now - self._started >= limit:
+                self._limit = f"Stopped after the {limit / 3600:g} h deadline."
+            elif idle and now - self.touched > idle:
+                self._limit = f"Stopped: nothing used it for {idle} s."
+            else:
+                continue
+            return self.stop()
 
     def _run(self) -> None:
-        self._started = time.monotonic()
+        self._started = self.touched = time.monotonic()
         self.status = "running"
-        timer = threading.Timer(DEADLINE, self._expire)
-        timer.daemon = True
-        timer.start()
+        over = threading.Event()
+        threading.Thread(target=self._watch, args=(over,), daemon=True, name="fmm-watch").start()
         try:
             self.check()
             self._data, self._blocks = self.work(self)
-            self._finish("completed")
+            self._finish("completed", self._limit)
         except Exception as e:
-            if self._timed_out:
-                self._finish("failed", f"Stopped after the {DEADLINE / 3600:g} h deadline.")
+            if self._limit:
+                self._finish("failed", self._limit)
             elif self.cancel.is_set():  # whatever the work raised, stopping it was the cause
                 self._finish("cancelled", "Cancelled.")
             else:
                 self._finish("failed", str(e) if isinstance(e, ToolError) else f"{type(e).__name__}: {e}")
         finally:
-            timer.cancel()
+            over.set()
 
     @property
     def done(self) -> bool:
@@ -130,6 +157,9 @@ class Job:
     def snapshot(self, with_result: bool = True) -> JobStatus[Any]:
         progress = min(self._processed / self._total, 0.99) if self._total else None
         ttl = settings().session_ttl - (time.monotonic() - self.touched) if self.done else None
+        data = None
+        if with_result:
+            data = self._data() if callable(self._data) else self._data
         return JobStatus[Any](
             session_id=self.id,
             kind=self.kind,
@@ -140,7 +170,7 @@ class Job:
             elapsed_sec=round((self._finished or time.monotonic()) - self._started, 2) if self._started else 0,
             expires_in_sec=None if ttl is None else max(0, int(ttl)),
             error=self.error,
-            result=self._data.model_dump(mode="json") if with_result and self._data else None,
+            result=data and data.model_dump(mode="json"),
         )
 
     def to_result(self, delivered: bool = False) -> CallToolResult:
@@ -162,25 +192,26 @@ def result(data: BaseModel, *blocks: ContentBlock) -> CallToolResult:
 # --------------------------------------------------------------------------- registry
 
 _jobs: dict[str, Job] = {}
-_lock = threading.Lock()
+_lock = threading.RLock()  # re-entrant: the SIGTERM handler may interrupt its owner
 
 
 @functools.cache
-def _pool(workers: int) -> concurrent.futures.ThreadPoolExecutor:
-    """At most `FMM_MAX_JOBS` jobs run at once; the rest wait in the pool's queue."""
+def _pool(workers: int, live: bool) -> concurrent.futures.ThreadPoolExecutor:
+    """At most `FMM_MAX_JOBS` jobs run at once; the rest wait in the pool's queue. Live sessions never
+    end by themselves, so they have a pool of their own with room for `FMM_MAX_SESSIONS`.
+    """
     return concurrent.futures.ThreadPoolExecutor(workers, thread_name_prefix="fmm-job")
 
 
 def _purge() -> None:
-    # ponytail: expiry is checked on access, which is enough for finished jobs (they hold only their
-    # result); live sessions hold devices and need a reaper thread.
+    # Expiry on access is enough: a finished job holds only its result, and `_watch` ends live ones.
     for job in [j for j in _jobs.values() if j.expired]:
         del _jobs[job.id]
 
 
-def start(kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]) -> Job:
+def start(kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]], live: bool = False) -> Job:
     cfg = settings()
-    job = Job(kind, work)
+    job = Job(kind, work, live)
     with _lock:
         _purge()
         if sum(not j.done for j in _jobs.values()) >= cfg.max_sessions:
@@ -188,7 +219,7 @@ def start(kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]
                 f"{cfg.max_sessions} sessions are already active (FMM_MAX_SESSIONS); "
                 "wait for one to finish or stop one with close_session."
             )
-        job.future = _pool(cfg.max_jobs).submit(job._run)
+        job.future = _pool(cfg.max_sessions if live else cfg.max_jobs, live).submit(job._run)
         _jobs[job.id] = job
     return job
 
@@ -199,8 +230,7 @@ def get(session_id: str) -> Job:
         job = _jobs.get(session_id)
     if job is None:
         raise ToolError("Unknown or expired session_id; start the work again to get a new one.")
-    if job.done:
-        job.touched = time.monotonic()
+    job.touch()
     return job
 
 
@@ -256,3 +286,17 @@ async def run(
     if job.status != "completed":
         raise ToolError(job.error or job.status)
     return job.to_result(delivered=True)
+
+
+async def run_live(kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]) -> CallToolResult:
+    """Start `work` as a live session and return its handle once it is up, or its error."""
+    job = start(kind, work, live=True)
+    try:
+        await asyncio.to_thread(job.ready.wait, LIVE_START)
+    except BaseException:
+        job.stop()
+        raise
+    if job.status == "failed":
+        forget(job)
+        raise ToolError(job.error)
+    return job.to_result()

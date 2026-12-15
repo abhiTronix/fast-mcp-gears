@@ -19,7 +19,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult
 from pydantic import BaseModel, ConfigDict, Field
-from vidgear.gears import StreamGear, WriteGear
+from vidgear.gears import StreamGear
 from vidgear.gears.stabilizer import Stabilizer, StabilizerMode
 
 from .. import encoders, jobs, safety
@@ -34,6 +34,7 @@ from . import (
     OutputFile,
     decoder,
     display_size,
+    encode,
     ffmpeg,
     frames_of,
     link,
@@ -47,6 +48,8 @@ from . import source as _source
 Source = Annotated[str, Field(description=SOURCE_DOC)]
 Output = Annotated[str, Field(description=OUTPUT_DOC)]
 Seconds = Annotated[float, Field(ge=0)]
+
+PatternName = Literal["testsrc2", "smptebars", "mandelbrot", "life", "sierpinski", "gradients"]
 
 H264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
 EVEN = "pad=ceil(iw/2)*2:ceil(ih/2)*2"  # yuv420p needs even sizes
@@ -99,7 +102,7 @@ async def video_to_gif(
 async def generate_test_video(
     ctx: Context,
     output: Output,
-    pattern: Literal["testsrc2", "smptebars", "mandelbrot", "life", "sierpinski", "gradients"] = "testsrc2",
+    pattern: PatternName = "testsrc2",
     duration: Annotated[float, Field(gt=0, le=600)] = 5,
     width: Annotated[int, Field(ge=16, le=3840, multiple_of=2)] = 1280,
     height: Annotated[int, Field(ge=16, le=2160, multiple_of=2)] = 720,
@@ -287,26 +290,15 @@ def _stabilize(
         params |= {"-input_framerate": fps, "-vcodec": "libx264", "-preset": "veryfast", "-crf": "20"}
 
         def stabilized() -> Iterator[np.ndarray]:
-            for frame in frames_of(gear):
+            for n, frame in enumerate(frames_of(gear), 1):
                 job.check()
+                job.report(n / fps, float(meta.get("source_duration_sec") or 0))
                 if (steady := stabilizer.stabilize(frame)) is not None:
                     yield steady
             job.check()
             yield from stabilizer.flush()
 
-        writer = WriteGear(str(tmp), custom_ffmpeg=settings().ffmpeg, logging=False, **params)
-        patience: float | None = 2  # when stopping early; a finished encode may take its time
-        try:
-            for n, frame in enumerate(stabilized(), 1):
-                writer.write(frame)
-                job.report(n / fps, float(meta.get("source_duration_sec") or 0))
-            patience = None
-        except (ValueError, OSError) as e:
-            raise ToolError(f"Encoding failed: {str(e)[-1500:]}") from None
-        finally:
-            writer.close(patience)
-        if writer.returncode != 0:
-            raise ToolError("Encoding failed: " + "\n".join(writer.stderr_tail)[-1500:])
+        encode(str(tmp), stabilized(), params)
     f = output_file(out)
     return f, [link(f)]
 

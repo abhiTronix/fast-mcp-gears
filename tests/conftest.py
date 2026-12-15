@@ -19,6 +19,8 @@ _H264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
 CLIPS: dict[str, list[str]] = {
     "basic.mp4": ["-f", "lavfi", "-i", _SRC.format(d=2), "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
                   *_H264, "-c:a", "aac", "-shortest"],
+    "long.mp4": ["-f", "lavfi", "-i", _SRC.format(d=20), "-f", "lavfi", "-i", "sine=duration=20",
+                 *_H264, "-c:a", "aac"],
     # every third frame dropped: frame gaps alternate 2/30 s and 1/30 s
     "vfr.mkv": ["-f", "lavfi", "-i", _SRC.format(d=2), "-vf", "select='not(eq(mod(n,3),1))'",
                 "-fps_mode", "vfr", *_H264],
@@ -73,7 +75,7 @@ def env(monkeypatch: pytest.MonkeyPatch, media_root: Path, tmp_path: Path) -> py
     monkeypatch.setenv("FMM_ROOTS", str(media_root))
     monkeypatch.setenv("FMM_OUTPUT_DIR", str(tmp_path / "out"))
     for var in ("FMM_TOOLSETS", "FMM_ALLOW_PRIVATE_URLS", "FMM_ALLOW_DEVICES", "FMM_ALLOW_RAW_FFMPEG",
-                "FMM_MAX_SYNC_SECONDS", "FMM_MAX_JOBS", "FMM_MAX_SESSIONS", "FMM_SESSION_TTL"):
+                "FMM_MAX_SYNC_SECONDS", "FMM_MAX_JOBS", "FMM_MAX_SESSIONS", "FMM_SESSION_TTL", "FMM_MAX_LIVE_SECONDS"):
         monkeypatch.delenv(var, raising=False)
     config.settings.cache_clear()
     yield monkeypatch

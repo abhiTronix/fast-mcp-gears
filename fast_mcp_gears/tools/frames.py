@@ -334,10 +334,14 @@ class _Scan:
 
     def spans(self, mask: np.ndarray, min_sec: float, lead: int = 0) -> list[Span]:
         """Runs of True lasting `min_sec`. `lead`: frames before the run that belong to it."""
-        steps = np.flatnonzero(np.diff(np.concatenate(([0], mask.astype(np.int8), [0]))))
-        times = np.append(self.pts, self.end)
-        runs = [(times[max(a - lead, 0)], times[b]) for a, b in zip(steps[::2], steps[1::2], strict=True)]
-        return [_span(a, b) for a, b in runs if b - a >= min_sec - 1e-6]
+        return spans(self.pts, self.end, mask, min_sec, lead)
+
+
+def spans(pts: np.ndarray, end: float, mask: np.ndarray, min_sec: float, lead: int = 0) -> list[Span]:
+    steps = np.flatnonzero(np.diff(np.concatenate(([0], mask.astype(np.int8), [0]))))
+    times = np.append(pts, end)
+    runs = [(times[max(a - lead, 0)], times[b]) for a, b in zip(steps[::2], steps[1::2], strict=True)]
+    return [_span(a, b) for a, b in runs if b - a >= min_sec - 1e-6]
 
 
 def _span(a: float, b: float) -> Span:
@@ -471,6 +475,9 @@ async def storyboard(
 # --------------------------------------------------------------------------- devices (FMM_ALLOW_DEVICES)
 
 
+CAMERA = {"CAP_PROP_OPEN_TIMEOUT_MSEC": 5000, "CAP_PROP_READ_TIMEOUT_MSEC": 5000}
+
+
 class CaptureResult(BaseModel):
     width: int
     height: int
@@ -509,9 +516,8 @@ async def capture_screenshot(
 
 
 def _snapshot(device: int, warmup_frames: int, max_dim: int) -> CallToolResult:
-    opts = {"CAP_PROP_OPEN_TIMEOUT_MSEC": 5000, "CAP_PROP_READ_TIMEOUT_MSEC": 5000}
     try:
-        gear = CamGear(source=device, logging=False, **opts).start()
+        gear = CamGear(source=device, logging=False, **CAMERA).start()
     except (RuntimeError, ValueError) as e:
         raise ToolError(f"Cannot open camera {device}: {e}") from None
     try:

@@ -14,6 +14,7 @@ dependencies = [
     "vidgear[core]>=0.4.0",
     "opencv-python-headless>=4.5.2",
     "numpy",
+    "jinja2>=3.1.6",  # WebGear's page; its server side (starlette, uvicorn) comes with mcp
 ]
 
 [project.optional-dependencies]

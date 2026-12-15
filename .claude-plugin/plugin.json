@@ -1,6 +1,6 @@
 {
   "name": "gears",
-  "description": "Probe, view and edit video and audio with FFmpeg and VidGear: metadata, frames and contact sheets, trims, GIFs, audio extract and replace.",
+  "description": "Probe, view, edit, record and stream video and audio with FFmpeg and VidGear: metadata, contact sheets, trims, transcoding, live sources, restreaming, DASH and HLS.",
   "author": {
     "name": "abhiTronix",
     "url": "https://github.com/abhiTronix"
@@ -31,13 +31,13 @@
     "toolsets": {
       "type": "string",
       "title": "Tool groups",
-      "description": "Comma-separated tool groups to enable.",
+      "description": "Comma-separated tool groups to enable: inspect, frames, edit, live (cameras, streams, broadcasting), serve (local web servers).",
       "default": "inspect,frames,edit"
     },
     "allow_devices": {
       "type": "boolean",
       "title": "Allow screen and camera",
-      "description": "Enable the screenshot and camera snapshot tools.",
+      "description": "Allow pictures and recordings of the screen and cameras, and recording the microphone.",
       "default": false
     },
     "allow_private_urls": {

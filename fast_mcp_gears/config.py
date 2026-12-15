@@ -28,6 +28,7 @@ class Settings:
     session_ttl: int
     max_sync_seconds: int
     max_jobs: int
+    max_live_seconds: int
     secrets: dict[str, str] = field(repr=False)  # never in logs or repr
 
 
@@ -92,6 +93,7 @@ def load(env: dict[str, str] | None = None) -> Settings:
         session_ttl=_int(env, "FMM_SESSION_TTL", 600),
         max_sync_seconds=_int(env, "FMM_MAX_SYNC_SECONDS", 120),
         max_jobs=_int(env, "FMM_MAX_JOBS", max(1, (os.cpu_count() or 2) // 2)),
+        max_live_seconds=_int(env, "FMM_MAX_LIVE_SECONDS", 7200),
         secrets={
             k.removeprefix(SECRET_PREFIX): v for k, v in env.items() if k.startswith(SECRET_PREFIX) and v
         },

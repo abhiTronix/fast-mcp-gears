@@ -6,22 +6,28 @@ device and fd 1 points at stderr, so FFmpeg children and C libraries cannot corr
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import importlib
 import importlib.metadata
+import os
+import signal
 import sys
 from collections.abc import AsyncIterator
 from typing import Any
 
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ResourceError
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError
+from mcp.server.subscriptions import InMemorySubscriptionBus, ResourceUpdated
 from pydantic import BaseModel
 
-from . import config, jobs, safety
+from . import config, jobs, media, safety
 from .prompts import PROMPTS
-from .tools import edit, frames, inspect, sessions
+from .tools import inspect, sessions
 
-GROUPS = {"inspect": inspect.TOOLS, "frames": frames.TOOLS, "edit": edit.TOOLS}
+# Groups are imported only when enabled: `serve` pulls in a web stack.
+GROUPS = ("inspect", "frames", "edit", "live", "serve")
 MAX_RESOURCE_BYTES = 64 * 1024 * 1024
 
 # Methods whose results can carry text from FFmpeg, URLs or errors.
@@ -40,16 +46,45 @@ async def redact_results(ctx: ServerRequestContext[Any, Any], call_next: CallNex
     return safety.redact_obj(result, list(config.settings().secrets.values()))
 
 
-@contextlib.asynccontextmanager
-async def _lifespan(_: MCPServer) -> AsyncIterator[None]:
+async def _announce(bus: InMemorySubscriptionBus) -> None:
+    """Tell subscribers once a second which session resources changed."""
+    before: dict[str, Any] = {}
+    while True:
+        now = {}
+        for job in jobs.all_jobs():
+            snap = job.snapshot(with_result=False)
+            now[job.id] = (snap.status, snap.elapsed_sec, job.feed and job.feed.count)
+        changed = [i for i, state in now.items() if before.get(i) != state]
+        for session_id in changed:
+            await bus.publish(ResourceUpdated(uri=f"fmm://sessions/{session_id}"))
+            if now[session_id][2]:
+                await bus.publish(ResourceUpdated(uri=f"fmm://sessions/{session_id}/frame.jpg"))
+        if changed or before.keys() != now.keys():
+            await bus.publish(ResourceUpdated(uri="fmm://sessions"))
+        before = now
+        await asyncio.sleep(1)
+
+
+def _session(session_id: str) -> jobs.Job:
     try:
-        yield
-    finally:
-        jobs.shutdown()  # blocks on purpose: no FFmpeg or partial file may outlive the server
+        return jobs.get(session_id)
+    except ToolError as e:
+        raise ResourceError(str(e)) from None
 
 
 def build() -> MCPServer:
     cfg = config.settings()
+    bus = InMemorySubscriptionBus()
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_: MCPServer) -> AsyncIterator[None]:
+        announcer = asyncio.create_task(_announce(bus))
+        try:
+            yield
+        finally:
+            announcer.cancel()
+            jobs.shutdown()  # blocks on purpose: no FFmpeg or partial file may outlive the server
+
     mcp = MCPServer(
         "fast-mcp-gears",
         version=importlib.metadata.version("fast-mcp-gears"),
@@ -58,25 +93,43 @@ def build() -> MCPServer:
             "readable roots, the output directory, the FFmpeg build and the enabled toolsets. Long work "
             "returns a session_id instead of a result: follow it with get_session, stop it with close_session."
         ),
-        lifespan=_lifespan,
+        lifespan=lifespan,
+        subscriptions=bus,
         middleware=[redact_results],
     )
-    for group in sorted(cfg.toolsets):
-        for fn, ann in GROUPS.get(group, ()):
-            mcp.add_tool(fn, annotations=ann)
+    for group in GROUPS:
+        if group in cfg.toolsets:
+            tools = importlib.import_module(f".tools.{group}", __package__)
+            for fn, ann in [*tools.TOOLS, *(getattr(tools, "DEVICE_TOOLS", ()) if cfg.allow_devices else ())]:
+                mcp.add_tool(fn, annotations=ann)
     for fn, ann in sessions.TOOLS:
         mcp.add_tool(fn, annotations=ann)
     for fn, needs in PROMPTS:
         if needs <= cfg.toolsets:
             mcp.prompt()(fn)
-    if "frames" in cfg.toolsets and cfg.allow_devices:
-        for fn, ann in frames.DEVICE_TOOLS:
-            mcp.add_tool(fn, annotations=ann)
 
     @mcp.resource("fmm://system", mime_type="application/json")
     async def system() -> str:
         """Same as the system_info tool."""
         return (await inspect.system_info()).model_dump_json()
+
+    @mcp.resource("fmm://sessions", mime_type="application/json")
+    async def session_list() -> str:
+        """Same as the list_sessions tool. Subscribe to it to hear about changes."""
+        return (await sessions.list_sessions()).model_dump_json()
+
+    @mcp.resource("fmm://sessions/{session_id}", mime_type="application/json")
+    async def session(session_id: str) -> str:
+        """Same as the get_session tool, without images. Subscribe to it to hear about changes."""
+        return _session(session_id).snapshot().model_dump_json()
+
+    @mcp.resource("fmm://sessions/{session_id}/frame.jpg", mime_type="image/jpeg")
+    def session_frame(session_id: str) -> bytes:
+        """The newest frame of an open_source session."""
+        feed = _session(session_id).feed
+        if feed is None:
+            raise ResourceError("This session has no picture; use one from open_source.")
+        return media.to_jpeg(feed.frame, 1280)
 
     @mcp.resource("fmm://outputs/{+path}", mime_type="application/octet-stream")
     def outputs(path: str) -> bytes:
@@ -96,4 +149,10 @@ def main() -> None:
         server = build()  # resolves and validates FFmpeg: fail fast
     except (RuntimeError, ValueError, OSError) as e:
         sys.exit(f"fast-mcp-gears: {e}")
+
+    def terminate(*_: Any) -> None:
+        jobs.shutdown(5)  # a broadcast or recording must not go on without its server
+        os._exit(0)
+
+    signal.signal(signal.SIGTERM, terminate)
     server.run()

@@ -57,7 +57,7 @@ def output_path(path: str, output_dir: Path, overwrite: bool = False) -> Path:
 # --------------------------------------------------------------------------- URLs
 
 INPUT_SCHEMES = frozenset({"http", "https", "rtsp", "rtsps", "rtmp", "rtmps", "srt"})
-PUSH_SCHEMES = INPUT_SCHEMES | {"udp"}
+PUSH_SCHEMES = frozenset({"rtmp", "rtmps", "rtsp", "rtsps", "srt", "udp"})
 
 
 def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -71,7 +71,7 @@ def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
 def check_url(url: str, allow_private: bool = False, push: bool = False) -> str:
     """Return `url` if its scheme is allowed and every address its host resolves to is public.
     Pseudo-protocols (`file:`, `concat:`, `subfile:`, `data:`, `hls+…`) fail the scheme allow-list.
-    `push=True` (outputs) also allows `udp`.
+    `push=True` checks a streaming destination: `udp` too, but no `http(s)`.
     """
     if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
         raise ToolError("URL must not contain whitespace or control characters.")

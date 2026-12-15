@@ -3,7 +3,7 @@
 A high-performance Model Context Protocol (MCP) server for real-time video and audio processing, powered by the [VidGear](https://github.com/abhiTronix/vidgear) Python framework and [DeFFcode](https://github.com/abhiTronix/deffcode).
 
 > [!NOTE]
-> **Early development.** An agent can probe, watch, analyse, edit and package local files, and read public URLs (HLS included). Long jobs report progress and can run in the background. Live sessions are coming next.
+> **Early development.** An agent can probe, watch, analyse, edit and package local files, and read public URLs (HLS included). With the `live` and `serve` groups on, it can also open cameras, screens and streams, record and broadcast them, and show them in a browser.
 
 **Get started:** [Claude Code plugin](#use-as-a-claude-code-plugin) · [other MCP clients](#use-with-an-mcp-client) · [tools](#tools) · [configuration](#configuration) · [safety](#safety)
 
@@ -178,6 +178,33 @@ Each tool is a [job](#long-jobs) and returns its file as a resource link.
 
 Hardware encoding needs an FFmpeg build, a GPU and a driver that support it. `system_info` tries each hardware encoder and reports `ok` or the reason it cannot be used, such as a missing driver. `transcode_video` makes the same check first and refuses with that reason; it never switches to the CPU on its own.
 
+### `live`
+
+Live sources and broadcasts. Off by default: add `live` to [`FMM_TOOLSETS`](#configuration). Every tool except `read_frames` and `monitor_stream` starts a [live session](#live-sessions).
+
+| Tool | What it does |
+|---|---|
+| `open_source` | Open a stream, a file at normal speed, `{"camera": 0}`, `{"screen": 1}` or a test picture (`{"pattern": "testsrc2"}`) and keep it open, optionally resized and stabilized. Pictures only, no sound. |
+| `read_frames` | What an open source shows right now: one frame, or several over time as a contact sheet or images. |
+| `monitor_stream` | Watch a stream for some seconds and report real frame rate, stalls, reconnects, and black or frozen picture, plus the last frame. |
+| `start_recording` | Record a stream with its audio (copied, or encoded to H.264), or an open source, optionally with a microphone. |
+| `record_screen` | Record a monitor or a region of it, optionally with a microphone. Only with `FMM_ALLOW_DEVICES=1`. |
+| `start_restream` | Broadcast a source or an open source to an `rtmp(s)`, `rtsp(s)`, `srt` or `udp` address as H.264 and AAC. |
+| `start_live_adaptive_stream` | A live HLS or DASH folder that always holds the last few segments, in one or more resolutions. |
+
+Stream keys never go into a tool call. Set `FMM_SECRET_YOUTUBE=<key>` on the server and pass `stream_key_ref: "YOUTUBE"`; the key is added to the end of the URL, or where the URL says `{key}`.
+
+### `serve`
+
+Small web servers on this machine. Off by default: add `serve` to [`FMM_TOOLSETS`](#configuration).
+
+| Tool | What it does |
+|---|---|
+| `serve_directory` | Serve a folder of the output directory, so that a player can open its DASH or HLS stream. Returns the manifest URLs. |
+| `start_preview_server` | A web page with the live picture. From an open source: MJPEG, for any number of viewers. From a file or URL: MJPEG or low-latency H.264, for one viewer. |
+
+Current Chrome and Safari play an HLS manifest URL directly; VLC and FFmpeg play both formats.
+
 ### Long jobs
 
 The `edit` tools, `analyze_video` and `storyboard` report progress and return their result when they finish. A run that takes longer than `FMM_MAX_SYNC_SECONDS` keeps going and returns a `session_id` instead. The newer tools also take `background=true` to return one at once.
@@ -190,6 +217,12 @@ The `edit` tools, `analyze_video` and `storyboard` report progress and return th
 
 These three are always available. A running job never expires; a finished one is kept for `FMM_SESSION_TTL` seconds after you last looked at it. Output appears under its final name only when it is complete, so a failed or cancelled job leaves no partial file and does not damage a file it was going to replace. Jobs stop when the server stops.
 
+### Live sessions
+
+A live session returns its `session_id` as soon as it runs, and uses the same three tools. `close_session` is its normal end: a recording is finished and kept, a broadcast stops, a web server goes away.
+
+A session also ends by itself when its source ends, after `max_duration` if you set one, after `FMM_MAX_LIVE_SECONDS`, or when nothing has used it for `FMM_SESSION_TTL` seconds. Recordings, broadcasts and viewers count as use of the source they read. When the server stops, recordings in progress are finished first.
+
 ### Prompts
 
 | Prompt | What it does |
@@ -197,13 +230,19 @@ These three are always available. A running job never expires; a finished one is
 | `watch_video` | Probe, storyboard, look closer, summarise. |
 | `fix_shaky_footage` | Compare both stabilizers on a short sample, then run the better one on the whole video. |
 | `make_streamable` | Choose a format and renditions, then package the video for DASH or HLS. |
+| `go_live` | Check a source, show what viewers will see, ask for confirmation, then broadcast it. Needs the `live` group. |
 
 ### Resources
 
 | URI | Content |
 |---|---|
 | `fmm://system` | Same as `system_info`, as JSON |
+| `fmm://sessions` | Same as `list_sessions`, as JSON |
+| `fmm://sessions/{id}` | One job or live session, as JSON |
+| `fmm://sessions/{id}/frame.jpg` | The newest picture of an open source |
 | `fmm://outputs/{path}` | A file the server wrote (up to 64 MiB) |
+
+Clients that support subscriptions hear about changes to the session resources, at most once a second.
 
 ## Configuration
 
@@ -215,14 +254,15 @@ All settings come from environment variables.
 | `FMM_OUTPUT_DIR` | `<first root>/fmm-output` | The only directory the server writes to |
 | `FMM_FFMPEG` | `ffmpeg` on `PATH` | FFmpeg binary |
 | `FMM_TOOLSETS` | `inspect,frames,edit` | Enabled tool groups: `inspect`, `frames`, `edit`, `live`, `serve`, `network`, `expert` |
-| `FMM_ALLOW_PRIVATE_URLS` | `0` | Allow URL sources on private, loopback or link-local addresses (LAN cameras need `1`) |
+| `FMM_ALLOW_PRIVATE_URLS` | `0` | Allow URL sources and broadcast destinations on private, loopback or link-local addresses (LAN cameras need `1`) |
 | `FMM_ALLOW_DEVICES` | `0` | Allow cameras, screen capture and microphones |
 | `FMM_ALLOW_RAW_FFMPEG` | `0` | Enable the `expert` group |
 | `FMM_BIND_HOST` | `127.0.0.1` | Host for preview and streaming servers |
 | `FMM_MAX_SYNC_SECONDS` | `120` | How long a tool call waits for its job before it returns a `session_id` |
 | `FMM_MAX_JOBS` | half the CPUs | Jobs running at the same time; more are queued |
-| `FMM_MAX_SESSIONS` | `8` | Queued and running jobs together; more are refused |
-| `FMM_SESSION_TTL` | `600` | Seconds a finished job's result is kept after the last look |
+| `FMM_MAX_SESSIONS` | `8` | Live sessions and queued and running jobs together; more are refused |
+| `FMM_SESSION_TTL` | `600` | Seconds a finished job's result is kept after the last look, and an unused live session stays open |
+| `FMM_MAX_LIVE_SECONDS` | `7200` | Longest life of a live session; raise it for longer broadcasts or recordings |
 | `FMM_SECRET_<NAME>` | – | Stream keys and passwords. Tools take a reference (`<NAME>`), never the raw secret. |
 
 ## Safety
@@ -230,6 +270,9 @@ All settings come from environment variables.
 - **Paths:** inputs must resolve (symlinks followed) inside `FMM_ROOTS`; outputs go only under `FMM_OUTPUT_DIR` and never overwrite unless asked.
 - **URLs:** only `http(s)`, `rtsp(s)`, `rtmp(s)` and `srt` sources. Hosts that resolve to private, loopback, link-local or cloud-metadata addresses are refused unless `FMM_ALLOW_PRIVATE_URLS=1`. Pseudo-protocols such as `file:`, `concat:` and `data:` are blocked, and FFmpeg gets a per-scheme protocol whitelist, so a remote playlist cannot read local files.
 - **Local playlists:** HLS, DASH and concat files under the roots are refused as sources, because their entries could point outside the roots.
+- **Broadcasts:** `start_restream` sends the picture to the address it is given, stream key included. Let your client ask before it runs, as the tool is marked destructive and open-world.
+- **Web servers:** they listen on `127.0.0.1` unless `FMM_BIND_HOST` says otherwise. With another address, anyone who can reach it can open a preview page; there is no password. Served folders have an unguessable address, and requests from foreign host names or other sites' WebSockets are refused.
+- **Devices:** cameras, screens and microphones work only with `FMM_ALLOW_DEVICES=1`.
 - **Filters:** tools take a typed list of filter operations (scale, crop, rotate, text, …), validated and escaped by one compiler. No raw FFmpeg strings unless `FMM_ALLOW_RAW_FFMPEG=1`.
 - **Secrets:** every `FMM_SECRET_*` value and any `user:pass@` in a URL is replaced with `***` in all tool results and errors, including FFmpeg output.
 
@@ -250,7 +293,11 @@ pytest
 ruff check
 ```
 
-Tests generate every media clip with FFmpeg's `lavfi` at session start; no binary fixtures are stored in git. `FMM_TEST_NETWORK=1` also runs a test against a public HLS stream; screen and camera tests run only when a display or `/dev/video0` is present.
+Tests generate every media clip with FFmpeg's `lavfi` at session start; no binary fixtures are stored in git. `FMM_TEST_NETWORK=1` also runs a test against a public HLS stream; screen and camera tests run only when a display or `/dev/video0` is present. `FMM_TEST_MEDIAMTX=127.0.0.1` also broadcasts to a [MediaMTX](https://github.com/bluenviron/mediamtx) server on its default ports:
+
+```sh
+docker run --rm -p 1935:1935 -p 8554:8554 -p 8890:8890/udp -e MTX_RTSPTRANSPORTS=tcp bluenviron/mediamtx
+```
 
 ## License
 

@@ -15,8 +15,9 @@ SessionId = Annotated[str, Field(description="session_id returned by the tool th
 
 
 async def get_session(session_id: SessionId) -> Annotated[CallToolResult, jobs.JobStatus[dict[str, Any]]]:
-    """Check on a long-running job: status, progress, and the result (file links, images) once it
-    is completed. A finished session is forgotten some time after the last look (`expires_in_sec`).
+    """Check on a long-running job or live session: status, progress, and the result (file links,
+    images, live numbers). A finished session is forgotten some time after the last look
+    (`expires_in_sec`).
     """
     return jobs.get(session_id).to_result()
 
@@ -26,15 +27,16 @@ class SessionList(BaseModel):
 
 
 async def list_sessions() -> SessionList:
-    """List queued, running and recently finished jobs."""
+    """List live sessions and queued, running and recently finished jobs."""
     return SessionList(
         sessions=[jobs.JobStatus[None](**j.snapshot(with_result=False).model_dump()) for j in jobs.all_jobs()]
     )
 
 
 async def close_session(session_id: SessionId) -> Annotated[CallToolResult, jobs.JobStatus[dict[str, Any]]]:
-    """Cancel a job, or drop a finished one, and return its final state. Cancelling stops FFmpeg and
-    removes the unfinished output; files of a completed job stay.
+    """End a live session, cancel a job, or drop a finished one, and return its final state. Closing a
+    recording or stream finishes its files and keeps them; cancelling any other job removes its
+    unfinished output.
     """
     job = jobs.get(session_id)
     if not job.done:

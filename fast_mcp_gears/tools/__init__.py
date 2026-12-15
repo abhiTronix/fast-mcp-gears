@@ -7,7 +7,8 @@ import mimetypes
 import os
 import re
 import secrets
-from collections.abc import Iterator
+import threading
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import quote
@@ -17,7 +18,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult, ResourceLink, ToolAnnotations
 from pydantic import BaseModel, Field
-from vidgear.gears import FFGear
+from vidgear.gears import FFGear, WriteGear
 from vidgear.gears.helper import run_ffmpeg
 
 from .. import jobs, safety
@@ -27,6 +28,8 @@ from ..jobs import result as result
 # Not in every platform's mime table.
 mimetypes.add_type("application/dash+xml", ".mpd")
 mimetypes.add_type("application/vnd.apple.mpegurl", ".m3u8")
+mimetypes.add_type("video/mp2t", ".ts")
+mimetypes.add_type("video/iso.segment", ".m4s")
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
 READ_ONLY_OPEN = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=True)
@@ -115,11 +118,44 @@ def staged(out: Path) -> Iterator[Path]:
     try:
         yield tmp
         os.replace(tmp, out)
+    except ToolError as e:
+        raise ToolError(str(e).replace(tmp.name, out.name)) from None
     finally:
         tmp.unlink(missing_ok=True)
 
 
+def encode(target: str, frames: Iterable[Any], params: dict[str, Any], patience: float | None = None) -> None:
+    """Encode BGR frames to a file or URL with WriteGear. `patience`: seconds FFmpeg gets to finish
+    after the last frame; a run that stops early always gets 2.
+    """
+    writer = WriteGear(target, custom_ffmpeg=settings().ffmpeg, logging=False, **params)
+    grace: float | None = 2
+    try:
+        for frame in frames:
+            writer.write(frame)
+        grace = patience
+    except (ValueError, OSError) as e:
+        raise ToolError(f"Encoding failed: {str(e)[-1500:]}") from None
+    finally:
+        writer.close(grace)
+    if writer.returncode != 0:
+        raise ToolError("Encoding failed: " + ("\n".join(writer.stderr_tail)[-1500:] or "no frames"))
+
+
 _ERROR = re.compile(r"(?:\[[^\]]* @ [^\]]*\] )?\[(?:error|fatal|panic)\] (.*)")
+
+
+def run(args: list[str], progress: Callable[[float, float], None], cancel: threading.Event) -> None:
+    """Run FFmpeg once; a failure raises `ToolError` with FFmpeg's own error lines. A cancelled run
+    returns normally: FFmpeg closes its output on SIGTERM.
+    """
+    # level+info: `Duration:`/`time=` lines for progress, and errors marked as such
+    cmd = [settings().ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "level+info", *args]
+    proc = run_ffmpeg(cmd, progress=progress, cancel=cancel, tail_lines=200)
+    if proc.returncode != 0 and not cancel.is_set():
+        lines = proc.stderr.splitlines()
+        errors = [m[1] for line in lines if (m := _ERROR.match(line))] or lines[-5:]
+        raise ToolError(f"FFmpeg failed (exit {proc.returncode}): {chr(10).join(errors)[-1500:] or 'no output'}")
 
 
 async def ffmpeg(
@@ -141,15 +177,8 @@ async def ffmpeg(
             job.report(done, total or duration - start)
 
         with staged(out) as tmp:
-            # level+info: `Duration:`/`time=` lines for progress, and errors marked as such
-            cmd = [settings().ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "level+info", *args, "-y", str(tmp)]
-            proc = run_ffmpeg(cmd, progress=progress, cancel=job.cancel, tail_lines=200)
+            run([*args, "-y", str(tmp)], progress, job.cancel)
             job.check()
-            if proc.returncode != 0:
-                lines = proc.stderr.splitlines()
-                errors = [m[1] for line in lines if (m := _ERROR.match(line))] or lines[-5:]
-                text = "\n".join(errors).replace(tmp.name, out.name)[-1500:]
-                raise ToolError(f"FFmpeg failed (exit {proc.returncode}): {text or 'no output'}")
         f = output_file(out)
         return f, [link(f)]
 
