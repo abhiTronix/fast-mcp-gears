@@ -1,4 +1,4 @@
-"""Env-driven settings (PLAN §4.7). Loaded once; FFmpeg is resolved and validated here."""
+"""Env-driven settings. Loaded once; FFmpeg is resolved and validated here."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def _int(env: dict[str, str], name: str, default: int) -> int:
 
 
 def resolve_ffmpeg(custom: str = "") -> str:
-    """Absolute path of a working FFmpeg binary, or `RuntimeError` (fail fast, §7 #1)."""
+    """Absolute path of a working FFmpeg binary, or `RuntimeError` (fail fast)."""
     candidate = custom or shutil.which("ffmpeg") or ""
     path = get_valid_ffmpeg_path(candidate, is_windows=os.name == "nt") if candidate else False
     if not path:

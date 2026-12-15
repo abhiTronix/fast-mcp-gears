@@ -1,4 +1,4 @@
-"""Frames to model content (PLAN §4.5): JPEG images and contact sheets."""
+"""Frames to model content: JPEG images and contact sheets."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from mcp.server.mcpserver.utilities.types import Image
 def _bgr(frame: np.ndarray) -> np.ndarray:
     """Accept only uint8 BGR `(H, W, 3)`. A 2D frame is refused: stacked-plane YUV from
     `frame_format="null"` (e.g. `(540, 640)` for 640x360) cannot be told apart from gray by
-    shape (§7 #13), so frames for the model must be decoded as `bgr24`.
+    shape, so frames for the model must be decoded as `bgr24`.
     """
     if frame.dtype != np.uint8 or frame.ndim != 3 or frame.shape[2] != 3 or frame.size == 0:
         raise ValueError(

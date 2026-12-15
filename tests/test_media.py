@@ -25,7 +25,7 @@ def test_to_jpeg_fits_max_dim():
 @pytest.mark.parametrize("shape", [(540, 640), (640, 360), (240, 320, 4)])
 def test_non_bgr_rejected(shape):
     # (540, 640) is FFGear frame_format="null" for 640x360: wider than tall, so no shape heuristic
-    # can tell it from gray (§7 #13). Only (H, W, 3) BGR is accepted.
+    # can tell it from gray. Only (H, W, 3) BGR is accepted.
     with pytest.raises(ValueError, match="bgr24"):
         media.to_jpeg(np.zeros(shape, np.uint8))
 

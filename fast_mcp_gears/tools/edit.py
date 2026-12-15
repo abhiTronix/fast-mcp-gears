@@ -1,4 +1,4 @@
-"""Edit, convert and package (group `edit`, PLAN §6.3, #34). Every tool is a job: one FFmpeg process,
+"""Edit, convert and package (group `edit`). Every tool is a job: one FFmpeg process,
 except `stabilize_video` (frames pass through Python) and `package_adaptive_stream` (StreamGear).
 """
 
@@ -279,7 +279,7 @@ def _stabilize(
         stabilizer = Stabilizer(**stab, border_size=border, crop_n_zoom=crop_n_zoom)
         params: dict[str, Any] = {}
         if meta.get("source_has_audio"):
-            # Keys before `-i` are options of the audio input (§7 #2). ASW never emits frame 0 (§7 #5),
+            # Keys before `-i` are options of the audio input. ASW never emits frame 0,
             # so its audio starts one frame later too.
             if stab["mode"] is StabilizerMode.ASW:
                 params["-ss"] = f"{1 / fps:.6f}"
@@ -551,7 +551,7 @@ async def package_adaptive_stream(
     in one or more resolutions (`ladder`).
     """
     if "://" in source:
-        # StreamGear has no way to put FFmpeg's protocol whitelist before its input (UPSTREAM O10).
+        # StreamGear has no way to put FFmpeg's protocol whitelist before its input.
         raise ToolError("Only files can be packaged; save the URL with transcode_video first.")
     src, _ = await asyncio.to_thread(_source, source)
     folder = _output(output_dir, False)

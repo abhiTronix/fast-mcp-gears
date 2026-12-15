@@ -1,4 +1,4 @@
-"""Safety layer: path sandbox, URL policy (SSRF), filter compiler, secret redaction (PLAN §4.8)."""
+"""Safety layer: path sandbox, URL policy (SSRF), filter compiler, secret redaction."""
 
 from __future__ import annotations
 
@@ -266,7 +266,7 @@ def test_stream_key_redacted_from_ffmpeg_stderr_tail():
     cmd = [FFMPEG, "-hide_banner", "-f", "lavfi", "-i", "testsrc2=duration=1", "-c:v", "libx264",
            "-f", "flv", f"rtmp://user:pass@127.0.0.1:1/live/{key}"]
     tail = run_ffmpeg(cmd, timeout=30).stderr
-    assert key in tail  # FFmpeg prints the output URL (§7 #15); otherwise this test proves nothing
+    assert key in tail  # FFmpeg prints the output URL; otherwise this test proves nothing
     clean = safety.redact(tail, [key])
     assert key not in clean and "***" in clean and "user:pass" not in clean
 

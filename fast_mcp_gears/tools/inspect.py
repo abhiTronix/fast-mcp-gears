@@ -1,4 +1,4 @@
-"""Inspect and discovery tools (group `inspect`, PLAN §6.1)."""
+"""Inspect and discovery tools (group `inspect`)."""
 
 from __future__ import annotations
 

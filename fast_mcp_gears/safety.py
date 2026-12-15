@@ -1,4 +1,4 @@
-"""Safety layer (PLAN §4.8): path sandbox, URL policy, typed filter compiler, secret redaction.
+"""Safety layer: path sandbox, URL policy, typed filter compiler, secret redaction.
 
 Every check raises `ToolError`, so a rejected input reaches the model as `isError` with a short,
 actionable message.
@@ -40,7 +40,7 @@ def input_path(path: str, roots: Sequence[Path]) -> Path:
 
 
 def output_path(path: str, output_dir: Path, overwrite: bool = False) -> Path:
-    """Resolve a writable file path under `output_dir` and create its parent directory (§7 #3).
+    """Resolve a writable file path under `output_dir` and create its parent directory.
     Relative paths start at `output_dir`. An existing target needs `overwrite=True`.
     """
     resolved = _anchor(path, output_dir).resolve()
@@ -349,7 +349,7 @@ _BINARY_KEYS = frozenset({"data", "blob"})  # base64 payloads of image/audio/res
 
 
 def redact(text: str, secrets: Iterable[str]) -> str:
-    """Replace each secret (raw and URL-encoded) with `***` and strip `user:pass@` from URLs (§7 #15)."""
+    """Replace each secret (raw and URL-encoded) with `***` and strip `user:pass@` from URLs."""
     variants = {v for s in secrets if s for v in (s, quote(s, safe=""))}
     for value in sorted(variants, key=len, reverse=True):
         text = text.replace(value, "***")

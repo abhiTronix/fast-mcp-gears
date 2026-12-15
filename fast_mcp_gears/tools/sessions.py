@@ -1,4 +1,4 @@
-"""Session handles (PLAN §4.3-4.4, §6.4 #28-30): always registered, because every job can return one."""
+"""Session handles: always registered, because every job can return one."""
 
 from __future__ import annotations
 

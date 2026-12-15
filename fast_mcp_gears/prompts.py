@@ -1,4 +1,4 @@
-"""Prompts (PLAN §6.10): short recipes that chain the tools."""
+"""Prompts: short recipes that chain the tools."""
 
 from __future__ import annotations
 

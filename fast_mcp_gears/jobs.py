@@ -1,4 +1,4 @@
-"""Long-running work (PLAN §4.2-4.4): a job is a session with a handle.
+"""Long-running work: a job is a session with a handle.
 
 `run()` starts the work in a thread and waits for it, reporting progress. Work that outlives
 `FMM_MAX_SYNC_SECONDS`, or is started with `background=True`, keeps running and the caller gets a
@@ -124,7 +124,7 @@ class Job:
 
     @property
     def expired(self) -> bool:
-        """A queued or running job never expires (§4.4): its TTL starts when it finishes."""
+        """A queued or running job never expires: its TTL starts when it finishes."""
         return self.done and time.monotonic() - self.touched > settings().session_ttl
 
     def snapshot(self, with_result: bool = True) -> JobStatus[Any]:
@@ -173,7 +173,7 @@ def _pool(workers: int) -> concurrent.futures.ThreadPoolExecutor:
 
 def _purge() -> None:
     # ponytail: expiry is checked on access, which is enough for finished jobs (they hold only their
-    # result); live sessions (Phase 3) hold devices and need a reaper thread.
+    # result); live sessions hold devices and need a reaper thread.
     for job in [j for j in _jobs.values() if j.expired]:
         del _jobs[job.id]
 
