@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import os
+import sys
 from pathlib import Path
 
 import cv2
@@ -53,6 +54,15 @@ async def test_probe_warnings(client, clip):
 @pytest.mark.parametrize("src", ["../etc/passwd", "missing.mp4", "file:///etc/passwd", "http://127.0.0.1/x.mp4"])
 async def test_probe_rejects_unsafe_sources(client, src):
     assert (await client.call_tool("probe_media", {"source": src})).is_error
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="v4l2-ctl is Linux only")
+async def test_list_capture_devices_without_v4l2_ctl(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    if os.path.exists("/dev/video0"):
+        assert "v4l-utils" in (await client.call_tool("list_capture_devices", {})).content[0].text
+    else:
+        assert (await call(client, "list_capture_devices")).structured_content["cameras"] == []
 
 
 async def test_list_capture_devices(client):

@@ -328,7 +328,7 @@ def post(url: str, body: dict, **headers: str) -> tuple[int, bytes]:
         with urllib.request.urlopen(request, timeout=15) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
-        return e.code, e.read()
+        return e.code, b""  # a refused request is not read, so the connection may be reset under its answer
 
 
 @pytest.mark.parametrize("codec", ["auto", "h264"])
@@ -456,19 +456,21 @@ async def test_server_end_finishes_live_sessions(env, how):
     config.settings.cache_clear()
     out = config.settings().output_dir
     params = StdioServerParameters(command=sys.executable, args=["-m", "fast_mcp_gears"], env=dict(os.environ))
+    killed = False
     try:
         async with Client(params) as c:
             s = await call(c, "open_source", source=PATTERN)
             await call(c, "start_recording", output="end.mp4", session_id=s["session_id"])
             await asyncio.sleep(1)
             if how == "SIGTERM":
-                ps = subprocess.run(["ps", "-eo", "pid,ppid,args"], capture_output=True, text=True).stdout
+                ps = subprocess.run(["ps", "-wweo", "pid=,ppid=,args="], capture_output=True, text=True).stdout
                 (pid,) = [int(x.split()[0]) for x in ps.splitlines()
                           if int(x.split()[1]) == os.getpid() and "-m fast_mcp_gears" in x]
                 os.kill(pid, signal.SIGTERM)
+                killed = True
                 await until((out / "end.mp4").exists)
     except Exception:
-        if how != "SIGTERM":
+        if not killed:  # afterwards the client may complain that its server is gone
             raise
     await until(lambda: not ffmpegs(out) and (out / "end.mp4").exists())
     assert duration(out / "end.mp4") > 0.5 and len(list(out.iterdir())) == 1

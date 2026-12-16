@@ -1,16 +1,22 @@
 # fast-mcp-gears
 
+<!-- mcp-name: io.github.abhiTronix/fast-mcp-gears -->
+
 A high-performance Model Context Protocol (MCP) server for real-time video and audio processing, powered by the [VidGear](https://github.com/abhiTronix/vidgear) Python framework and [DeFFcode](https://github.com/abhiTronix/deffcode).
 
 > [!NOTE]
 > **Early development.** An agent can probe, watch, analyse, edit and package local files, and read public URLs (HLS included). With the `live` and `serve` groups on, it can also open cameras, screens and streams, record and broadcast them, and show them in a browser. The `network` group sends pictures between machines, and the server can also run over [HTTP](#over-http) on your own machine or network.
 
-**Get started:** [Claude Code plugin](#use-as-a-claude-code-plugin) · [other MCP clients](#use-with-an-mcp-client) · [tools](#tools) · [configuration](#configuration) · [safety](#safety)
+**Get started:** [Claude Code plugin](#use-as-a-claude-code-plugin) · [other MCP clients](#use-with-an-mcp-client) · [Docker](#docker) · [tools](#tools) · [configuration](#configuration) · [safety](#safety)
 
 ## Requirements
 
 - Python 3.11+
-- FFmpeg 5.1 or newer on `PATH`, or set `FMM_FFMPEG` to the binary. On Windows, install it with WinGet, Chocolatey or Scoop and point `FMM_FFMPEG` at the real `ffmpeg.exe`, not a package-manager shim. The server checks FFmpeg at startup and exits if it is missing.
+- FFmpeg 5.1 or newer on `PATH`, or set `FMM_FFMPEG` to the binary. The server checks FFmpeg at startup and exits if it is missing.
+- **Windows:** install FFmpeg with WinGet, Chocolatey or Scoop, and point `FMM_FFMPEG` at the real `ffmpeg.exe`, not a package-manager shim: stopping a shim leaves FFmpeg running. Chocolatey's real one is `C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin\ffmpeg.exe`.
+- **WSL:** screen capture needs a Python with `os.memfd_create`. The one from your distribution has it; the one uv downloads may not.
+
+Or run it in [Docker](#docker), which brings its own Python and FFmpeg.
 
 ## Install
 
@@ -98,9 +104,37 @@ claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
   /path/to/venv/bin/python -m fast_mcp_gears
 ```
 
+### Codex
+
+The Codex CLI, its IDE extension and the ChatGPT desktop app share one configuration. With uv:
+
+```sh
+codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
+  uv run --directory /path/to/fast-mcp-gears fast-mcp-gears
+```
+
+With pip, end the command with `/path/to/venv/bin/python -m fast_mcp_gears` instead.
+
+Then add two lines to its entry in `~/.codex/config.toml`. By default Codex gives a server 10 seconds to start and a tool call 60 seconds to finish, but a call here may wait for its job up to `FMM_MAX_SYNC_SECONDS` (120):
+
+```toml
+[mcp_servers.fast-mcp-gears]
+# keep the command and args lines that are already here
+startup_timeout_sec = 60
+tool_timeout_sec = 180
+```
+
 ### Clients configured with JSON
 
-For Claude Desktop, Cursor and others, with uv:
+Put the server into the client's file:
+
+| Client | File |
+|---|---|
+| VS Code (Copilot) and Copilot CLI | `~/.copilot/mcp-config.json`, or `.mcp.json` in the workspace folder |
+| Cursor | `~/.cursor/mcp.json`, or `.cursor/mcp.json` in the project |
+| Claude Desktop | `claude_desktop_config.json`, opened from **Settings → Developer → Edit Config** |
+
+With uv:
 
 ```json
 {
@@ -155,6 +189,47 @@ To read a result later, start the job with `background=true`, keep its `session_
 
 > [!WARNING]
 > The server has no TLS, so a token sent over a network can be read on the way. Keep the default address `127.0.0.1`, or put an HTTPS reverse proxy or an SSH tunnel in front. With any other `FMM_BIND_HOST` the server does not start without a token.
+
+## Docker
+
+The image holds Python, FFmpeg and the server, for work that should go on without you: a script, a scheduled task or an agent starts a job, and anyone with the token collects it later. Build it from a clone of this repository:
+
+```sh
+docker build -t fast-mcp-gears .
+```
+
+Media is mounted read-only at `/media` and results go to `/output`. With `--user`, the files belong to you. Create the output folder first, or Docker makes it as root.
+
+**In the background, over [HTTP](#over-http):**
+
+```sh
+export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
+docker run -d --name fast-mcp-gears --init --restart unless-stopped \
+  --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 \
+  -v /path/to/media:/media:ro -v /path/to/output:/output \
+  -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN fast-mcp-gears
+```
+
+Connect a client to `http://127.0.0.1:8765/mcp` with the token, and start jobs with `background=true`. `docker stop` ends running jobs without leaving partial files, but jobs and results live in memory: after a restart only the finished files are there.
+
+**For one client, over stdio:** use `docker` as the command. The container and its jobs end with the client.
+
+```json
+{
+  "mcpServers": {
+    "fast-mcp-gears": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--init", "-v", "/path/to/media:/media:ro", "-v", "/path/to/output:/output", "fast-mcp-gears"]
+    }
+  }
+}
+```
+
+The container runs as user 1000; add `--user` as above if yours is another one.
+
+- **Settings:** pass any variable from [Configuration](#configuration) with `-e`. The image sets `FMM_MAX_JOBS=2`, because the server cannot see a limit set with `--cpus`; raise it to suit.
+- **Devices:** there is no camera, screen or microphone in the container, and their tools are off. Network sources work; cameras in your own network need `FMM_ALLOW_PRIVATE_URLS=1`.
+- **Not included:** GPU encoding, and the `live` extra for WebRTC and `NetGear_Async`.
 
 ## Tools
 
@@ -336,6 +411,28 @@ All settings come from environment variables.
 - **Devices:** cameras, screens and microphones work only with `FMM_ALLOW_DEVICES=1`.
 - **Filters:** tools take a typed list of filter operations (scale, crop, rotate, text, …), validated and escaped by one compiler. Only the `expert` group takes raw FFmpeg options.
 - **Secrets:** every `FMM_SECRET_*` value, every `FMM_HTTP_TOKEN` and any `user:pass@` in a URL is replaced with `***` in all tool results and errors, including FFmpeg output.
+
+See [PRIVACY.md](PRIVACY.md) for what the server reads, keeps and sends.
+
+## Performance
+
+Measured on 2026-12-16 with a 30-second 1080p test clip on a laptop CPU (Core i7-13620H, WSL2, FFmpeg 6.1, no GPU). Run [`benchmarks/bench.py`](benchmarks/bench.py) for your own numbers.
+
+| Transcode to H.264 (`veryfast`) | Frames per second | Used by |
+|---|---|---|
+| One FFmpeg process | 250 | `transcode_video` and most `edit` tools |
+| Through Python as BGR frames | 146 | `stabilize_video`, before its own work |
+| Through Python as YUV frames | 213 | No tool yet, for comparison |
+
+`grab_frame` takes about 0.3 seconds, at the start or the end of the clip.
+
+A contact sheet costs a model far less than separate pictures, because its tiles are smaller. Image tokens for `extract_frames`, by Claude's rule of one token for each 28×28 pixels:
+
+| Frames | Contact sheet (default) | `return_as="images"` |
+|---|---|---|
+| 4 | 299 | 3,108 |
+| 9 | 700 | 6,993 |
+| 16 | 777 | 12,432 |
 
 ## Development
 

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb
+      - name: Install FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Install FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress
+          # the real ffmpeg.exe before Chocolatey's shim: stopping a shim leaves FFmpeg running
+          "$env:ChocolateyInstall\lib\ffmpeg\tools\ffmpeg\bin" >> $env:GITHUB_PATH
+
+      - run: uv sync --frozen --extra live
+      - run: uv run --no-sync ruff check
+      - name: Test (with a virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a uv run --no-sync pytest -rs
+      - name: Test
+        if: runner.os != 'Linux'
+        run: uv run --no-sync pytest -rs

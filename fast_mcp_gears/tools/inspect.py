@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import glob
 import importlib.metadata
 import importlib.util
 import os
@@ -276,6 +277,10 @@ def _cameras() -> list[Camera]:
     try:
         found = Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg).probe_stream().enumerate_devices()
     except (RuntimeError, ValueError, AssertionError):  # deffcode raises when it finds none
+        return []
+    except FileNotFoundError:  # on Linux deffcode asks `v4l2-ctl`, which is often not installed
+        if glob.glob("/dev/video*"):
+            raise ToolError("Listing cameras needs `v4l2-ctl`; install the v4l-utils package.") from None
         return []
     return [Camera(index=i, name=str(name)) for i, name in found.items()]
 

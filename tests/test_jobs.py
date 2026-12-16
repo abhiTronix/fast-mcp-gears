@@ -30,7 +30,7 @@ def ffmpegs(out_dir: Path) -> list[str]:
     """FFmpeg processes writing under `out_dir`."""
     if os.name == "nt":
         pytest.skip("needs ps")
-    lines = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True, check=True).stdout.splitlines()
+    lines = subprocess.run(["ps", "-wweo", "args"], capture_output=True, text=True, check=True).stdout.splitlines()
     return [line for line in lines if str(out_dir) in line and "ffmpeg" in line]
 
 
