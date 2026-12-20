@@ -42,7 +42,7 @@ async def test_system_info(client, media_root):
     r = await client.call_tool("system_info", {})
     assert not r.is_error
     info = r.structured_content
-    assert info["versions"]["vidgear"] >= "0.4.0" and info["versions"]["deffcode"] >= "0.3.1"
+    assert info["versions"]["vidgear"] >= "0.4.1" and info["versions"]["deffcode"] >= "0.3.3"
     assert os.path.isabs(info["ffmpeg"]["path"]) and info["ffmpeg"]["configuration"]
     assert info["roots"] == [str(media_root)]
     assert info["toolsets"] == ["edit", "frames", "inspect"]

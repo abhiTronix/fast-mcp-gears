@@ -670,16 +670,16 @@ wheels = [
 
 [[package]]
 name = "deffcode"
-version = "0.3.1"
+version = "0.3.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorlog" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8a/22/9965fbbb50e4412037d011b273d1e0981337d19089c0816c0d1e4e182967/deffcode-0.3.1.tar.gz", hash = "sha256:f4f7fdbcf5ed651006887d7a94b152911be0fdca48ca276b693aa4412d4c8233", size = 93639, upload-time = "2026-12-12T10:19:32.011Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c4/03/79b37068b09dc67a8ee62220613b1091f412a993a44f042d65a7055e43b5/deffcode-0.3.3.tar.gz", hash = "sha256:fec68127065e9a5bc916795c638eb52ca521d866f671cfacf200d5edcc88c3e2", size = 104958, upload-time = "2026-12-19T17:35:54.053Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ec/80/eacf06968e5dc8cfa89b82a31410d1cb6a70f311b1f1ba4325b7c860a854/deffcode-0.3.1-py3-none-any.whl", hash = "sha256:d96978b7e352675ea60c677a6a0f4c6bb59f105574b673dc3d8cc64c1e88e7db", size = 55498, upload-time = "2026-12-12T10:19:30.706Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/2d/f36e7f6e8721bb2d89ce461e49f4904c31c7457f3a544c03aec1d0e92099/deffcode-0.3.3-py3-none-any.whl", hash = "sha256:5930df8f5ed749d22c6562eab56c091abb3b6155b1033a900bdc14336635d5ea", size = 60269, upload-time = "2026-12-19T17:35:52.504Z" },
 ]
 
 [[package]]
@@ -738,8 +738,8 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "numpy" },
     { name = "opencv-python-headless", specifier = ">=4.5.2" },
-    { name = "vidgear", extras = ["asyncio"], marker = "extra == 'live'", specifier = ">=0.4.0" },
-    { name = "vidgear", extras = ["core"], specifier = ">=0.4.0" },
+    { name = "vidgear", extras = ["asyncio"], marker = "extra == 'live'", specifier = ">=0.4.1" },
+    { name = "vidgear", extras = ["core"], specifier = ">=0.4.1" },
 ]
 provides-extras = ["live"]
 
@@ -2338,7 +2338,7 @@ wheels = [
 
 [[package]]
 name = "vidgear"
-version = "0.4.0"
+version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorlog" },
@@ -2348,9 +2348,9 @@ dependencies = [
     { name = "packaging" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/43/9f/d258644488c4184ffbf8fbd056e3251e9b016de8b8a595c4bd001c29fdd8/vidgear-0.4.0.tar.gz", hash = "sha256:f5e2fab4fb31e2a30c818ca67cab87a14d0fce160a0fc6c73fb768ea4e5796c5", size = 185103, upload-time = "2026-12-13T15:04:51.291Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/db/7c/3d21da7578589995fa5071a93a4509cc791003c2a0f63376f28f2c9cde7e/vidgear-0.4.1.tar.gz", hash = "sha256:a01990fd9987a7ce5072b8d0ff22eb51860aa4bc30fd9d58462de655a891fcca", size = 187283, upload-time = "2026-12-20T17:02:34.764Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/eb/34/22eb4dd2a5d930d955c01e4c61ccd980594a9349ed64b6128c5ba8243dcd/vidgear-0.4.0-py3-none-any.whl", hash = "sha256:1d9d4c2bacaff9d7aa1b105270ade3c22a10174bead2fd16faf2ec1614f77bc7", size = 174653, upload-time = "2026-12-13T15:04:49.312Z" },
+    { url = "https://files.pythonhosted.org/packages/25/7c/33e8022f909279c42c6e7755ba9e562d9ea83b13471853be75ddc7af8a66/vidgear-0.4.1-py3-none-any.whl", hash = "sha256:2285efd07c2dbbc86420929a43dbb6a4519225cb9c037a8c8b0500deb7117495", size = 176857, upload-time = "2026-12-20T17:02:33.553Z" },
 ]
 
 [package.optional-dependencies]

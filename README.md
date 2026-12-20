@@ -13,7 +13,7 @@ A high-performance Model Context Protocol (MCP) server for real-time video and a
 
 - Python 3.11+
 - FFmpeg 5.1 or newer on `PATH`, or set `FMM_FFMPEG` to the binary. The server checks FFmpeg at startup and exits if it is missing.
-- **Windows:** install FFmpeg with WinGet, Chocolatey or Scoop, and point `FMM_FFMPEG` at the real `ffmpeg.exe`, not a package-manager shim: stopping a shim leaves FFmpeg running. Chocolatey's real one is `C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin\ffmpeg.exe`.
+- **Windows:** install FFmpeg with WinGet, Chocolatey or Scoop.
 - **WSL:** screen capture needs a Python with `os.memfd_create`. The one from your distribution has it; the one uv downloads may not.
 
 Or run it in [Docker](#docker), which brings its own Python and FFmpeg.

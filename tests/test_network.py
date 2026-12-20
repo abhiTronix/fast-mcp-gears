@@ -140,7 +140,7 @@ async def test_stranger_without_keys_gets_nothing(c):
 
 
 @needs_msgspec
-@pytest.mark.parametrize("pattern", ["pair", "req_rep", "pub_sub"])
+@pytest.mark.parametrize("pattern", ["pair", "req_rep", "pub_sub", "push_pull"])
 async def test_async_kind(c, pattern):
     s = await call(c, "open_source", source=PATTERN)
     same = {"port": free_port(), "pattern": pattern}
@@ -182,10 +182,3 @@ async def test_refusals(c, env):
     env.setenv("FMM_ALLOW_PRIVATE_URLS", "0")
     config.settings.cache_clear()
     assert "FMM_ALLOW_PRIVATE_URLS" in await fails(c, "start_netgear_sender", **send, **HERE)
-
-
-@needs_msgspec
-async def test_async_refuses_push_pull_sender(c):
-    s = await call(c, "open_source", source=PATTERN)
-    assert "push_pull" in await fails(c, "start_netgear_async", role="send", port=1234, pattern="push_pull",
-                                      session_id=s["session_id"], **HERE)

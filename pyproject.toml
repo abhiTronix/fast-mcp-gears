@@ -11,14 +11,14 @@ license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=2.3,<3",
-    "vidgear[core]>=0.4.0",
+    "vidgear[core]>=0.4.1",
     "opencv-python-headless>=4.5.2",
     "numpy",
     "jinja2>=3.1.6",  # WebGear's page; its server side (starlette, uvicorn) comes with mcp
 ]
 
 [project.optional-dependencies]
-live = ["vidgear[asyncio]>=0.4.0"]
+live = ["vidgear[asyncio]>=0.4.1"]
 
 [dependency-groups]
 dev = [

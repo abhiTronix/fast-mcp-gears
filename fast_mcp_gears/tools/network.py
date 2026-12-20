@@ -39,7 +39,6 @@ from .live import Feed, LiveInfo, MaxDuration, OpenSession, newest, open_session
 PATTERNS = {"pair": 0, "req_rep": 1, "pub_sub": 2, "push_pull": 3}
 SECURITY = {None: 0, "stonehouse": 1, "ironhouse": 2}
 REPLY_TIMEOUT = 4  # seconds until a sender tries again; after the third time it gives up
-DRAIN = 0.5  # seconds before a pub_sub sender closes: ZeroMQ drops its goodbye while a frame is still queued
 MAX_PIXELS = 8192 * 8192
 
 Pattern = Annotated[Literal["pair", "req_rep", "pub_sub", "push_pull"], Field(
@@ -274,8 +273,6 @@ async def start_netgear_sender(
                 # an unanswered frame returns too, but only after the timeout
                 if not job.ready.is_set() and time.monotonic() - start < REPLY_TIMEOUT:
                     job.publish(data)
-            if pattern == "pub_sub":
-                time.sleep(DRAIN)
         if not job.ready.is_set() and not job.cancel.is_set():
             raise ToolError("No receiver answered.")
         return data, []
@@ -358,9 +355,6 @@ async def start_netgear_async(
     sending = role == "send"
     if sending != (session_id is not None) or (not sending and address):
         raise ToolError("role=send needs session_id; role=receive takes neither session_id nor address.")
-    if sending and pattern == "push_pull":
-        # its queue holds 1000 raw frames, gigabytes of memory, before it waits for a slow receiver
-        raise ToolError("role=send does not support push_pull; use start_netgear_sender or another pattern.")
     feed: Feed | None = open_session(session_id).feed if session_id else None
     if sending:
         host, endpoints = await _target(protocol, address, [port])
@@ -383,8 +377,6 @@ async def start_netgear_async(
                 sent += 1  # it asks for another one when the receiver has confirmed the last
                 if sent == 1:
                     job.publish(data)
-            if pattern == "pub_sub":
-                await asyncio.sleep(DRAIN)
 
         async def transfer() -> None:
             loop, task = asyncio.get_running_loop(), asyncio.current_task()

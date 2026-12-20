@@ -279,7 +279,7 @@ def _open(
     else:
         params: dict[str, Any] = {"-vf": f"fps={fps}"} if fps else {}
         if isinstance(source, Pattern):
-            # made at the wanted rate: with a filter, DeFFcode's probe of an endless pattern takes 10 s
+            # made at the wanted rate, so it needs no filter
             params = {"source_demuxer": "lavfi"}
             source = f"{source.pattern}=size={source.width}x{source.height}:rate={fps or 30}", ["-re"]
         with decoder(*source, **params) as gear:
@@ -703,11 +703,8 @@ async def start_live_adaptive_stream(
                 job.publish(data)
 
         feed: Feed | None = feed_job and feed_job.feed
-        # FFmpeg itself keeps a remote playlist from opening local files, so StreamGear, which takes no
-        # input options, can read a URL directly.
-        params.update(
-            {"-input_framerate": feed.fps} if feed else {"-video_source": src, "-progress_callback": progress}
-        )
+        params.update({"-input_framerate": feed.fps} if feed else {
+            "-video_source": src, "-ffprefixes": opts, "-progress_callback": progress})
         folder.mkdir()
         try:
             gear = StreamGear(str(manifest), format=format, custom_ffmpeg=settings().ffmpeg, logging=False, **params)

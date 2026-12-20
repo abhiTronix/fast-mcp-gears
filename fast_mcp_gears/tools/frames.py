@@ -167,9 +167,7 @@ async def extract_frames(
 
 # --------------------------------------------------------------------------- per-frame metadata
 
-# Without passthrough FFmpeg duplicates frames of variable-rate or keyframe-only decodes after their
-# metadata was printed, which mispairs the two and then stalls.
-_METADATA = {"-extract_metadata": True, "-fps_mode": "passthrough"}
+_METADATA = {"-extract_metadata": True}
 
 
 def _extract_keyframes(

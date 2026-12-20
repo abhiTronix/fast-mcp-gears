@@ -275,12 +275,10 @@ class CaptureDevices(BaseModel):
 
 def _cameras() -> list[Camera]:
     try:
-        found = Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg).probe_stream().enumerate_devices()
-    except (RuntimeError, ValueError, AssertionError):  # deffcode raises when it finds none
-        return []
-    except FileNotFoundError:  # on Linux deffcode asks `v4l2-ctl`, which is often not installed
-        if glob.glob("/dev/video*"):
-            raise ToolError("Listing cameras needs `v4l2-ctl`; install the v4l-utils package.") from None
+        found = Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg).probe_stream().enumerate_devices
+    except (RuntimeError, ValueError, AssertionError) as e:  # deffcode raises when it finds none
+        if glob.glob("/dev/video*"):  # there is one: its message says what is missing (v4l-utils, permission)
+            raise ToolError(f"Cannot list cameras: {e}") from None
         return []
     return [Camera(index=i, name=str(name)) for i, name in found.items()]
 
