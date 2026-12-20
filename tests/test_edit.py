@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import os
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -21,6 +22,11 @@ pytestmark = pytest.mark.anyio
 
 def probe(path: str) -> dict:
     return Sourcer(path, custom_ffmpeg=FFMPEG).probe_stream().retrieve_metadata()
+
+
+def _lists(kind: str, name: str) -> bool:
+    out = subprocess.run([FFMPEG, "-hide_banner", f"-{kind}"], check=True, capture_output=True, text=True).stdout
+    return any(line.split()[1:2] == [name] for line in out.splitlines())
 
 
 async def made(client, tool: str, **args) -> dict:
@@ -72,7 +78,7 @@ async def test_extract_audio(client, clip):
     m = probe(f["path"])
     assert m["source_has_audio"] and not m["source_has_video"]
     f = await made(client, "extract_audio", source="basic.mp4", output="a.wav", codec="wav")
-    assert f["mime_type"] in ("audio/x-wav", "audio/wav")
+    assert f["mime_type"] in ("audio/x-wav", "audio/wav", "audio/vnd.wave")
 
 
 async def test_extract_audio_without_audio_fails_cleanly(client, clip, env):
@@ -99,7 +105,8 @@ def stills(media_root: Path) -> Path:
     return folder
 
 
-@pytest.mark.parametrize("pattern", ["stills/img_%03d.png", "stills/*.png"])
+@pytest.mark.parametrize("pattern", ["stills/img_%03d.png", pytest.param("stills/*.png", marks=pytest.mark.skipif(
+    os.name == "nt", reason="FFmpeg for Windows has no glob support"))])
 async def test_images_to_video_sequence(client, stills, pattern):
     f = await made(client, "images_to_video", pattern=pattern, output="seq.mp4", fps=10)
     m = probe(f["path"])
@@ -148,6 +155,8 @@ async def test_failed_overwrite_keeps_the_old_file(client, clip):
     ({"output": "d.mp4", "filters": [{"op": "scale", "w": 161}, {"op": "fps", "fps": 10}]}, "h264", [162, 120]),
 ])
 async def test_transcode(client, clip, args, codec, size):
+    if codec == "av1" and not _lists("encoders", "libsvtav1"):
+        pytest.skip("FFmpeg built without libsvtav1")
     clip("basic.mp4")
     f = await made(client, "transcode_video", source="basic.mp4", **args)
     m = probe(f["path"])
@@ -176,7 +185,7 @@ async def test_hardware_encoders_are_reported_as_they_behave(client, clip, hw):
     """Whatever this machine has: `ok` in system_info encodes; anything else is refused with the reason."""
     clip("basic.mp4")
     table = (await client.call_tool("system_info", {})).structured_content["video_encoders"]
-    assert set(table["none"].values()) == {"ok"}
+    assert {state for codec, state in table["none"].items() if codec != "av1"} == {"ok"}  # not every build has av1
     for codec, state in table[hw].items():
         r = await client.call_tool("transcode_video", {
             "source": "basic.mp4", "output": f"{codec}.mkv", "video_codec": codec, "hw": hw})
@@ -317,10 +326,10 @@ async def test_package_adaptive_stream(client, clip, fmt, segment):
     else:
         assert text.startswith("#EXTM3U") and text.count("#EXT-X-STREAM-INF") == 2
         assert all((folder / line).is_file() for line in text.splitlines() if line and line[0] != "#")
-    # a player can read it to the end
-    out = subprocess.run([FFMPEG, "-v", "error", "-stats", "-i", str(manifest), "-map", "0:v:0", "-map", "0:a:0",
-                          "-f", "null", "-"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    assert out.returncode == 0 and "frame=   60" in out.stderr, out.stderr
+    if fmt == "hls" or _lists("demuxers", "dash"):  # a player can read it to the end
+        out = subprocess.run([FFMPEG, "-v", "error", "-stats", "-i", str(manifest), "-map", "0:v:0", "-map", "0:a:0",
+                              "-f", "null", "-"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        assert out.returncode == 0 and "frame=   60" in out.stderr, out.stderr
     again = await client.call_tool("package_adaptive_stream", {"source": "basic.mp4", "output_dir": "pkg"})
     assert again.is_error and "directory" in again.content[0].text
 

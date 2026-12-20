@@ -33,11 +33,7 @@ jobs:
         run: brew install ffmpeg
       - name: Install FFmpeg (Windows)
         if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          choco install ffmpeg -y --no-progress
-          # the real ffmpeg.exe before Chocolatey's shim: stopping a shim leaves FFmpeg running
-          "$env:ChocolateyInstall\lib\ffmpeg\tools\ffmpeg\bin" >> $env:GITHUB_PATH
+        run: choco install ffmpeg -y --no-progress
 
       - run: uv sync --frozen --extra live
       - run: uv run --no-sync ruff check

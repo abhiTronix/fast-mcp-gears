@@ -22,6 +22,7 @@ from typing import Annotated, Any, Literal
 
 import cv2
 import numpy as np
+import zmq
 import zmq.auth
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult, ToolAnnotations
@@ -85,6 +86,8 @@ def _endpoints(protocol: str, host: str, ports: list[int]) -> tuple[str, list[st
         raise ToolError("Give every port once.")
     if protocol == "tcp":
         return host, [f"tcp://{host}:{p}" for p in ports]
+    if not zmq.has("ipc"):
+        raise ToolError("ipc is not available on this system; use tcp.")
     base = _home() / "ipc"
     base.mkdir(mode=0o700, exist_ok=True)
     return str(base / "netgear"), [f"ipc://{base / 'netgear'}-{p}" for p in ports]
@@ -199,7 +202,7 @@ def _netgear(job: jobs.Job, what: str, **options: Any) -> Iterator[NetGear]:
         job.on_stop = lambda: threading.Thread(target=close, daemon=True).start()
     try:
         yield gear
-    except RuntimeError as e:
+    except (RuntimeError, zmq.Again) as e:
         raise ToolError(f"The other end does not answer: {e}") from None
     finally:
         close()
@@ -261,6 +264,10 @@ async def start_netgear_sender(
         "request_timeout": REPLY_TIMEOUT, "jpeg_compression": jpeg_quality is not None,
         "jpeg_compression_quality": jpeg_quality or 90, **await asyncio.to_thread(_security, secure),
     }
+    if pattern in ("pair", "req_rep"):
+        # Do not wait for room to send. Every frame is confirmed, so there always is, except when a receiver
+        # with other `secure` settings has refused us: then it would wait forever.
+        options["flag"] = zmq.NOBLOCK
     if ssh_tunnel:
         options["ssh_tunnel_mode"] = ssh_tunnel
     data = Link(endpoints=endpoints, pattern=pattern, secure=secure)

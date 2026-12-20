@@ -170,9 +170,10 @@ class Feed:
     def info(self) -> LiveInfo:
         times = list(self.times)
         h, w = self.frame.shape[:2]
+        span = times[-1] - times[0]  # 0 when the clock is coarse, as on Windows
         return LiveInfo(
             source=self.label, width=w, height=h, fps=round(self.fps, 2), frames=self.count,
-            measured_fps=round((len(times) - 1) / (times[-1] - times[0]), 2) if len(times) > 1 else None,
+            measured_fps=round((len(times) - 1) / span, 2) if span else None,
             last_frame_age_sec=round(time.monotonic() - times[-1], 2),
         )
 

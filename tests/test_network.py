@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import os
 import stat
+import tempfile
+from pathlib import Path
 
 import pytest
+import zmq
 from mcp import Client
 
 from fast_mcp_gears import config, jobs, server
@@ -21,8 +25,15 @@ needs_msgspec = pytest.mark.skipif(not importlib.util.find_spec("msgspec"), reas
 
 
 @pytest.fixture
-async def c(env, tmp_path):
-    env.setenv("HOME", str(tmp_path))  # keys and sockets
+def home(env):
+    """For keys and sockets. Short, because macOS allows only 103 characters for the path of a socket."""
+    with tempfile.TemporaryDirectory(dir=None if os.name == "nt" else "/tmp", ignore_cleanup_errors=True) as folder:
+        env.setenv("USERPROFILE" if os.name == "nt" else "HOME", folder)
+        yield Path(folder)
+
+
+@pytest.fixture
+async def c(env, home):
     env.setenv("FMM_TOOLSETS", "live,network")
     env.setenv("FMM_ALLOW_PRIVATE_URLS", "1")
     config.settings.cache_clear()
@@ -45,7 +56,8 @@ async def ended(session: dict) -> jobs.Job:
 
 
 @pytest.mark.parametrize("pattern", network.PATTERNS)
-@pytest.mark.parametrize("protocol", ["tcp", "ipc"])
+@pytest.mark.parametrize("protocol", ["tcp", pytest.param("ipc", marks=pytest.mark.skipif(
+    not zmq.has("ipc"), reason="ZeroMQ built without ipc"))])
 async def test_send_and_receive(c, protocol, pattern):
     s = await call(c, "open_source", source=PATTERN)
     same = {"ports": [free_port()], "protocol": protocol, "pattern": pattern}
@@ -113,7 +125,7 @@ async def test_one_sender_for_several_receivers(c):
         assert (await pictures(c, r))["width"] == 320
 
 
-async def test_secure_mode(c, tmp_path):
+async def test_secure_mode(c, home):
     s = await call(c, "open_source", source=PATTERN)
     port = free_port()
     secure = {"ports": [port], "secure": "ironhouse"}
@@ -121,7 +133,8 @@ async def test_secure_mode(c, tmp_path):
     keys = await call(c, "generate_netgear_keys")
     again = await call(c, "generate_netgear_keys")
     assert keys["created"] and not again["created"] and keys["fingerprints"] == again["fingerprints"]
-    assert stat.S_IMODE((tmp_path / ".fast-mcp-gears").stat().st_mode) == 0o700
+    if os.name != "nt":
+        assert stat.S_IMODE((home / ".fast-mcp-gears").stat().st_mode) == 0o700
     r = await call(c, "start_netgear_receiver", **secure, allowed_ips=["127.0.0.1"])
     a = await call(c, "start_netgear_sender", session_id=s["session_id"], **secure, **HERE)
     await pictures(c, r)
@@ -160,6 +173,19 @@ async def test_waiting_receivers_close_at_once(c):
             assert (await close(c, r))["status"] == "completed"
 
 
+async def test_refused_sender_does_not_hang(c, monkeypatch):
+    """A peer that refuses the handshake makes ZeroMQ drop the queue; sending would then wait forever."""
+    s = await call(c, "open_source", source=PATTERN)
+
+    class Dropped(zmq.Socket):
+        def send_multipart(self, parts, flags=0, **kw):
+            assert flags & zmq.NOBLOCK
+            raise zmq.Again
+
+    monkeypatch.setattr(zmq.Context, "_socket_class", Dropped)
+    assert "answer" in await fails(c, "start_netgear_sender", session_id=s["session_id"], ports=[free_port()], **HERE)
+
+
 async def test_refusals(c, env):
     s = (await call(c, "open_source", source=PATTERN))["session_id"]
     port = free_port()
@@ -175,6 +201,8 @@ async def test_refusals(c, env):
         (send | {"address": "-x"}, "pattern"),
     ):
         assert says in await fails(c, "start_netgear_sender", **args), args
+    if not zmq.has("ipc"):
+        assert "use tcp" in await fails(c, "start_netgear_receiver", ports=[port], protocol="ipc")
     assert "secure" in await fails(c, "start_netgear_receiver", ports=[port], allowed_ips=["127.0.0.1"])
     r = await call(c, "start_netgear_receiver", ports=[port])
     assert "Cannot listen" in await fails(c, "start_netgear_receiver", ports=[port])

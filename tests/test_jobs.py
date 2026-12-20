@@ -171,6 +171,25 @@ async def test_limits_queue_and_expiry(env):
     assert first.status == "cancelled" and not jobs.all_jobs()
 
 
+async def test_second_shutdown_waits_too(env):
+    """SIGTERM arrives while the server is already shutting down: the cleanup must still finish."""
+    limits(env)
+
+    def slow_cleanup(job: jobs.Job):
+        job.cancel.wait(10)
+        time.sleep(0.5)
+        job.check()
+
+    job = jobs.start("a", slow_cleanup)
+    await until(lambda: job.status == "running")
+    first = asyncio.create_task(asyncio.to_thread(jobs.shutdown))
+    await until(job.cancel.is_set)
+    assert not job.done
+    jobs.shutdown()
+    assert job.done and not jobs.all_jobs()
+    await first
+
+
 async def test_deadline_fails_the_job(env, monkeypatch):
     limits(env)
     monkeypatch.setattr(jobs, "DEADLINE", 0.2)

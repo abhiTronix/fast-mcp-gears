@@ -267,7 +267,8 @@ async def test_restream_to_listener_and_key_never_shown(c, clip):
         assert "h264" in info and "aac" in info and duration(got) > 1.5
     dead = f"rtmp://127.0.0.1:{free_port()}/live"
     for source in ({"source": "basic.mp4"}, {"session_id": s["session_id"]}):
-        assert "refused" in await fails(c, "start_restream", url=dead, stream_key_ref="TEST", **source)
+        said = await fails(c, "start_restream", url=dead, stream_key_ref="TEST", **source)
+        assert "refused" in said or "Error number -138" in said  # Windows: timed out
     assert "Known: ['TEST']" in await fails(c, "start_restream", url=dead, stream_key_ref="NOPE", source="basic.mp4")
     for bad in ("http://127.0.0.1/x", "file:///tmp/x", "rtmp://{key}.example/x"):
         await fails(c, "start_restream", url=bad, stream_key_ref="TEST", source="basic.mp4")

@@ -262,10 +262,12 @@ def shutdown(timeout: float = 10) -> None:
     """Stop every job and wait until its FFmpeg is gone and its partial output is deleted."""
     with _lock:
         jobs = list(_jobs.values())
-        _jobs.clear()
     for job in jobs:
-        job.stop()
+        if not job.cancel.is_set():
+            job.stop()
     concurrent.futures.wait([j.future for j in jobs], timeout)
+    for job in jobs:  # only now: SIGTERM may call this again meanwhile, and must wait for them too
+        forget(job)
 
 
 async def run(

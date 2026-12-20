@@ -125,8 +125,7 @@ async def test_cancelled_call_stops_its_job(http):
         waiting = asyncio.create_task(c.call_tool("generate_test_video", LONG))
         await until(lambda: ffmpegs(http.out))
         waiting.cancel()
-        await until(lambda: not ffmpegs(http.out))
-        assert not list(http.out.glob(".*"))
+        await until(lambda: not ffmpegs(http.out) and not list(http.out.glob(".*")))
 
 
 async def test_stop_finishes_files_and_names_are_checked_without_token(media_root, tmp_path, clip):
