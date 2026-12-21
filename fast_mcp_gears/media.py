@@ -81,12 +81,21 @@ def contact_sheet(
         x = c * cell_w + (cell_w - small.shape[1]) // 2
         sheet[y : y + small.shape[0], x : x + small.shape[1]] = small
         if labels:
-            org = (c * cell_w + 6, (r + 1) * cell_h - 8)
-            for color, thick in (
-                ((0, 0, 0), 3),
-                ((255, 255, 255), 1),
-            ):  # outlined, readable on any frame
-                cv2.putText(
-                    sheet, labels[i], org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, thick, cv2.LINE_AA
-                )
+            # White on a black box: an outline alone is lost on white or
+            # finely detailed frames.
+            x0, y0 = c * cell_w + 6, (r + 1) * cell_h - 8
+            (tw, th), base = cv2.getTextSize(labels[i], cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+            cv2.rectangle(
+                sheet, (x0 - 3, y0 - th - 3), (x0 + tw + 3, y0 + base), (0, 0, 0), cv2.FILLED
+            )
+            cv2.putText(
+                sheet,
+                labels[i],
+                (x0, y0),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (255, 255, 255),
+                1,
+                cv2.LINE_AA,
+            )
     return sheet

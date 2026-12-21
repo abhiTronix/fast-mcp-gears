@@ -37,6 +37,11 @@ def test_contact_sheet_grid_and_labels():
     sheet = media.contact_sheet(frames, labels=[f"{i}.0s" for i in range(5)], tile=160)
     assert sheet.shape == (2 * 120, 3 * 160, 3)  # 5 frames -> 3 cols x 2 rows
     assert sheet[-1, -1].sum() == 0  # unused cell stays black
+    # A label on a white frame sits on a black box, so it stays legible.
+    white = media.contact_sheet([np.full((240, 320, 3), 255, np.uint8)], labels=["9.0s"])
+    corner = white[-20:, :60]
+    assert (corner == 0).all(axis=2).sum() > 100
+    assert (corner == 255).all(axis=2).sum() > 20
     mixed = media.contact_sheet(
         [frames[0], np.zeros((100, 100, 3), np.uint8)], tile=160
     )  # letterboxed
