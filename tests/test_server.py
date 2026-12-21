@@ -13,6 +13,7 @@ import pytest
 from mcp import Client, MCPError
 from mcp.client.stdio import StdioServerParameters
 from mcp.server.mcpserver.exceptions import ToolError
+from packaging.version import Version
 
 from fast_mcp_gears import config, server
 
@@ -43,7 +44,8 @@ async def test_system_info(client, media_root):
     r = await client.call_tool("system_info", {})
     assert not r.is_error
     info = r.structured_content
-    assert info["versions"]["vidgear"] >= "0.4.1" and info["versions"]["deffcode"] >= "0.3.3"
+    v = info["versions"]
+    assert Version(v["vidgear"]) >= Version("0.4.1") and Version(v["deffcode"]) >= Version("0.3.3")
     assert os.path.isabs(info["ffmpeg"]["path"]) and info["ffmpeg"]["configuration"]
     assert info["roots"] == [str(media_root)]
     assert info["toolsets"] == ["edit", "frames", "inspect"]
@@ -131,7 +133,8 @@ async def test_prompts(client):
         text = (await client.get_prompt(name, {"source": "a b.mp4"})).messages[0].content.text
         assert "'a b.mp4'" in text
         # every tool a prompt names exists
-        assert {w for w in re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", text) if w.split("_")[0] in VERBS} <= tools
+        named = {w for w in re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", text) if w.split("_")[0] in VERBS}
+        assert named and named <= tools, name
 
 
 async def test_stdio_round_trip(env):

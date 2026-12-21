@@ -46,6 +46,7 @@ async def pictures(c: Client, session: dict, count: int = 10) -> dict:
     """Wait for that many, and return what the session says then."""
     feed = jobs.get(session["session_id"])
     await until(lambda: feed.done or (feed.feed and feed.feed.count >= count), 20)
+    assert feed.feed and feed.feed.count >= count, feed.error
     return (await call(c, "get_session", session_id=session["session_id"]))["result"]["picture"]
 
 

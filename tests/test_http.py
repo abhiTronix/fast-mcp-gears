@@ -54,7 +54,9 @@ class Server:
                 status(self.url)
                 return
             except OSError:
-                assert self.process.poll() is None and time.monotonic() < end, "the server did not start"
+                if self.process.poll() is not None or time.monotonic() > end:
+                    self.process.kill()
+                    raise AssertionError("the server did not start") from None
                 time.sleep(0.2)
 
     def stop(self) -> int:

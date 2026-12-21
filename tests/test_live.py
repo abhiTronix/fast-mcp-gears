@@ -249,8 +249,9 @@ async def test_live_hls_is_served_and_playable(c):
         await asyncio.to_thread(get, manifest, Host="evil.example")
     assert e.value.code == 403
     assert (await close(c, web))["status"] == "completed"
-    with pytest.raises(OSError):
+    with pytest.raises(urllib.error.URLError) as e:  # not an HTTPError: nothing listens any more
         await asyncio.to_thread(get, manifest)
+    assert isinstance(e.value.reason, ConnectionRefusedError), e.value
     assert (await close(c, hls))["status"] == "completed"
     assert "ENDLIST" in next(config.settings().output_dir.glob("hls/stream_0.m3u8")).read_text()
     await close(c, s)
@@ -277,12 +278,20 @@ async def test_restream_to_listener_and_key_never_shown(c, clip):
         port, got = free_port(), config.settings().output_dir / f"got{free_port()}.mkv"
         sink = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-listen", "1", "-i",
                                  f"rtmp://127.0.0.1:{port}/live/{KEY}", "-c", "copy", str(got)])
-        await asyncio.sleep(1)
-        r = await call(c, "start_restream", url=f"rtmp://127.0.0.1:{port}/live", stream_key_ref="TEST", **source)
-        assert r["result"]["url"].endswith("/live")
-        await until(lambda sid=r["session_id"]: jobs.get(sid).done, 15)
-        assert jobs.get(r["session_id"]).status == "completed", jobs.get(r["session_id"]).error
-        sink.wait(10)
+        try:
+            end = time.monotonic() + 15
+            while (r := await c.call_tool("start_restream", {  # until the listener is up
+                    "url": f"rtmp://127.0.0.1:{port}/live", "stream_key_ref": "TEST", **source})).is_error:
+                assert time.monotonic() < end and KEY not in str(r), r.content[0].text
+                await asyncio.sleep(0.3)
+            assert KEY not in str(r)
+            r = r.structured_content
+            assert r["result"]["url"].endswith("/live")
+            await until(lambda sid=r["session_id"]: jobs.get(sid).done, 15)
+            assert jobs.get(r["session_id"]).status == "completed", jobs.get(r["session_id"]).error
+            sink.wait(10)
+        finally:
+            sink.kill()
         info = probe(got)
         assert "h264" in info and "aac" in info and duration(got) > 1.5
     dead = f"rtmp://127.0.0.1:{free_port()}/live"
@@ -460,7 +469,7 @@ async def test_session_resources_and_updates(c):
     assert json.loads((await c.read_resource(uri)).contents[0].text)["result"]["width"] == 320
     frame = (await c.read_resource(f"{uri}/frame.jpg")).contents[0]
     assert frame.mime_type == "image/jpeg" and frame.blob
-    async with c.listen(resource_subscriptions=[uri]) as events:
+    async with asyncio.timeout(15), c.listen(resource_subscriptions=[uri]) as events:
         async for event in events:
             assert event.uri == uri
             break

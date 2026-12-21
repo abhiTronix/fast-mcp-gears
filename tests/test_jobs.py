@@ -109,13 +109,13 @@ async def test_progress_is_reported_and_call_cancel_stops_ffmpeg(env):
         await until(lambda: not ffmpegs(out) and not list(out.iterdir()))
 
 
-async def test_server_shutdown_stops_jobs(env):
+async def test_server_shutdown_stops_jobs(env, clip):
     """Over real stdio: the client hangs up while a job runs; no FFmpeg and no file survive."""
     out = limits(env)
     params = StdioServerParameters(command=sys.executable, args=["-m", "fast_mcp_gears"], env=dict(os.environ))
     async with Client(params) as c:
         r = await c.call_tool("transcode_video", {
-            "source": await _long_source(out), "output": "t.mp4", "background": True,
+            "source": clip("long120.mp4").name, "output": "t.mp4", "background": True,
             "filters": [{"op": "scale", "w": 3840, "h": 2160}]})
         assert not r.is_error, r.content[0].text
         await until(lambda: any("t.mp4" in p for p in ffmpegs(out)))
@@ -123,18 +123,11 @@ async def test_server_shutdown_stops_jobs(env):
     assert not [p for p in out.iterdir() if "t.mp4" in p.name]
 
 
-async def _long_source(out: Path) -> str:
-    src = config.settings().roots[0] / "long_src.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=120",
-                    "-c:v", "libx264", "-preset", "ultrafast", str(src)], check=True, stdin=subprocess.DEVNULL)
-    return src.name
-
-
 @pytest.mark.parametrize("tool", ["stabilize_video", "package_adaptive_stream", "analyze_video",
                                   "vidstab detect", "vidstab transform"])
-async def test_close_stops_frame_and_streamgear_jobs(client, tool):
+async def test_close_stops_frame_and_streamgear_jobs(client, clip, tool):
     out = config.settings().output_dir
-    args = {"source": await _long_source(out), "background": True}
+    args = {"source": clip("long120.mp4").name, "background": True}
     after = 0  # seconds of progress before closing; vidstab's second pass reports from 120 on
     if tool.startswith("vidstab"):
         if "vidstabtransform" not in edit._filters(config.settings().ffmpeg):
