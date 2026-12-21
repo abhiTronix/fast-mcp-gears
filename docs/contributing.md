@@ -34,8 +34,6 @@ The code follows PEP 8 with lines of up to 99 characters (72 for docstrings and 
 
 Tests generate every media clip with FFmpeg's `lavfi` at session start; no media files are stored in git. To test with a new kind of clip, add it to `CLIPS` in `tests/conftest.py`.
 
-CI runs the suite on Linux, macOS and Windows. One Windows trap: a web server that answers before it has read the request body often resets the connection, and the client loses the answer (`WinError 10053` or `10054`). A handler that refuses a request early, such as the origin check in `fast_mcp_gears/tools/serve.py`, reads the body first.
-
 Some tests skip on purpose:
 
 - Screen and camera tests run only when a display or `/dev/video0` is present. On Linux without a display, run the suite under `xvfb-run -a`.
