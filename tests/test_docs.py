@@ -1,5 +1,5 @@
-"""The tool and prompt reference on the docs site matches what the
-server sends.
+"""The tool and prompt reference on the docs site, and the README's
+table of tool groups, match what the server sends.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Write the tool catalog and the tool and prompt reference into the
-docs pages, from the schemas the server sends in `tools/list` and
-`prompts/list`.
+docs pages, and the table of tool groups into the README, from the
+schemas the server sends in `tools/list` and `prompts/list`.
 
 Each page keeps its hand-written text; only the part between the two
 markers below is replaced. Run it after changing a tool:
@@ -170,19 +170,32 @@ def _filters(tools: list[Any]) -> list[str]:
     raise LookupError("no tool takes filter ops")
 
 
+def _groups() -> list[tuple[str, str, str]]:
+    """(page, label, state) per group in order; the session tools are on
+    the `basics` page and always on.
+    """
+    default = config.load({k: v for k, v in os.environ.items() if k != "FMM_TOOLSETS"}).toolsets
+    rows = [(g, g, "On by default" if g in default else "Off by default") for g in config.TOOLSETS]
+    return [*rows, ("basics", "sessions", "Always on")]
+
+
+def _readme(tools: list[Any], group: dict[str, str]) -> list[str]:
+    """The README's table of groups and their tools."""
+    rows = ["| Group | Default | Tools |", "|---|---|---|"]
+    for page, label, state in _groups():
+        names = [f"`{t.name}`" for t in tools if group[t.name] == page]
+        link = f"[`{label}`](docs/tools/{page}.md) ({len(names)})"
+        rows.append(f"| {link} | {state.removesuffix(' by default')} | {', '.join(names)} |")
+    return ["", *rows]
+
+
 def _catalog(tools: list[Any], group: dict[str, str], devices: set[str]) -> list[str]:
     """One tab of cards per group, each card linking to the tool's
     section on its group's page.
     """
-    default = config.load({k: v for k, v in os.environ.items() if k != "FMM_TOOLSETS"}).toolsets
     out: list[str] = []
-    for page in (*config.TOOLSETS, "basics"):
+    for page, label, state in _groups():
         members = [t for t in tools if group[t.name] == page]
-        label = "sessions" if page == "basics" else page
-        if page == "basics":
-            state = "Always on"
-        else:
-            state = "On by default" if page in default else "Off by default"
         out += [
             "",
             f'=== "{label} ({len(members)})"',
@@ -233,6 +246,7 @@ async def pages() -> dict[str, str]:
         out[page] += ["", *_tool(tool, done[page])]
     out["tools/basics.md"] += ["", "### Filters", "", *_filters(tools)]
     out["tools/index.md"] = _catalog(tools, group, devices)
+    out["../README.md"] = _readme(tools, group)
 
     needs = {fn.__name__: groups for fn, groups in PROMPTS}
     rows = ["| Prompt | Arguments | Needs the groups | What it does |", "|---|---|---|---|"]
@@ -248,7 +262,7 @@ def _splice(text: str, part: str, path: str) -> str:
     head, sep, rest = text.partition(START)
     _, sep2, tail = rest.partition(END)
     if not (sep and sep2):
-        raise ValueError(f"docs/{path} lacks the markers {START!r} and {END!r}")
+        raise ValueError(f"{(DOCS / path).resolve()} lacks the markers {START!r} and {END!r}")
     return f"{head}{START}\n{part}{END}{tail}"
 
 
