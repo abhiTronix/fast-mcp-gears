@@ -28,7 +28,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
 from fast_mcp_gears import config, jobs, server
-from fast_mcp_gears.tools import live
+from fast_mcp_gears.tools import live, serve
 from tests.conftest import FFMPEG
 from tests.test_jobs import ffmpegs, until
 
@@ -503,10 +503,27 @@ def post(url: str, body: dict, **headers: str) -> tuple[int, bytes]:
         with urllib.request.urlopen(request, timeout=15) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
-        return (
-            e.code,
-            b"",
-        )  # a refused request is not read, so the connection may be reset under its answer
+        return e.code, e.read()
+
+
+async def test_refused_request_is_read():
+    """Windows often resets a connection whose request body is unread,
+    and the 403 goes with it.
+    """
+    body = [{"type": "http.request", "body": b"a", "more_body": True}]
+    body.append({"type": "http.request", "body": b"b"})
+    sent = []
+
+    async def receive():
+        return body.pop(0)
+
+    async def send(message):
+        sent.append(message)
+
+    headers = [(b"host", b"127.0.0.1:8000"), (b"origin", b"http://evil.example")]
+    scope = {"type": "http", "method": "POST", "headers": headers}
+    await serve._Guard(None, lambda: None)(scope, receive, send)
+    assert not body and sent[0]["status"] == 403
 
 
 @pytest.mark.parametrize("codec", ["auto", "h264"])

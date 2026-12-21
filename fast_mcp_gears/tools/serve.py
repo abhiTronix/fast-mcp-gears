@@ -63,6 +63,12 @@ class _Guard:
         # origin must be our own page
         active = scope["type"] == "websocket" or scope["method"] == "POST"
         if (active and origin and urlsplit(origin).netloc != host) or not safety.known_host(host):
+            # read the refused body first: on Windows, answering
+            # before it is read often resets the connection, and
+            # the 403 is lost
+            if scope["type"] == "http":
+                while (await receive()).get("more_body"):
+                    pass
             await PlainTextResponse("Forbidden", 403)(scope, receive, send)
             return
 
