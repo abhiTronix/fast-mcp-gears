@@ -1,4 +1,6 @@
-"""Session handles: always registered, because every job can return one."""
+"""Session handles: always registered, because every job can return
+one.
+"""
 
 from __future__ import annotations
 
@@ -19,8 +21,9 @@ SessionId = Annotated[
 async def get_session(
     session_id: SessionId,
 ) -> Annotated[CallToolResult, jobs.JobStatus[dict[str, Any]]]:
-    """Check on a long-running job or live session: status, progress, and the result (file links,
-    images, live numbers). A finished session is forgotten some time after the last look
+    """Check on a long-running job or live session: status, progress,
+    and the result (file links, images, live numbers). A finished
+    session is forgotten some time after the last look
     (`expires_in_sec`).
     """
     return jobs.get(session_id).to_result()
@@ -33,7 +36,9 @@ class SessionList(BaseModel):
 
 
 async def list_sessions() -> SessionList:
-    """List live sessions and queued, running and recently finished jobs."""
+    """List live sessions and queued, running and recently finished
+    jobs.
+    """
     return SessionList(
         sessions=[
             jobs.JobStatus[None](**j.snapshot(with_result=False).model_dump())
@@ -45,8 +50,9 @@ async def list_sessions() -> SessionList:
 async def close_session(
     session_id: SessionId,
 ) -> Annotated[CallToolResult, jobs.JobStatus[dict[str, Any]]]:
-    """End a live session, cancel a job, or drop a finished one, and return its final state. Closing a
-    recording or stream finishes its files and keeps them; cancelling any other job removes its
+    """End a live session, cancel a job, or drop a finished one, and
+    return its final state. Closing a recording or stream finishes its
+    files and keeps them; cancelling any other job removes its
     unfinished output.
     """
     job = jobs.get(session_id)

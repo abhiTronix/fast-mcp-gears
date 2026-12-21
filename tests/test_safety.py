@@ -1,4 +1,6 @@
-"""Safety layer: path sandbox, URL policy (SSRF), filter compiler, secret redaction."""
+"""Safety layer: path sandbox, URL policy (SSRF), filter compiler,
+secret redaction.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +17,7 @@ from vidgear.gears.helper import run_ffmpeg
 from fast_mcp_gears import safety
 from tests.conftest import FFMPEG
 
-# --------------------------------------------------------------------------- paths
+# ---------------------------------------------------------------- paths
 
 
 @pytest.fixture
@@ -74,7 +76,7 @@ def test_output_path(sandbox):
             safety.output_path(bad, out, overwrite=True)
 
 
-# --------------------------------------------------------------------------- URLs
+# ----------------------------------------------------------------- URLs
 
 
 @pytest.mark.parametrize(
@@ -130,7 +132,7 @@ def test_public_urls_allowed():
     assert safety.check_url("udp://8.8.8.8:1234", push=True)
 
 
-# --------------------------------------------------------------------------- sources
+# -------------------------------------------------------------- sources
 
 
 def test_check_source_file_and_url(sandbox):
@@ -166,7 +168,9 @@ def test_check_source_file_and_url(sandbox):
     ],
 )
 def test_local_playlists_rejected(sandbox, head):
-    """A playlist or concat list under a root could name files outside it, whatever its extension."""
+    """A playlist or concat list under a root could name files outside
+    it, whatever its extension.
+    """
     root, _, _ = sandbox
     (root / "clip.mp4").write_bytes(head)
     with pytest.raises(ToolError, match="playlist"):
@@ -174,8 +178,9 @@ def test_local_playlists_rejected(sandbox, head):
 
 
 def test_url_whitelist_plays_remote_hls_but_not_local_segments(tmp_path):
-    """The http(s) whitelist from check_source keeps HLS over http working while a remote playlist
-    cannot read local files. FFmpeg's own nested-open default agrees today; ours pins it per build.
+    """The http(s) whitelist from check_source keeps HLS over http
+    working while a remote playlist cannot read local files. FFmpeg's
+    own nested-open default agrees today; ours pins it per build.
     """
     import functools
     import http.server
@@ -224,7 +229,7 @@ def test_url_whitelist_plays_remote_hls_but_not_local_segments(tmp_path):
         httpd.shutdown()
 
 
-# --------------------------------------------------------------------------- filter ops
+# ----------------------------------------------------------- filter ops
 
 ALL_OPS = [
     {"op": "scale", "w": 160},
@@ -254,7 +259,9 @@ def _has_filter(name: str) -> bool:
 
 
 def _render(vf: str) -> subprocess.CompletedProcess:
-    """Run the chain on a 1 s lavfi clip; a broken or injected graph fails."""
+    """Run the chain on a 1 s lavfi clip; a broken or injected graph
+    fails.
+    """
     cmd = [
         FFMPEG,
         "-hide_banner",
@@ -329,7 +336,7 @@ def test_text_op_cannot_inject_filters():
     )  # a parsed `movie=` would fail on the missing input
 
 
-# --------------------------------------------------------------------------- secrets
+# -------------------------------------------------------------- secrets
 
 
 def test_stream_key_redacted_from_ffmpeg_stderr_tail():
@@ -364,7 +371,7 @@ def test_redact_variants_and_structures():
     }
 
 
-# --------------------------------------------------------------------------- raw FFmpeg options
+# --------------------------------------------------- raw FFmpeg options
 
 
 @pytest.mark.parametrize(
@@ -455,7 +462,7 @@ def test_raw_options_refused(args):
         safety.check_raw(args)
 
 
-# --------------------------------------------------------------------------- hosts
+# ---------------------------------------------------------------- hosts
 
 
 def test_known_host():

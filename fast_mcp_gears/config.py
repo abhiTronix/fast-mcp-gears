@@ -1,4 +1,6 @@
-"""Env-driven settings. Loaded once; FFmpeg is resolved and validated here."""
+"""Env-driven settings. Loaded once; FFmpeg is resolved and validated
+here.
+"""
 
 from __future__ import annotations
 
@@ -72,12 +74,15 @@ def _http(env: dict[str, str], host: str) -> tuple[int | None, tuple[str, ...]]:
 
 
 def resolve_ffmpeg(custom: str = "") -> str:
-    """Absolute path of a working FFmpeg binary, or `RuntimeError` (fail fast)."""
+    """Absolute path of a working FFmpeg binary, or `RuntimeError` (fail
+    fast).
+    """
     candidate = custom or shutil.which("ffmpeg") or ""
     path = get_valid_ffmpeg_path(candidate, is_windows=os.name == "nt") if candidate else False
     if not path:
         raise RuntimeError(
-            "No working FFmpeg found. Install FFmpeg on PATH or set FMM_FFMPEG to the ffmpeg binary "
+            "No working FFmpeg found. Install FFmpeg on PATH or set FMM_FFMPEG to the ffmpeg "
+            "binary "
             f"(tried {candidate or 'PATH'!r})."
         )
     return os.path.abspath(path)
@@ -109,7 +114,8 @@ def load(env: dict[str, str] | None = None) -> Settings:
         if k.startswith(SECRET_PREFIX) and v
     }
     if short := sorted(k for k, v in secrets.items() if len(v) < 8):
-        # every copy of a secret in a result is replaced: a short one would mangle paths and URLs too
+        # every copy of a secret in a result is replaced: a short one
+        # would mangle paths and URLs too
         raise ValueError(
             f"{', '.join(SECRET_PREFIX + k for k in short)} must be at least 8 characters long"
         )

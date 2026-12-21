@@ -37,6 +37,7 @@ jobs:
 
       - run: uv sync --frozen --extra live
       - run: uv run --no-sync ruff check
+      - run: uv run --no-sync ruff format --check
       - name: Test (with a virtual display)
         if: runner.os == 'Linux'
         run: xvfb-run -a uv run --no-sync pytest -rs

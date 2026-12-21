@@ -11,9 +11,10 @@ from mcp.server.mcpserver.utilities.types import Image
 
 
 def _bgr(frame: np.ndarray) -> np.ndarray:
-    """Accept only uint8 BGR `(H, W, 3)`. A 2D frame is refused: stacked-plane YUV from
-    `frame_format="null"` (e.g. `(540, 640)` for 640x360) cannot be told apart from gray by
-    shape, so frames for the model must be decoded as `bgr24`.
+    """Accept only uint8 BGR `(H, W, 3)`. A 2D frame is refused:
+    stacked-plane YUV from `frame_format="null"` (e.g. `(540, 640)` for
+    640x360) cannot be told apart from gray by shape, so frames for the
+    model must be decoded as `bgr24`.
     """
     if frame.dtype != np.uint8 or frame.ndim != 3 or frame.shape[2] != 3 or frame.size == 0:
         raise ValueError(
@@ -24,7 +25,9 @@ def _bgr(frame: np.ndarray) -> np.ndarray:
 
 
 def fit(frame: np.ndarray, max_dim: int) -> np.ndarray:
-    """Downscale so the longest side is at most `max_dim` (never upscales)."""
+    """Downscale so the longest side is at most `max_dim` (never
+    upscales).
+    """
     h, w = frame.shape[:2]
     scale = max_dim / max(h, w)
     if scale >= 1:
@@ -51,8 +54,9 @@ def contact_sheet(
     cols: int | None = None,
     tile: int = 320,
 ) -> np.ndarray:
-    """Grid of frames (each fitted into a `tile`-wide cell, letterboxed) with optional labels
-    such as timestamps drawn in each cell's bottom-left corner.
+    """Grid of frames (each fitted into a `tile`-wide cell, letterboxed)
+    with optional labels such as timestamps drawn in each cell's
+    bottom-left corner.
     """
     if not frames:
         raise ValueError("contact sheet needs at least one frame")

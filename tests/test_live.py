@@ -1,4 +1,6 @@
-"""Live sessions and web servers: open, read, record, monitor, restream, live DASH/HLS, preview, cleanup."""
+"""Live sessions and web servers: open, read, record, monitor, restream,
+live DASH/HLS, preview, cleanup.
+"""
 
 from __future__ import annotations
 
@@ -199,7 +201,8 @@ async def test_record_session_and_lasting_length(c):
     done = await close(c, rec)
     assert done["status"] == "completed" and done["result"]["path"] == str(out / "live.mp4")
     assert abs(duration(out / "live.mp4") - done["elapsed_sec"]) < 1
-    # a limit ends it by itself; closing the source ends a recording and keeps its file
+    # a limit ends it by itself; closing the source ends a recording and
+    # keeps its file
     timed = await call(
         c, "start_recording", output="timed.mkv", session_id=s["session_id"], max_duration=1
     )
@@ -246,7 +249,9 @@ async def test_monitor_stream(c, clip):
 
 
 async def test_monitor_sees_stall_and_reconnect(c):
-    """An MPEG-TS server that sends 2 s of video, pauses, sends more, hangs up, and accepts again."""
+    """An MPEG-TS server that sends 2 s of video, pauses, sends more,
+    hangs up, and accepts again.
+    """
     ts = subprocess.run(
         [
             FFMPEG,
@@ -285,7 +290,9 @@ async def test_monitor_sees_stall_and_reconnect(c):
 
 
 def test_monitor_without_frames_fails_cleanly(monkeypatch):
-    """A source that opens but ends before its first frame is a clear error, not an IndexError."""
+    """A source that opens but ends before its first frame is a clear
+    error, not an IndexError.
+    """
 
     class Empty:
         framerate, metadata = 25.0, {"source_duration_sec": 1.0}
@@ -633,7 +640,9 @@ async def test_session_resources_and_updates(c):
 @pytest.mark.skipif(os.name == "nt", reason="POSIX signals")
 @pytest.mark.parametrize("how", ["hang up", "SIGTERM"])
 async def test_server_end_finishes_live_sessions(env, how):
-    """Over real stdio: the recording in progress is finished, and no FFmpeg survives."""
+    """Over real stdio: the recording in progress is finished, and no
+    FFmpeg survives.
+    """
     env.setenv("FMM_TOOLSETS", "live")
     config.settings.cache_clear()
     out = config.settings().output_dir

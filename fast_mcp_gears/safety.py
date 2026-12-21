@@ -1,7 +1,8 @@
-"""Safety layer: path sandbox, URL policy, typed filter compiler, secret redaction.
+"""Safety layer: path sandbox, URL policy, typed filter compiler, secret
+redaction.
 
-Every check raises `ToolError`, so a rejected input reaches the model as `isError` with a short,
-actionable message.
+Every check raises `ToolError`, so a rejected input reaches the model as
+`isError` with a short, actionable message.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from deffcode.utils import strip_url_credentials
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
-# --------------------------------------------------------------------------- paths
+# ---------------------------------------------------------------- paths
 
 
 def _anchor(path: str, base: Path) -> Path:
@@ -28,8 +29,9 @@ def _anchor(path: str, base: Path) -> Path:
 
 
 def input_path(path: str, roots: Sequence[Path]) -> Path:
-    """Resolve an existing file or directory under one of `roots`. Symlinks are followed first, so
-    a link inside a root that points outside it is rejected. Relative paths start at the first root.
+    """Resolve an existing file or directory under one of `roots`.
+    Symlinks are followed first, so a link inside a root that points
+    outside it is rejected. Relative paths start at the first root.
     """
     resolved = _anchor(path, roots[0]).resolve()
     if not any(resolved.is_relative_to(r) for r in roots):
@@ -40,8 +42,9 @@ def input_path(path: str, roots: Sequence[Path]) -> Path:
 
 
 def output_path(path: str, output_dir: Path, overwrite: bool = False) -> Path:
-    """Resolve a writable file path under `output_dir` and create its parent directory.
-    Relative paths start at `output_dir`. An existing target needs `overwrite=True`.
+    """Resolve a writable file path under `output_dir` and create its
+    parent directory. Relative paths start at `output_dir`. An existing
+    target needs `overwrite=True`.
     """
     resolved = _anchor(path, output_dir).resolve()
     if resolved == output_dir or not resolved.is_relative_to(output_dir):
@@ -56,7 +59,7 @@ def output_path(path: str, output_dir: Path, overwrite: bool = False) -> Path:
     return resolved
 
 
-# --------------------------------------------------------------------------- URLs
+# ----------------------------------------------------------------- URLs
 
 INPUT_SCHEMES = frozenset({"http", "https", "rtsp", "rtsps", "rtmp", "rtmps", "srt"})
 PUSH_SCHEMES = frozenset({"rtmp", "rtmps", "rtsp", "rtsps", "srt", "udp"})
@@ -69,19 +72,22 @@ def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if isinstance(ip, ipaddress.IPv6Address):
         if ip.is_site_local:  # deprecated fec0::/10, which `is_global` still counts as global
             return False
-        # IPv4-compatible (::/96), IPv4-mapped (::ffff:0:0/96), SIIT (::ffff:0:0:0/96) and NAT64 addresses
-        # reach an IPv4 address
+        # IPv4-compatible (::/96), IPv4-mapped (::ffff:0:0/96), SIIT
+        # (::ffff:0:0:0/96) and NAT64 addresses reach an IPv4 address
         if int(ip) >> 32 in (0, 0xFFFF, 0xFFFF0000) or ip in _NAT64:
             ip = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
-    # `is_global` excludes private, loopback, link-local (incl. 169.254.169.254 metadata),
-    # CGNAT/100.64.0.0/10, reserved and unspecified ranges.
+    # `is_global` excludes private, loopback, link-local (incl.
+    # 169.254.169.254 metadata), CGNAT/100.64.0.0/10, reserved and
+    # unspecified ranges.
     return ip.is_global and not ip.is_multicast
 
 
 def check_url(url: str, allow_private: bool = False, push: bool = False) -> str:
-    """Return `url` if its scheme is allowed and every address its host resolves to is public.
-    Pseudo-protocols (`file:`, `concat:`, `subfile:`, `data:`, `hls+…`) fail the scheme allow-list.
-    `push=True` checks a streaming destination: `udp` too, but no `http(s)`.
+    """Return `url` if its scheme is allowed and every address its host
+    resolves to is public. Pseudo-protocols (`file:`, `concat:`,
+    `subfile:`, `data:`, `hls+…`) fail the scheme allow-list.
+    `push=True` checks a streaming destination: `udp` too, but no
+    `http(s)`.
     """
     if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
         raise ToolError("URL must not contain whitespace or control characters.")
@@ -107,8 +113,9 @@ def check_host(host: str, port: int | None = None, allow_private: bool = False) 
     """Refuse a host that resolves to any address that is not public."""
     if allow_private:
         return
-    # ponytail: check-then-use; FFmpeg resolves the host again, so DNS rebinding can still swap in a
-    # private address. Closing that needs pinning the resolved IP into the FFmpeg input (breaks TLS SNI).
+    # ponytail: check-then-use; FFmpeg resolves the host again, so DNS
+    # rebinding can still swap in a private address. Closing that needs
+    # pinning the resolved IP into the FFmpeg input (breaks TLS SNI).
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except (socket.gaierror, UnicodeError):
@@ -123,8 +130,9 @@ def check_host(host: str, port: int | None = None, allow_private: bool = False) 
 
 
 def known_host(host: str) -> bool:
-    """Whether a Host header is an address, localhost or this machine's name. A web page that points its
-    own domain at a local server (DNS rebinding) sends something else.
+    """Whether a Host header is an address, localhost or this machine's
+    name. A web page that points its own domain at a local server (DNS
+    rebinding) sends something else.
     """
     name = ""
     try:
@@ -135,13 +143,14 @@ def known_host(host: str) -> bool:
         return name in ("localhost", socket.gethostname().lower())
 
 
-# --------------------------------------------------------------------------- sources
+# -------------------------------------------------------------- sources
 
-# Nested opens (HLS/DASH segments, RTSP data channels) inherit the input's protocol whitelist, so a
-# remote playlist cannot pull in `file:` segments. FFmpeg 6.1's http protocol has a similar default;
-# an explicit list pins it for every build and scheme.
-# ponytail: segments on private addresses are not re-checked against the URL policy (SSRF via a
-# public playlist); closing that needs a custom IO layer.
+# Nested opens (HLS/DASH segments, RTSP data channels) inherit the
+# input's protocol whitelist, so a remote playlist cannot pull in
+# `file:` segments. FFmpeg 6.1's http protocol has a similar default; an
+# explicit list pins it for every build and scheme. ponytail: segments
+# on private addresses are not re-checked against the URL policy (SSRF
+# via a public playlist); closing that needs a custom IO layer.
 _HTTP = "http,https,tls,tcp,crypto"
 _RTSP = "rtsp,rtp,srtp,udp,tcp,tls"
 _RTMP = "rtmp,rtmps,tcp,tls"
@@ -154,9 +163,10 @@ _WHITELIST = {
     "rtmps": _RTMP,
     "srt": "srt,udp",
 }
-# Text formats FFmpeg demuxes by content that name other files: HLS, ffconcat, DASH, IMF. FFmpeg probes up to
-# 1 MiB (`formatprobesize`), skips an ID3 tag first, and the DASH and IMF probes look anywhere in it, so
-# search all of it. Each marker is one FFmpeg's probe needs.
+# Text formats FFmpeg demuxes by content that name other files: HLS,
+# ffconcat, DASH, IMF. FFmpeg probes up to 1 MiB (`formatprobesize`),
+# skips an ID3 tag first, and the DASH and IMF probes look anywhere in
+# it, so search all of it. Each marker is one FFmpeg's probe needs.
 _PROBE_SIZE = 1 << 20
 _REFERENCE_MAGIC = re.compile(rb"#extm3u|ffconcat|(dash|pss):profile|<compositionplaylist", re.I)
 
@@ -164,9 +174,10 @@ _REFERENCE_MAGIC = re.compile(rb"#extm3u|ffconcat|(dash|pss):profile|<compositio
 def check_source(
     value: str, roots: Sequence[Path], allow_private: bool = False
 ) -> tuple[str, list[str]]:
-    """Validate a media source: an allowed URL, or a file under `roots`. Returns `(input, options)`;
-    put `options` right before `-i input`. Local playlists/concat lists are refused, because their
-    entries could name files outside the roots.
+    """Validate a media source: an allowed URL, or a file under `roots`.
+    Returns `(input, options)`; put `options` right before `-i input`.
+    Local playlists/concat lists are refused, because their entries
+    could name files outside the roots.
     """
     if "://" in value:
         url = check_url(value, allow_private)
@@ -183,12 +194,13 @@ def check_source(
     return str(path), ["-protocol_whitelist", "file"]
 
 
-# --------------------------------------------------------------------------- filter ops
+# ----------------------------------------------------------- filter ops
 
 
 def escape_filter_value(value: str) -> str:
-    """Escape a string for use as one filter option value inside a `-vf` / `-filter_complex` graph:
-    level 1 (option value: `\\ ' :`), then level 2 (graph description: `\\ ' [ ] , ;`).
+    """Escape a string for use as one filter option value inside a `-vf`
+    / `-filter_complex` graph: level 1 (option value: `\\ ' :`), then
+    level 2 (graph description: `\\ ' [ ] , ;`).
     """
     value = re.sub(r"([\\':])", r"\\\1", value)
     return re.sub(r"([\\'\[\],;])", r"\\\1", value)
@@ -203,7 +215,9 @@ class _Op(BaseModel):
 
 
 class Scale(_Op):
-    """Resize. -1 keeps aspect, -2 keeps aspect rounded to an even size."""
+    """Resize. -1 keeps aspect, -2 keeps aspect rounded to an even
+    size.
+    """
 
     op: Literal["scale"]
     w: int = Field(-2, ge=-2, le=8192)
@@ -228,7 +242,9 @@ class Crop(_Op):
 
 
 class Rotate(_Op):
-    """Rotate by any angle (frame size kept, corners filled black). Prefer `transpose` for 90° turns."""
+    """Rotate by any angle (frame size kept, corners filled black).
+    Prefer `transpose` for 90° turns.
+    """
 
     op: Literal["rotate"]
     deg: float = Field(ge=-360, le=360)
@@ -268,7 +284,9 @@ class Fps(_Op):
 
 
 class Trim(_Op):
-    """Keep [start, end) seconds of video and reset timestamps. Audio is not trimmed by this op."""
+    """Keep [start, end) seconds of video and reset timestamps. Audio is
+    not trimmed by this op.
+    """
 
     op: Literal["trim"]
     start: float = Field(0, ge=0)
@@ -286,7 +304,9 @@ class Trim(_Op):
 
 
 class Reverse(_Op):
-    """Play backwards. Buffers every frame in memory: trim long inputs first."""
+    """Play backwards. Buffers every frame in memory: trim long inputs
+    first.
+    """
 
     op: Literal["reverse"]
 
@@ -340,7 +360,9 @@ class Sharpen(_Op):
 
 
 class Text(_Op):
-    """Draw text (needs an FFmpeg built with libfreetype: see `list_ffmpeg_capabilities`)."""
+    """Draw text (needs an FFmpeg built with libfreetype: see
+    `list_ffmpeg_capabilities`).
+    """
 
     op: Literal["text"]
     text: str = Field(min_length=1, max_length=256, pattern=r"^[^\x00-\x1f\x7f]*$")
@@ -349,7 +371,8 @@ class Text(_Op):
     size: int = Field(24, ge=8, le=256)
 
     def compile(self) -> str:
-        # expansion=none: no %{...} sequences, so the text is printed literally
+        # expansion=none: no %{...} sequences, so the text is printed
+        # literally
         return (
             f"drawtext=expansion=none:fontcolor=white:fontsize={self.size}:x={self.x}:y={self.y}"
             f":text={escape_filter_value(self.text)}"
@@ -400,9 +423,10 @@ def compile_filters(ops: Iterable[FilterOp]) -> str:
     return ",".join(op.compile() for op in ops)
 
 
-# --------------------------------------------------------------------------- raw FFmpeg arguments
+# ------------------------------------------------- raw FFmpeg arguments
 
-# Options that name further files, change what the checks above set up, or write somewhere by themselves.
+# Options that name further files, change what the checks above set up,
+# or write somewhere by themselves.
 _RAW_OPTIONS = {
     "i",
     "y",
@@ -439,7 +463,8 @@ _RAW_OPTIONS = {
     "apre",
     "spre",
 }
-# Options without a value, each also with a `no` prefix: a word after one would be taken for another output file.
+# Options without a value, each also with a `no` prefix: a word after
+# one would be taken for another output file.
 _RAW_FLAGS = {
     "an",
     "vn",
@@ -494,7 +519,8 @@ _RAW_FILTERS = re.compile(
     r"|derain|nnedi|deshake|tonemapx)\s*(@\w+\s*)?(=|,|;|\[|$)",
     re.I,
 )
-# Option keys that name or write a file, in filters and in encoder parameters (`-x264-params stats=x.log`).
+# Option keys that name or write a file, in filters and in encoder
+# parameters (`-x264-params stats=x.log`).
 _RAW_FILE_ARGS = re.compile(
     r"\b(\w*(?<!pro)file(name)?|log_path|result|custom_shader_path|datapath|model|stats|csv|pass|dump[-_]yuv"
     r"|analysis[-_](save|load))\s*=",
@@ -507,8 +533,10 @@ _RAW_PATHS = re.compile(
 
 
 def check_raw(args: Sequence[str]) -> list[str]:
-    """Refuse raw FFmpeg options that would read or write files past the checked input and output. These are
-    guard rails for mistakes and for misled callers, not a sandbox: FFmpeg has too many ways to open a file.
+    """Refuse raw FFmpeg options that would read or write files past the
+    checked input and output. These are guard rails for mistakes and for
+    misled callers, not a sandbox: FFmpeg has too many ways to open a
+    file.
     """
 
     def flag(option: str | None) -> bool:
@@ -533,7 +561,8 @@ def check_raw(args: Sequence[str]) -> list[str]:
             raise ToolError(
                 f"{arg!r} does not belong to an option; pass files as inputs and output."
             )
-        # as FFmpeg's filter parser sees it: quotes and escapes gone, no space around separators
+        # as FFmpeg's filter parser sees it: quotes and escapes gone, no
+        # space around separators
         flat = re.sub(r"\s*([=:,;|\[\]])\s*", r"\1", re.sub(r"[\\']", "", arg)).strip()
         if option == "f" and flat.lower() in _RAW_FORMATS:
             raise ToolError(f"Format {arg!r} is not allowed here: it opens files of its own.")
@@ -551,13 +580,15 @@ def check_raw(args: Sequence[str]) -> list[str]:
     return list(args)
 
 
-# --------------------------------------------------------------------------- secrets
+# -------------------------------------------------------------- secrets
 
 _BINARY_KEYS = frozenset({"data", "blob"})  # base64 payloads of image/audio/resource content
 
 
 def redact(text: str, secrets: Iterable[str]) -> str:
-    """Replace each secret (raw and URL-encoded) with `***` and strip `user:pass@` from URLs."""
+    """Replace each secret (raw and URL-encoded) with `***` and strip
+    `user:pass@` from URLs.
+    """
     variants = {v for s in secrets if s for v in (s, quote(s, safe=""))}
     for value in sorted(variants, key=len, reverse=True):
         text = text.replace(value, "***")
@@ -565,7 +596,9 @@ def redact(text: str, secrets: Iterable[str]) -> str:
 
 
 def redact_obj(obj: Any, secrets: Sequence[str]) -> Any:
-    """`redact` every string in a JSON-like structure, skipping base64 `data`/`blob` payloads."""
+    """`redact` every string in a JSON-like structure, skipping base64
+    `data`/`blob` payloads.
+    """
     if isinstance(obj, str):
         return redact(obj, secrets)
     if isinstance(obj, list):

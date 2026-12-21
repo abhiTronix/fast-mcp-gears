@@ -1,4 +1,6 @@
-"""Inspect (probe, devices) and frames tools through the in-memory client."""
+"""Inspect (probe, devices) and frames tools through the in-memory
+client.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +31,7 @@ async def call(client, tool: str, **args):
     return r
 
 
-# --------------------------------------------------------------------------- probe_media
+# ---------------------------------------------------------- probe_media
 
 
 async def test_probe_summary_and_full(client, clip):
@@ -81,7 +83,7 @@ async def test_list_capture_devices(client):
         assert d["monitors"][0]["index"] == 0
 
 
-# --------------------------------------------------------------------------- grab_frame
+# ----------------------------------------------------------- grab_frame
 
 
 async def test_grab_frame(client, clip):
@@ -106,7 +108,7 @@ async def test_grab_frame_past_end_is_error(client, clip):
     assert r.is_error and "past the end" in r.content[0].text
 
 
-# --------------------------------------------------------------------------- extract_frames
+# ------------------------------------------------------- extract_frames
 
 
 async def test_extract_contact_sheet(client, clip):
@@ -154,7 +156,7 @@ async def test_extract_limits(client, clip):
     assert r.is_error and "contact sheet" in r.content[0].text
 
 
-# --------------------------------------------------------------------------- devices
+# -------------------------------------------------------------- devices
 
 
 async def test_device_tools_need_flag(client, env):
@@ -190,7 +192,7 @@ async def test_capture_camera_snapshot(env):
     assert image(r.content[0]).ndim == 3
 
 
-# --------------------------------------------------------------------------- a public HLS URL (opt-in)
+# -------------------------------------------- a public HLS URL (opt-in)
 
 HLS = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
 

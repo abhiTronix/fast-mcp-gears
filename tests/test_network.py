@@ -1,4 +1,6 @@
-"""Sending pictures over NetGear: every pattern over loopback, security, refusals."""
+"""Sending pictures over NetGear: every pattern over loopback, security,
+refusals.
+"""
 
 from __future__ import annotations
 
@@ -27,7 +29,9 @@ needs_msgspec = pytest.mark.skipif(
 
 @pytest.fixture
 def home(env):
-    """For keys and sockets. Short, because macOS allows only 103 characters for the path of a socket."""
+    """For keys and sockets. Short, because macOS allows only 103
+    characters for the path of a socket.
+    """
     with tempfile.TemporaryDirectory(
         dir=None if os.name == "nt" else "/tmp", ignore_cleanup_errors=True
     ) as folder:
@@ -236,7 +240,9 @@ async def test_waiting_receivers_close_at_once(c):
 
 
 async def test_refused_sender_does_not_hang(c, monkeypatch):
-    """A peer that refuses the handshake makes ZeroMQ drop the queue; sending would then wait forever."""
+    """A peer that refuses the handshake makes ZeroMQ drop the queue;
+    sending would then wait forever.
+    """
     s = await call(c, "open_source", source=PATTERN)
 
     class Dropped(zmq.Socket):

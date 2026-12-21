@@ -1,4 +1,6 @@
-"""Edit tools through the in-memory client; outputs checked with Sourcer."""
+"""Edit tools through the in-memory client; outputs checked with
+Sourcer.
+"""
 
 from __future__ import annotations
 
@@ -32,7 +34,9 @@ def _lists(kind: str, name: str) -> bool:
 
 
 async def made(client, tool: str, **args) -> dict:
-    """Call an edit tool, check its result shape, return the probed output."""
+    """Call an edit tool, check its result shape, return the probed
+    output.
+    """
     r = await client.call_tool(tool, args)
     assert not r.is_error, r.content[0].text
     assert (
@@ -265,7 +269,8 @@ async def test_transcode(client, clip, args, codec, size):
     clip("basic.mp4")
     f = await made(client, "transcode_video", source="basic.mp4", **args)
     m = probe(f["path"])
-    # without a filter the decoder may be named (libdav1d, libvpx-vp9) instead of the codec
+    # without a filter the decoder may be named (libdav1d, libvpx-vp9)
+    # instead of the codec
     assert codec in str(m["source_video_decoder"]) and m["source_video_resolution"] == size
     assert (
         m["source_has_audio"] is (args.get("audio") != "drop")
@@ -295,7 +300,9 @@ async def test_transcode_rejects(client, clip, args, message):
 
 @pytest.mark.parametrize("hw", ["nvenc", "vaapi", "qsv"])
 async def test_hardware_encoders_are_reported_as_they_behave(client, clip, hw):
-    """Whatever this machine has: `ok` in system_info encodes; anything else is refused with the reason."""
+    """Whatever this machine has: `ok` in system_info encodes; anything
+    else is refused with the reason.
+    """
     clip("basic.mp4")
     table = (await client.call_tool("system_info", {})).structured_content["video_encoders"]
     assert {state for codec, state in table["none"].items() if codec != "av1"} == {
@@ -315,7 +322,9 @@ async def test_hardware_encoders_are_reported_as_they_behave(client, clip, hw):
 
 
 def test_listed_encoder_that_fails_is_not_ok(monkeypatch):
-    """FFmpeg lists it, but the test encode fails, as with a missing driver."""
+    """FFmpeg lists it, but the test encode fails, as with a missing
+    driver.
+    """
     monkeypatch.setattr(encoders, "_supported", lambda _: ["h264_nvenc"])
     monkeypatch.setattr(encoders, "_working", set())
     monkeypatch.setattr(encoders, "options", lambda *_: ([], [], ["-c:v", "no_such_encoder"]))
@@ -342,7 +351,9 @@ def decode(path: str) -> list[np.ndarray]:
 
 
 def shake(path: str) -> float:
-    """Mean frame-to-frame camera movement in pixels, ignoring borders and steady motion."""
+    """Mean frame-to-frame camera movement in pixels, ignoring borders
+    and steady motion.
+    """
     grays = [
         cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)[40:-40, 40:-40].astype(np.float32)
         for f in decode(path)
@@ -370,7 +381,9 @@ async def test_stabilize_reduces_shake(client, clip, mode):
 
 
 def beep_and_flash(path: str) -> tuple[float, float]:
-    """When the sound starts and when the picture turns white, in seconds."""
+    """When the sound starts and when the picture turns white, in
+    seconds.
+    """
     raw = subprocess.run(
         [FFMPEG, "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
         capture_output=True,
@@ -383,7 +396,9 @@ def beep_and_flash(path: str) -> tuple[float, float]:
 
 @pytest.mark.parametrize("mode", ["asw", "kalman", VIDSTAB])
 async def test_stabilize_keeps_audio_in_sync(client, media_root, mode):
-    """A beep and a white flash both start at 1 s, and still coincide after stabilizing."""
+    """A beep and a white flash both start at 1 s, and still coincide
+    after stabilizing.
+    """
     src = media_root / "sync.mp4"
     subprocess.run(
         [

@@ -441,6 +441,7 @@ With uv:
 ```sh
 uv run pytest
 uv run ruff check
+uv run ruff format --check
 ```
 
 With pip 25.1 or later:
@@ -449,7 +450,10 @@ With pip 25.1 or later:
 pip install -e . --group dev
 pytest
 ruff check
+ruff format --check
 ```
+
+The code follows PEP 8 with lines of up to 99 characters (72 for docstrings and comments); `ruff format` lays it out and `ruff check` enforces the rest.
 
 Tests generate every media clip with FFmpeg's `lavfi` at session start; no binary fixtures are stored in git. `FMM_TEST_NETWORK=1` also runs a test against a public HLS stream; screen and camera tests run only when a display or `/dev/video0` is present, and the WebRTC and `NetGear_Async` tests only with the `live` extra. `FMM_TEST_MEDIAMTX=127.0.0.1` also broadcasts to a [MediaMTX](https://github.com/bluenviron/mediamtx) server on its default ports:
 

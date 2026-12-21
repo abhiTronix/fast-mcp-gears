@@ -1,8 +1,10 @@
-"""Speed of the ways to move video through the server, and what its images cost a model.
+"""Speed of the ways to move video through the server, and what its
+images cost a model.
 
     python benchmarks/bench.py [seconds of 1080p video, default 30]
 
-Needs only the installed package and FFmpeg. Prints Markdown tables; every time is the median of 3 runs.
+Needs only the installed package and FFmpeg. Prints Markdown tables;
+every time is the median of 3 runs.
 """
 
 from __future__ import annotations
@@ -39,7 +41,9 @@ def median(fn: Callable[[], object]) -> float:
 
 
 def tokens(image: bytes) -> int:
-    """Claude's count for an image it does not have to shrink: one token per started 28x28 block."""
+    """Claude's count for an image it does not have to shrink: one token
+    per started 28x28 block.
+    """
     h, w = cv2.imdecode(np.frombuffer(image, np.uint8), cv2.IMREAD_COLOR).shape[:2]
     return math.ceil(w / 28) * math.ceil(h / 28)
 

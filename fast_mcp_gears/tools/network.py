@@ -1,7 +1,9 @@
-"""Send an open source's pictures to another machine, or receive them, with NetGear (group `network`).
+"""Send an open source's pictures to another machine, or receive them,
+with NetGear (group `network`).
 
-The receiver listens and the sender connects, in every pattern. NetGear_Async speaks a different format, so
-both ends must be of the same kind.
+The receiver listens and the sender connects, in every pattern.
+NetGear_Async speaks a different format, so both ends must be of the
+same kind.
 """
 
 from __future__ import annotations
@@ -52,8 +54,9 @@ MAX_PIXELS = 8192 * 8192
 Pattern = Annotated[
     Literal["pair", "req_rep", "pub_sub", "push_pull"],
     Field(
-        description="Same on both ends. pair and req_rep confirm every frame, pub_sub and push_pull are faster. With "
-        "several receivers, pub_sub gives all of them every frame; req_rep and push_pull share the frames out"
+        description="Same on both ends. pair and req_rep confirm every frame, pub_sub and "
+        "push_pull are faster. With several receivers, pub_sub gives all of them every "
+        "frame; req_rep and push_pull share the frames out"
     ),
 ]
 Protocol = Annotated[
@@ -70,8 +73,8 @@ Address = Annotated[
 Secure = Annotated[
     Literal["stonehouse", "ironhouse"] | None,
     Field(
-        description="Encrypt. stonehouse: the sender knows the receiver's key; ironhouse: both know each other's. "
-        "Same on both ends, with the same keys from generate_netgear_keys"
+        description="Encrypt. stonehouse: the sender knows the receiver's key; ironhouse: both "
+        "know each other's. Same on both ends, with the same keys from generate_netgear_keys"
     ),
 ]
 
@@ -83,11 +86,13 @@ class Link(BaseModel):
     picture: LiveInfo | None = Field(None, description="For a receiver, once pictures arrive")
 
 
-# --------------------------------------------------------------------------- addresses and keys
+# --------------------------------------------------- addresses and keys
 
 
 def _home() -> Path:
-    """Keys and sockets: not below the output directory, whose files anyone with a link can read."""
+    """Keys and sockets: not below the output directory, whose files
+    anyone with a link can read.
+    """
     path = Path.home() / ".fast-mcp-gears"
     path.mkdir(mode=0o700, exist_ok=True)
     return path
@@ -99,13 +104,16 @@ def _security(secure: str | None) -> dict[str, Any]:
     if not (_home() / ".vidgear/keys/private_keys").is_dir():
         # NetGear would make new ones, which the other end does not know
         raise ToolError(
-            "There are no keys yet; call generate_netgear_keys, or copy them from the other machine."
+            "There are no keys yet; call generate_netgear_keys, or copy them from the other "
+            "machine."
         )
     return {"secure_mode": SECURITY[secure], "custom_cert_location": str(_home())}
 
 
 def _endpoints(protocol: str, host: str, ports: list[int]) -> tuple[str, list[str]]:
-    """`(address for NetGear, endpoints as shown)`. NetGear itself adds the port when there are several."""
+    """`(address for NetGear, endpoints as shown)`. NetGear itself adds
+    the port when there are several.
+    """
     if len(set(ports)) != len(ports):
         raise ToolError("Give every port once.")
     if protocol == "tcp":
@@ -118,8 +126,9 @@ def _endpoints(protocol: str, host: str, ports: list[int]) -> tuple[str, list[st
 
 
 def _own(protocol: str, ports: list[int]) -> tuple[str, list[str]]:
-    """Where a receiver listens. ZeroMQ does not look names up for that, and NetGear_Async reports a port in
-    use only after it has started, so both are done here.
+    """Where a receiver listens. ZeroMQ does not look names up for that,
+    and NetGear_Async reports a port in use only after it has started,
+    so both are done here.
     """
     host = settings().bind_host
     if protocol == "tcp":
@@ -162,8 +171,9 @@ def generate_netgear_keys(
         ),
     ] = False,
 ) -> Keys:
-    """Make the key pairs for NetGear's secure modes, or show which ones this machine has. Both ends need the
-    same folder, so it must be copied once over a safe channel. Secret keys are never returned.
+    """Make the key pairs for NetGear's secure modes, or show which ones
+    this machine has. Both ends need the same folder, so it must be
+    copied once over a safe channel. Secret keys are never returned.
     """
     existed = (_home() / ".vidgear/keys/private_keys").is_dir() and not overwrite
     folder, _, public = generate_auth_certificates(str(_home()), overwrite=overwrite)
@@ -176,7 +186,7 @@ def generate_netgear_keys(
     return Keys(directory=folder, created=not existed, fingerprints=prints)
 
 
-# --------------------------------------------------------------------------- pictures
+# ------------------------------------------------------------- pictures
 
 
 def _bgr(frame: Any) -> np.ndarray | None:
@@ -191,8 +201,10 @@ def _bgr(frame: Any) -> np.ndarray | None:
 
 
 class _Inbox:
-    """Puts received frames into the session's feed. The picture keeps the size of the first frame, because
-    recorders and broadcasts cannot change theirs. Several senders share it as a grid, in the order of `ports`.
+    """Puts received frames into the session's feed. The picture keeps
+    the size of the first frame, because recorders and broadcasts cannot
+    change theirs. Several senders share it as a grid, in the order of
+    `ports`.
     """
 
     def __init__(self, job: jobs.Job, label: str, ports: list[int]):
@@ -253,11 +265,13 @@ def _netgear(job: jobs.Job, what: str, **options: Any) -> Iterator[NetGear]:
         close()
 
 
-# --------------------------------------------------------------------------- NetGear
+# -------------------------------------------------------------- NetGear
 
 
 async def _ssh(server: str) -> None:
-    """Log in once. The tunnel would otherwise ask for a password on this machine's terminal and hang."""
+    """Log in once. The tunnel would otherwise ask for a password on
+    this machine's terminal and hang.
+    """
     host, _, port = server.partition(":")
     await asyncio.to_thread(
         safety.check_host, host.rpartition("@")[2], int(port or 22), settings().allow_private_urls
@@ -309,14 +323,16 @@ async def start_netgear_sender(
         str | None,
         Field(
             pattern=r"^([A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?$",
-            description="user@host[:port] to go through; address is then as seen from there. Only with keys that "
-            "ssh uses without asking (agent or ~/.ssh/config), not on Windows",
+            description="user@host[:port] to go through; address is then as seen from there. "
+            "Only with keys that ssh uses without asking (agent or ~/.ssh/config), not on "
+            "Windows",
         ),
     ] = None,
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[Link]]:
-    """Send an open_source session's pictures to a NetGear receiver on another machine: this server's
-    start_netgear_receiver, or any VidGear program. Start the receiver first. Returns a session_id;
+    """Send an open_source session's pictures to a NetGear receiver on
+    another machine: this server's start_netgear_receiver, or any
+    VidGear program. Start the receiver first. Returns a session_id;
     close_session ends it and tells the receiver.
     """
     feed: Feed = open_session(session_id).feed
@@ -346,8 +362,9 @@ async def start_netgear_sender(
         **await asyncio.to_thread(_security, secure),
     }
     if pattern in ("pair", "req_rep"):
-        # Do not wait for room to send. Every frame is confirmed, so there always is, except when a receiver
-        # with other `secure` settings has refused us: then it would wait forever.
+        # Do not wait for room to send. Every frame is confirmed, so
+        # there always is, except when a receiver with other `secure`
+        # settings has refused us: then it would wait forever.
         options["flag"] = zmq.NOBLOCK
     if ssh_tunnel:
         options["ssh_tunnel_mode"] = ssh_tunnel
@@ -358,7 +375,8 @@ async def start_netgear_sender(
             for frame in newest(job, feed, max_duration):
                 start = time.monotonic()
                 gear.send(frame)
-                # an unanswered frame returns too, after the timeout, which Windows can measure a little short
+                # an unanswered frame returns too, after the timeout,
+                # which Windows can measure a little short
                 if not job.ready.is_set() and time.monotonic() - start < REPLY_TIMEOUT / 2:
                     job.publish(data)
         if not job.ready.is_set() and not job.cancel.is_set():
@@ -387,9 +405,11 @@ async def start_netgear_receiver(
         ),
     ] = None,
 ) -> Annotated[CallToolResult, JobStatus[Link]]:
-    """Listen for the pictures of a NetGear sender, or of several as one grid. Returns a session_id at once;
-    when pictures arrive it works like one from open_source: read_frames, start_recording, start_preview_server.
-    It listens on this machine only, unless the server was set up otherwise. It ends when the senders do, with
+    """Listen for the pictures of a NetGear sender, or of several as one
+    grid. Returns a session_id at once; when pictures arrive it works
+    like one from open_source: read_frames, start_recording,
+    start_preview_server. It listens on this machine only, unless the
+    server was set up otherwise. It ends when the senders do, with
     close_session, or when nothing has used it for a while.
     """
     if (multi_client or len(ports) > 1) and pattern == "pair":
@@ -413,7 +433,8 @@ async def start_netgear_receiver(
         "receive_mode": True,
         "multiserver_mode": len(ports) > 1,
         "multiclient_mode": multi_client,
-        # wait for a sender as long as the session lives; after a long silence the socket is made anew
+        # wait for a sender as long as the session lives; after a long
+        # silence the socket is made anew
         "max_retries": 1_000_000,
         "request_timeout": 60,
         **await asyncio.to_thread(_security, secure),
@@ -438,7 +459,7 @@ def _info(job: jobs.Job, data: Link) -> Callable[[], Link]:
     return lambda: data.model_copy(update={"picture": job.feed and job.feed.info()})
 
 
-# --------------------------------------------------------------------------- NetGear_Async
+# -------------------------------------------------------- NetGear_Async
 
 
 async def start_netgear_async(
@@ -453,9 +474,11 @@ async def start_netgear_async(
     secure: Secure = None,
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[Link]]:
-    """Send or receive pictures like start_netgear_sender and start_netgear_receiver, for programs that use
-    VidGear's NetGear_Async (0.3.8 or newer), which speaks another format. Frames go uncompressed, so it wants a
-    fast network. Between two of these servers, the other two tools are the better choice.
+    """Send or receive pictures like start_netgear_sender and
+    start_netgear_receiver, for programs that use VidGear's
+    NetGear_Async (0.3.8 or newer), which speaks another format. Frames
+    go uncompressed, so it wants a fast network. Between two of these
+    servers, the other two tools are the better choice.
     """
     needs("msgspec")
     sending = role == "send"
@@ -474,7 +497,8 @@ async def start_netgear_async(
         "protocol": protocol,
         "pattern": PATTERNS[pattern],
         "receive_mode": not sending,
-        # how long a receiver waits for the next frame, and a sender for its reply
+        # how long a receiver waits for the next frame, and a sender for
+        # its reply
         "timeout": REPLY_TIMEOUT if sending else settings().max_live_seconds,
         **await asyncio.to_thread(_security, secure),
     }

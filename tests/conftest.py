@@ -1,4 +1,6 @@
-"""Shared fixtures: lavfi-generated media (no binary fixtures in git) and an in-memory MCP client."""
+"""Shared fixtures: lavfi-generated media (no binary fixtures in git)
+and an in-memory MCP client.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +17,8 @@ FFMPEG = config.resolve_ffmpeg()
 _SRC = "testsrc2=size=320x240:rate=30:duration={d}"
 _H264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
 
-# name -> ffmpeg args after `-y`; every clip is 2 s at 320x240 unless noted.
+# name -> ffmpeg args after `-y`; every clip is 2 s at 320x240 unless
+# noted.
 CLIPS: dict[str, list[str]] = {
     "basic.mp4": [
         "-f",
@@ -77,7 +80,8 @@ CLIPS: dict[str, list[str]] = {
         "[0:v][1:v]concat=n=2:v=1:a=0",
         *_H264,
     ],
-    # synthetic camera shake: a 320x240 window wandering over a 400x300 source
+    # synthetic camera shake: a 320x240 window wandering over a 400x300
+    # source
     "shaky.mp4": [
         "-f",
         "lavfi",
@@ -153,7 +157,9 @@ def media_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(scope="session")
 def clip(media_root: Path) -> Callable[[str], Path]:
-    """`clip("basic.mp4")` -> path of that lavfi clip, generated on first use."""
+    """`clip("basic.mp4")` -> path of that lavfi clip, generated on
+    first use.
+    """
 
     def make(name: str) -> Path:
         path = media_root / name
@@ -167,8 +173,9 @@ def clip(media_root: Path) -> Callable[[str], Path]:
 
 @pytest.fixture
 def env(monkeypatch: pytest.MonkeyPatch, media_root: Path, tmp_path: Path) -> pytest.MonkeyPatch:
-    """Settings rooted at the media dir, writing to a per-test output dir. Tests may setenv more,
-    then call `config.settings.cache_clear()`.
+    """Settings rooted at the media dir, writing to a per-test output
+    dir. Tests may setenv more, then call
+    `config.settings.cache_clear()`.
     """
     monkeypatch.setenv("FMM_ROOTS", str(media_root))
     monkeypatch.setenv("FMM_OUTPUT_DIR", str(tmp_path / "out"))

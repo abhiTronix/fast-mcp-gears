@@ -1,11 +1,13 @@
 """Long-running work: a job is a session with a handle.
 
-`run()` starts the work in a thread and waits for it, reporting progress. Work that outlives
-`FMM_MAX_SYNC_SECONDS`, or is started with `background=True`, keeps running and the caller gets a
-`session_id` for `get_session` / `close_session`.
+`run()` starts the work in a thread and waits for it, reporting
+progress. Work that outlives `FMM_MAX_SYNC_SECONDS`, or is started with
+`background=True`, keeps running and the caller gets a `session_id` for
+`get_session` / `close_session`.
 
-`run_live()` starts a live session: work that only ends when its source does, when it is closed, or
-at a time limit. Closing one is its normal end, so it finishes its files instead of deleting them.
+`run_live()` starts a live session: work that only ends when its source
+does, when it is closed, or at a time limit. Closing one is its normal
+end, so it finishes its files instead of deleting them.
 """
 
 from __future__ import annotations
@@ -27,12 +29,12 @@ from pydantic import BaseModel, Field
 
 from fast_mcp_gears.config import settings
 
-# ponytail: one deadline for every job, only there to end stalled sources; make it a setting if jobs
-# legitimately run longer.
+# ponytail: one deadline for every job, only there to end stalled
+# sources; make it a setting if jobs legitimately run longer.
 DEADLINE = 24 * 3600.0
-LIVE_START = (
-    45.0  # seconds to wait for a live session to come up before returning its handle anyway
-)
+# seconds to wait for a live session to come up before returning its
+# handle anyway
+LIVE_START = 45.0
 
 T = TypeVar("T")
 Status = Literal["queued", "running", "completed", "failed", "cancelled"]
@@ -57,19 +59,23 @@ class JobStatus(BaseModel, Generic[T]):
 
 
 def principal() -> str | None:
-    """Who is calling: the owner of the HTTP token, or None without one."""
+    """Who is calling: the owner of the HTTP token, or None without
+    one.
+    """
     token = get_access_token()
     return token and token.client_id
 
 
-class Cancelled(Exception):
+class Cancelled(Exception):  # noqa: N818 - a stop, not an error
     """Raised inside the work once the job was stopped."""
 
 
 class Job:
-    """One unit of work. `work(job)` runs in a pool thread and returns `(data, content blocks)`; it
-    must watch `job.cancel` or call `job.check()` regularly, and clean up its own files. A `live`
-    one returns normally when cancelled, and calls `publish()` once it is up.
+    """One unit of work. `work(job)` runs in a pool thread and returns
+    `(data, content blocks)`; it must watch `job.cancel` or call
+    `job.check()` regularly, and clean up its own files. A `live` one
+    returns normally when cancelled, and calls `publish()` once it is
+    up.
     """
 
     def __init__(
@@ -109,7 +115,9 @@ class Job:
         self.touched = time.monotonic()
 
     def publish(self, data: BaseModel | Callable[[], BaseModel] | None = None) -> None:
-        """A live session is up. `data` is its result while it runs; a function gives fresh numbers."""
+        """A live session is up. `data` is its result while it runs; a
+        function gives fresh numbers.
+        """
         self._data = data
         self.ready.set()
 
@@ -118,7 +126,9 @@ class Job:
             raise Cancelled
 
     def stop(self) -> None:
-        """Ask the work to end. Returns at once; wait on `future` for the cleanup."""
+        """Ask the work to end. Returns at once; wait on `future` for
+        the cleanup.
+        """
         self.cancel.set()
         if self.future.cancel():  # still queued: `_run` will never be called
             self._finish("cancelled", "Cancelled before it started.")
@@ -132,7 +142,9 @@ class Job:
         self.ready.set()
 
     def _watch(self, over: threading.Event) -> None:
-        """Stop the work at its time limit, and a live session also when nothing uses it."""
+        """Stop the work at its time limit, and a live session also when
+        nothing uses it.
+        """
         cfg = settings()
         limit, idle = (cfg.max_live_seconds, cfg.session_ttl) if self.live else (DEADLINE, None)
         while not over.wait(min(1.0, limit)):
@@ -143,7 +155,8 @@ class Job:
                 self._limit = f"Stopped: nothing used it for {idle} s."
             else:
                 continue
-            return self.stop()
+            self.stop()
+            return
 
     def _run(self) -> None:
         self._started = self.touched = time.monotonic()
@@ -172,7 +185,9 @@ class Job:
 
     @property
     def expired(self) -> bool:
-        """A queued or running job never expires: its TTL starts when it finishes."""
+        """A queued or running job never expires: its TTL starts when it
+        finishes.
+        """
         return self.done and time.monotonic() - self.touched > settings().session_ttl
 
     def snapshot(self, with_result: bool = True) -> JobStatus[Any]:
@@ -197,7 +212,9 @@ class Job:
         )
 
     def to_result(self, delivered: bool = False) -> CallToolResult:
-        """The job as a tool result. `delivered`: the caller has everything, so no handle."""
+        """The job as a tool result. `delivered`: the caller has
+        everything, so no handle.
+        """
         snap = self.snapshot()
         if delivered:
             snap.session_id = snap.expires_in_sec = None
@@ -205,14 +222,16 @@ class Job:
 
 
 def result(data: BaseModel, *blocks: ContentBlock) -> CallToolResult:
-    """Content blocks for the model plus `data` as structured content and its JSON text mirror."""
+    """Content blocks for the model plus `data` as structured content
+    and its JSON text mirror.
+    """
     return CallToolResult(
         content=[*blocks, TextContent(text=data.model_dump_json())],
         structured_content=data.model_dump(mode="json"),
     )
 
 
-# --------------------------------------------------------------------------- registry
+# ------------------------------------------------------------- registry
 
 _jobs: dict[str, Job] = {}
 _lock = threading.RLock()  # re-entrant: the SIGTERM handler may interrupt its owner
@@ -220,14 +239,16 @@ _lock = threading.RLock()  # re-entrant: the SIGTERM handler may interrupt its o
 
 @functools.cache
 def _pool(workers: int, live: bool) -> concurrent.futures.ThreadPoolExecutor:
-    """At most `FMM_MAX_JOBS` jobs run at once; the rest wait in the pool's queue. Live sessions never
-    end by themselves, so they have a pool of their own with room for `FMM_MAX_SESSIONS`.
+    """At most `FMM_MAX_JOBS` jobs run at once; the rest wait in the
+    pool's queue. Live sessions never end by themselves, so they have a
+    pool of their own with room for `FMM_MAX_SESSIONS`.
     """
     return concurrent.futures.ThreadPoolExecutor(workers, thread_name_prefix="fmm-job")
 
 
 def _purge() -> None:
-    # Expiry on access is enough: a finished job holds only its result, and `_watch` ends live ones.
+    # Expiry on access is enough: a finished job holds only its result,
+    # and `_watch` ends live ones.
     for job in [j for j in _jobs.values() if j.expired]:
         del _jobs[job.id]
 
@@ -260,7 +281,9 @@ def get(session_id: str) -> Job:
 
 
 def all_jobs() -> list[Job]:
-    """Everyone's jobs. What a caller may see is `get` and `own_jobs`."""
+    """Everyone's jobs. What a caller may see is `get` and
+    `own_jobs`.
+    """
     with _lock:
         _purge()
         return list(_jobs.values())
@@ -276,7 +299,9 @@ def forget(job: Job) -> None:
 
 
 def shutdown(timeout: float = 10) -> None:
-    """Stop every job and wait until its FFmpeg is gone and its partial output is deleted."""
+    """Stop every job and wait until its FFmpeg is gone and its partial
+    output is deleted.
+    """
     with _lock:
         jobs = list(_jobs.values())
     for job in jobs:
@@ -293,8 +318,9 @@ async def run(
     work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]],
     background: bool = False,
 ) -> CallToolResult:
-    """Run `work` as a job. Returns its result when it ends within `FMM_MAX_SYNC_SECONDS`, else (or
-    with `background`) a handle. Cancelling the tool call while it waits stops the job.
+    """Run `work` as a job. Returns its result when it ends within
+    `FMM_MAX_SYNC_SECONDS`, else (or with `background`) a handle.
+    Cancelling the tool call while it waits stops the job.
     """
     job = start(kind, work)
     if background:
@@ -323,7 +349,9 @@ async def run(
 async def run_live(
     kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]
 ) -> CallToolResult:
-    """Start `work` as a live session and return its handle once it is up, or its error."""
+    """Start `work` as a live session and return its handle once it is
+    up, or its error.
+    """
     job = start(kind, work, live=True)
     try:
         await asyncio.to_thread(job.ready.wait, LIVE_START)

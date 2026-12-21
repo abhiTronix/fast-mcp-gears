@@ -122,7 +122,7 @@ def _display_available() -> bool:
     return True
 
 
-# --------------------------------------------------------------------------- tools
+# ---------------------------------------------------------------- tools
 
 
 class FFmpegInfo(BaseModel):
@@ -136,8 +136,8 @@ class SystemInfo(BaseModel):
     ffmpeg: FFmpegInfo
     hwaccels: list[str]
     video_encoders: dict[str, dict[str, str]] = Field(
-        description="For transcode_video, by hw and codec: ok, or why it cannot be used. Hardware encoders are "
-        "really tried, so ok means that the driver works"
+        description="For transcode_video, by hw and codec: ok, or why it cannot be used. "
+        "Hardware encoders are really tried, so ok means that the driver works"
     )
     backends: dict[str, bool] = Field(
         description="Optional capture/serve/network backends installed"
@@ -153,10 +153,11 @@ class SystemInfo(BaseModel):
 
 
 def system_info() -> SystemInfo:
-    """Report versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and its build flags, which
-    video encoders really work here (hardware and driver included), optional backends, display
-    availability, enabled toolsets, readable roots, the output directory and limits. Call this first
-    to learn what this server can do here.
+    """Report versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg
+    binary and its build flags, which video encoders really work here
+    (hardware and driver included), optional backends, display
+    availability, enabled toolsets, readable roots, the output directory
+    and limits. Call this first to learn what this server can do here.
     """
     cfg = settings()
     version, configuration = _ffmpeg_build(cfg.ffmpeg)
@@ -199,10 +200,12 @@ class Capabilities(BaseModel):
 
 
 def list_ffmpeg_capabilities(kind: CapabilityKind, filter: str | None = None) -> Capabilities:
-    """List what this FFmpeg build supports: video `encoders`, video `decoders`, `demuxers`,
-    `pixfmts` (with bits per pixel), `protocols`, `hwaccels` or `filters`. `filter` keeps
-    names containing that substring (case-insensitive). Listed means built in, not that the
-    hardware or driver is there: see `video_encoders` in system_info.
+    """List what this FFmpeg build supports: video `encoders`, video
+    `decoders`, `demuxers`, `pixfmts` (with bits per pixel),
+    `protocols`, `hwaccels` or `filters`. `filter` keeps names
+    containing that substring (case-insensitive). Listed means built in,
+    not that the hardware or driver is there: see `video_encoders` in
+    system_info.
     """
     ffmpeg = settings().ffmpeg
     items = [i for i in _capability(ffmpeg, kind) if not filter or filter.lower() in i.lower()]
@@ -233,7 +236,8 @@ def _warnings(m: dict[str, Any]) -> list[str]:
         out.append(f"Anamorphic (SAR {sar[0]}:{sar[1]}): add a scale op to get square pixels.")
     if m.get("source_video_color_transfer") in _HDR_TRANSFERS:
         out.append(
-            f"HDR ({m['source_video_color_transfer']}): frames are not tone-mapped and may look washed out."
+            f"HDR ({m['source_video_color_transfer']}): frames are not tone-mapped and may look "
+            "washed out."
         )
     if m.get("source_video_orientation"):
         out.append(
@@ -258,12 +262,14 @@ async def probe_media(
     source: Annotated[str, Field(description=SOURCE_DOC)],
     detail: Literal["summary", "full"] = "summary",
 ) -> ProbeResult:
-    """Inspect a video or audio source: resolution, fps, pixel format, codec and profile, duration,
-    frame count, bitrates, rotation, SAR/DAR, colour/HDR, field order and audio. `full` adds every
-    stream, tags, chapters and programs. `warnings` lists what needs a filter op (interlaced,
-    anamorphic, ...).
+    """Inspect a video or audio source: resolution, fps, pixel format,
+    codec and profile, duration, frame count, bitrates, rotation,
+    SAR/DAR, colour/HDR, field order and audio. `full` adds every
+    stream, tags, chapters and programs. `warnings` lists what needs a
+    filter op (interlaced, anamorphic, ...).
     """
-    # ponytail: the timeout returns control, but a stalled probe thread lingers until FFmpeg gives up.
+    # ponytail: the timeout returns control, but a stalled probe thread
+    # lingers until FFmpeg gives up.
     try:
         return await asyncio.wait_for(
             asyncio.to_thread(_probe, source, detail), settings().max_sync_seconds
@@ -323,8 +329,9 @@ def _monitors() -> list[Monitor]:
 
 
 def list_capture_devices(kind: Literal["cameras", "monitors", "all"] = "all") -> CaptureDevices:
-    """List cameras (with the index to capture from) and monitors (index 0 = all monitors).
-    Capturing needs FMM_ALLOW_DEVICES=1 (`devices_allowed`).
+    """List cameras (with the index to capture from) and monitors (index
+    0 = all monitors). Capturing needs FMM_ALLOW_DEVICES=1
+    (`devices_allowed`).
     """
     return CaptureDevices(
         cameras=_cameras() if kind in ("cameras", "all") else [],

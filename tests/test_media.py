@@ -25,8 +25,9 @@ def test_to_jpeg_fits_max_dim():
 
 @pytest.mark.parametrize("shape", [(540, 640), (640, 360), (240, 320, 4)])
 def test_non_bgr_rejected(shape):
-    # (540, 640) is FFGear frame_format="null" for 640x360: wider than tall, so no shape heuristic
-    # can tell it from gray. Only (H, W, 3) BGR is accepted.
+    # (540, 640) is FFGear frame_format="null" for 640x360: wider than
+    # tall, so no shape heuristic can tell it from gray. Only (H, W, 3)
+    # BGR is accepted.
     with pytest.raises(ValueError, match="bgr24"):
         media.to_jpeg(np.zeros(shape, np.uint8))
 
@@ -40,7 +41,7 @@ def test_contact_sheet_grid_and_labels():
         [frames[0], np.zeros((100, 100, 3), np.uint8)], tile=160
     )  # letterboxed
     assert mixed.shape == (120, 320, 3)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="label"):
         media.contact_sheet(frames, labels=["one"])
 
 

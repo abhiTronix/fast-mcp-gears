@@ -1,6 +1,7 @@
-"""Edit, convert and package (group `edit`). Every tool is a job: one FFmpeg process,
-except `stabilize_video` (frames pass through Python, or two FFmpeg passes for vid.stab) and
-`package_adaptive_stream` (StreamGear).
+"""Edit, convert and package (group `edit`). Every tool is a job: one
+FFmpeg process, except `stabilize_video` (frames pass through Python, or
+two FFmpeg passes for vid.stab) and `package_adaptive_stream`
+(StreamGear).
 """
 
 from __future__ import annotations
@@ -74,13 +75,15 @@ async def trim_video(
     accurate: Annotated[
         bool,
         Field(
-            description="Re-encode for a frame-exact cut; default copies streams and cuts on keyframes"
+            description="Re-encode for a frame-exact cut; default copies streams and cuts on "
+            "keyframes"
         ),
     ] = False,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Cut [start, end) seconds out of a video. Fast stream copy by default (starts at the keyframe
-    before `start`); `accurate=true` re-encodes (H.264/AAC) for an exact cut.
+    """Cut [start, end) seconds out of a video. Fast stream copy by
+    default (starts at the keyframe before `start`); `accurate=true`
+    re-encodes (H.264/AAC) for an exact cut.
     """
     src, opts = await asyncio.to_thread(_source, source)
     out = _output(output, overwrite)
@@ -101,7 +104,9 @@ async def video_to_gif(
     width: Annotated[int, Field(ge=16, le=1920)] = 480,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Make an animated GIF (looping, palette-optimised) from part of a video."""
+    """Make an animated GIF (looping, palette-optimised) from part of a
+    video.
+    """
     src, opts = await asyncio.to_thread(_source, source)
     out = _output(output, overwrite)
     vf = f"fps={fps},scale={width}:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"
@@ -133,7 +138,9 @@ async def generate_test_video(
     with_audio: Annotated[bool, Field(description="Add a 440 Hz sine tone")] = False,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Generate a synthetic H.264 test video from an FFmpeg pattern, optionally with a tone."""
+    """Generate a synthetic H.264 test video from an FFmpeg pattern,
+    optionally with a tone.
+    """
     out = _output(output, overwrite)
     args = ["-f", "lavfi", "-i", f"{pattern}=size={width}x{height}:rate={fps}"]
     if with_audio:
@@ -158,14 +165,16 @@ async def extract_audio(
     output: Annotated[
         str,
         Field(
-            description=f"{OUTPUT_DOC} The extension picks the container (.m4a, .mp3, .opus, .flac, .wav, .mka)."
+            description=f"{OUTPUT_DOC} The extension picks the container (.m4a, .mp3, .opus, "
+            ".flac, .wav, .mka)."
         ),
     ],
     codec: Literal["copy", "aac", "mp3", "opus", "flac", "wav"] = "copy",
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Extract the audio track of a video. `copy` keeps the original audio without re-encoding (the
-    container must support its codec, e.g. AAC in .m4a/.mka).
+    """Extract the audio track of a video. `copy` keeps the original
+    audio without re-encoding (the container must support its codec,
+    e.g. AAC in .m4a/.mka).
     """
     src, opts = await asyncio.to_thread(_source, source)
     out = _output(output, overwrite)
@@ -185,8 +194,8 @@ async def replace_audio(
     ] = 0,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Replace a video's audio with another track. Video is copied as is; audio is encoded to AAC;
-    the result ends with the shorter input.
+    """Replace a video's audio with another track. Video is copied as
+    is; audio is encoded to AAC; the result ends with the shorter input.
     """
     v_src, v_opts = await asyncio.to_thread(_source, video)
     a_src, a_opts = await asyncio.to_thread(_source, audio)
@@ -222,8 +231,9 @@ async def images_to_video(
         str,
         Field(
             description=(
-                "Images under the readable roots: a numbered sequence (frames/img_%03d.png), a glob "
-                "(frames/*.jpg, not on Windows) or one image (cover.png, shown for `duration` seconds)."
+                "Images under the readable roots: a numbered sequence (frames/img_%03d.png), a "
+                "glob (frames/*.jpg, not on Windows) or one image (cover.png, shown for "
+                "`duration` seconds)."
             )
         ),
     ],
@@ -233,8 +243,9 @@ async def images_to_video(
     filters: list[safety.FilterOp] | None = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Turn an image sequence, or a single still, into an H.264 video. Optional typed `filters`
-    (scale, crop, text, ...) apply to every frame.
+    """Turn an image sequence, or a single still, into an H.264 video.
+    Optional typed `filters` (scale, crop, text, ...) apply to every
+    frame.
     """
     cfg = settings()
     p = Path(pattern)
@@ -251,7 +262,8 @@ async def images_to_video(
             raise ToolError(
                 "Glob patterns need FFmpeg's glob support, which Windows builds lack; use %03d."
             )
-        # every file the pattern can name is checked: a symlinked frame could point outside the roots
+        # every file the pattern can name is checked: a symlinked frame
+        # could point outside the roots
         matches = [m.resolve() for m in folder.glob(_SEQ.sub("*", name))]
         if not matches:
             raise ToolError(f"No files match {pattern!r}.")
@@ -263,12 +275,13 @@ async def images_to_video(
         inp = ["-loop", "1", *rate, "-i", image, "-t", f"{duration:.3f}"]
     out = _output(output, overwrite)
     vf = ",".join(filter(None, [safety.compile_filters(filters or []), EVEN]))
-    # -f image2 before -i: only image files are read, never a playlist that points elsewhere.
+    # -f image2 before -i: only image files are read, never a playlist
+    # that points elsewhere.
     args = ["-f", "image2", "-protocol_whitelist", "file", *inp, "-vf", vf, *H264]
     return await ffmpeg(ctx, "images_to_video", args, out)
 
 
-# --------------------------------------------------------------------------- transcode
+# ------------------------------------------------------------ transcode
 
 Preset = Literal[
     "ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"
@@ -283,7 +296,8 @@ def _encoder(
     if reason := encoders.problem(settings().ffmpeg, hw, codec):
         hint = "video_encoders in system_info lists what works"
         raise ToolError(
-            f"Cannot encode {codec} with hw={hw}: {reason}. Use hw=none (CPU) or another codec; {hint}."
+            f"Cannot encode {codec} with hw={hw}: {reason}. Use hw=none (CPU) or another codec; "
+            f"{hint}."
         )
     return encoders.options(codec, hw, crf, bitrate, preset)
 
@@ -331,8 +345,9 @@ async def transcode_video(
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Convert a video: codec, quality or bitrate, container, audio, and typed `filters` (scale,
-    crop, fps, deinterlace, text, ...). Reports progress; a long run returns a session_id.
+    """Convert a video: codec, quality or bitrate, container, audio, and
+    typed `filters` (scale, crop, fps, deinterlace, text, ...). Reports
+    progress; a long run returns a session_id.
     """
     if crf is not None and bitrate:
         raise ToolError("Pass crf or bitrate, not both.")
@@ -363,7 +378,7 @@ async def transcode_video(
     return await ffmpeg(ctx, "transcode_video", args, out, background=background)
 
 
-# --------------------------------------------------------------------------- stabilize
+# ------------------------------------------------------------ stabilize
 
 
 def _stabilize(
@@ -385,8 +400,8 @@ def _stabilize(
         stabilizer = Stabilizer(**stab, border_size=border, crop_n_zoom=crop_n_zoom)
         params: dict[str, Any] = {}
         if meta.get("source_has_audio"):
-            # Keys before `-i` are options of the audio input. ASW never emits frame 0,
-            # so its audio starts one frame later too.
+            # Keys before `-i` are options of the audio input. ASW never
+            # emits frame 0, so its audio starts one frame later too.
             if stab["mode"] is StabilizerMode.ASW:
                 params["-ss"] = f"{1 / fps:.6f}"
             params |= {
@@ -416,7 +431,9 @@ def _stabilize(
 
 
 def _vidstab(job: jobs.Job, src: str, opts: list[str], out: Path, detect: str, transform: str):
-    """vid.stab's two passes: measure the shake of the whole clip into a .trf file, then correct it."""
+    """vid.stab's two passes: measure the shake of the whole clip into a
+    .trf file, then correct it.
+    """
     video = [*opts, "-i", src, "-map", "0:V:0", "-vf"]
     planar = f"{EVEN},format=yuv420p"  # packed RGB can crash vid.stab
     with tempfile.TemporaryDirectory(prefix="fmm-vidstab-", ignore_cleanup_errors=True) as folder:
@@ -457,8 +474,9 @@ async def stabilize_video(
     mode: Annotated[
         Literal["asw", "kalman", "vidstab"],
         Field(
-            description="asw = smoothest, looks ahead; kalman = reacts at once, better for fast pans; "
-            "vidstab = FFmpeg's vid.stab, measures the whole clip first (files only, needs libvidstab)",
+            description="asw = smoothest, looks ahead; kalman = reacts at once, better for fast "
+            "pans; vidstab = FFmpeg's vid.stab, measures the whole clip first (files only, "
+            "needs libvidstab)",
         ),
     ] = "asw",
     smoothing_radius: Annotated[
@@ -481,8 +499,8 @@ async def stabilize_video(
         Field(
             ge=0,
             le=1000,
-            description="asw and kalman: pixels to crop (crop_n_zoom, default 5%) or to add around "
-            "the frame",
+            description="asw and kalman: pixels to crop (crop_n_zoom, default 5%) or to add "
+            "around the frame",
         ),
     ] = None,
     border_type: Annotated[
@@ -492,15 +510,17 @@ async def stabilize_video(
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Remove camera shake (H.264/AAC output, audio kept in sync). Slower than the other edit tools:
-    try it on a few seconds cut with trim_video first.
+    """Remove camera shake (H.264/AAC output, audio kept in sync).
+    Slower than the other edit tools: try it on a few seconds cut with
+    trim_video first.
     """
     src, opts = await asyncio.to_thread(_source, source)
     out = _output(output, overwrite)
     if mode == "vidstab":
         if "://" in src:
             raise ToolError(
-                "mode=vidstab reads the video twice, so it needs a file; use asw or kalman for a URL."
+                "mode=vidstab reads the video twice, so it needs a file; use asw or kalman for "
+                "a URL."
             )
         if border_size is not None or border_type != "black":
             raise ToolError("mode=vidstab takes no border_size, and only border_type=black.")
@@ -508,8 +528,8 @@ async def stabilize_video(
             await asyncio.to_thread(_capability, settings().ffmpeg, "filters")
         ):
             raise ToolError(
-                "This FFmpeg has no vidstabdetect/vidstabtransform filters (built without libvidstab); "
-                "use mode=asw or kalman."
+                "This FFmpeg has no vidstabdetect/vidstabtransform filters (built without "
+                "libvidstab); use mode=asw or kalman."
             )
         detect = f"shakiness={shakiness}"
         # vid.stab averages over 2*smoothing+1 frames
@@ -538,13 +558,15 @@ async def stabilize_video(
     return await jobs.run(ctx, "stabilize_video", work, background)
 
 
-# --------------------------------------------------------------------------- compose and watermark
+# ------------------------------------------------ compose and watermark
 
 Position = Literal["top_left", "top_right", "bottom_left", "bottom_right", "center"]
 
 
 def _place(position: str, margin: int) -> str:
-    """overlay coordinates: W/H are the video's, w/h the overlaid picture's."""
+    """overlay coordinates: W/H are the video's, w/h the overlaid
+    picture's.
+    """
     if position == "center":
         return "x=(W-w)/2:y=(H-h)/2"
     vertical, horizontal = position.split("_")
@@ -564,7 +586,8 @@ async def compose_videos(
     layout: Annotated[
         Literal["side_by_side", "stack", "grid", "pip", "crossfade"],
         Field(
-            description="pip = the second video small over the first; crossfade = one after the other"
+            description="pip = the second video small over the first; crossfade = one after the "
+            "other"
         ),
     ],
     width: Annotated[
@@ -586,15 +609,17 @@ async def compose_videos(
         int | None,
         Field(
             ge=0,
-            description="Index of the source whose audio is kept, null for silence. crossfade blends all",
+            description="Index of the source whose audio is kept, null for silence. crossfade "
+            "blends all",
         ),
     ] = 0,
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or joined with
-    crossfades. Every video is fitted into the same cell size (letterboxed) at the first one's frame
-    rate; shorter videos hold their last frame.
+    """Combine videos into one: side by side, stacked, in a grid,
+    picture-in-picture, or joined with crossfades. Every video is fitted
+    into the same cell size (letterboxed) at the first one's frame rate;
+    shorter videos hold their last frame.
     """
     if layout == "pip" and len(sources) != 2:
         raise ToolError("pip takes exactly two sources.")
@@ -650,7 +675,8 @@ async def compose_videos(
             last = name
         total = at + durations[-1]
         if audio_from is not None and all(m.get("source_has_audio") for m in metas):
-            # fixed length per clip, so audio cuts stay on the video cuts
+            # fixed length per clip, so audio cuts stay on the video
+            # cuts
             graph += [
                 f"[{i}:a:0]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{d:.3f}[a{i}]"
                 for i, d in enumerate(durations)
@@ -729,7 +755,7 @@ async def add_watermark(
     return await ffmpeg(ctx, "add_watermark", args, out, background=background)
 
 
-# --------------------------------------------------------------------------- DASH / HLS
+# ----------------------------------------------------------- DASH / HLS
 
 
 class Rendition(BaseModel):
@@ -797,7 +823,8 @@ async def package_adaptive_stream(
     output_dir: Annotated[
         str,
         Field(
-            description="New folder for the manifest and segments, relative to the output directory"
+            description="New folder for the manifest and segments, relative to the output "
+            "directory"
         ),
     ],
     format: Literal["dash", "hls"] = "hls",
@@ -811,11 +838,13 @@ async def package_adaptive_stream(
     segment_type: Annotated[Literal["mpegts", "fmp4"], Field(description="hls only")] = "mpegts",
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[StreamPackage]]:
-    """Package a video file for adaptive streaming: a DASH or HLS manifest plus H.264/AAC segments,
-    in one or more resolutions (`ladder`).
+    """Package a video file for adaptive streaming: a DASH or HLS
+    manifest plus H.264/AAC segments, in one or more resolutions
+    (`ladder`).
     """
     if "://" in source:
-        # StreamGear has no way to put FFmpeg's protocol whitelist before its input.
+        # StreamGear has no way to put FFmpeg's protocol whitelist
+        # before its input.
         raise ToolError("Only files can be packaged; save the URL with transcode_video first.")
     src, _ = await asyncio.to_thread(_source, source)
     folder = _output(output_dir, False)

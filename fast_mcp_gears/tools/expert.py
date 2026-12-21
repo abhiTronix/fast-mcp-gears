@@ -1,4 +1,6 @@
-"""FFmpeg with options written by the caller (group `expert`, only with FMM_ALLOW_RAW_FFMPEG=1)."""
+"""FFmpeg with options written by the caller (group `expert`, only with
+FMM_ALLOW_RAW_FFMPEG=1).
+"""
 
 from __future__ import annotations
 
@@ -36,8 +38,8 @@ Options = Annotated[
     Field(
         max_length=200,
         description=(
-            'FFmpeg options, one list item per word and without shell quotes: ["-vf", "hflip", "-an"]. '
-            "Options and filters that open other files are refused"
+            "FFmpeg options, one list item per word and without shell quotes: "
+            '["-vf", "hflip", "-an"]. Options and filters that open other files are refused'
         ),
     ),
 ]
@@ -53,7 +55,8 @@ Inputs = Annotated[
     list[Input],
     Field(
         max_length=16,
-        description="In the order of their numbers in filter graphs. None for a graph that makes its own",
+        description="In the order of their numbers in filter graphs. None for a graph that "
+        "makes its own",
     ),
 ]
 
@@ -83,8 +86,9 @@ async def run_ffmpeg(
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[FFmpegRun]]:
-    """Run FFmpeg with your own options, for what the other tools cannot do. Prefer those: they check their
-    arguments and choose sensible settings.
+    """Run FFmpeg with your own options, for what the other tools cannot
+    do. Prefer those: they check their arguments and choose sensible
+    settings.
     """
     args = [*await _inputs(inputs), *safety.check_raw(options)]
     out = _output(output, overwrite) if output else None
@@ -125,8 +129,8 @@ async def decode_custom(
     ] = "contact_sheet",
     max_dim: MaxDim = 768,
 ) -> Annotated[CallToolResult, JobStatus[Decoded]]:
-    """See the first pictures that your own FFmpeg filter graph makes, without writing a file. Use it to try a
-    graph before run_ffmpeg.
+    """See the first pictures that your own FFmpeg filter graph makes,
+    without writing a file. Use it to try a graph before run_ffmpeg.
     """
     args = [*await _inputs(inputs), *safety.check_raw(options)]
 

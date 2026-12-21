@@ -46,7 +46,9 @@ MaxDim = Annotated[
 
 
 def _grab(src: str, opts: list[str], at: float) -> np.ndarray:
-    """One BGR frame at `at` seconds (input seeking: fast, lands on the exact frame)."""
+    """One BGR frame at `at` seconds (input seeking: fast, lands on the
+    exact frame).
+    """
     prefixes = [*opts, "-ss", f"{at:.3f}"] if at > 0 else opts
     try:
         gear = FFGear(
@@ -162,23 +164,27 @@ def extract_frames(
     ] = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, FramesResult]:
-    """See several moments of a video. Pick frames by explicit `timestamps`, one `every_sec`
-    seconds, or `count` evenly spaced (default 9). Returned as one labelled contact sheet (default,
-    cheapest), separate `images`, or JPEG `files` in the output directory (`return_as`).
+    """See several moments of a video. Pick frames by explicit
+    `timestamps`, one `every_sec` seconds, or `count` evenly spaced
+    (default 9). Returned as one labelled contact sheet (default,
+    cheapest), separate `images`, or JPEG `files` in the output
+    directory (`return_as`).
     """
     src, opts = _source(source)
     ts = sorted(set(timestamps)) if timestamps else _timestamps(src, opts, every_sec, count)
     if return_as == "images" and len(ts) > MAX_IMAGES:
         raise ToolError(
-            f"{len(ts)} frames as separate images is too many (max {MAX_IMAGES}); use a contact sheet."
+            f"{len(ts)} frames as separate images is too many (max {MAX_IMAGES}); use a contact "
+            "sheet."
         )
-    # ponytail: one seek + decode per timestamp; a single fps/select pass wins past ~50 frames.
+    # ponytail: one seek + decode per timestamp; a single fps/select
+    # pass wins past ~50 frames.
     frames = [_grab(src, opts, t) for t in ts]
     folder = save_dir or f"{Path(source).stem or 'frames'}_frames"
     return _deliver(frames, ts, return_as, max_dim, folder, overwrite)
 
 
-# --------------------------------------------------------------------------- per-frame metadata
+# --------------------------------------------------- per-frame metadata
 
 _METADATA = {"-extract_metadata": True}
 
@@ -197,9 +203,9 @@ def extract_keyframes(
     ] = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, FramesResult]:
-    """See the first `limit` keyframes after `start`, with their timestamps. Very fast, because
-    nothing else is decoded; keyframes are also the points where trim_video can cut without
-    re-encoding.
+    """See the first `limit` keyframes after `start`, with their
+    timestamps. Very fast, because nothing else is decoded; keyframes
+    are also the points where trim_video can cut without re-encoding.
     """
     src, opts = _source(source)
     if return_as == "images" and limit > MAX_IMAGES:
@@ -237,8 +243,9 @@ def frame_timeline(
     end: Annotated[float | None, Field(gt=0)] = None,
     limit: Annotated[int, Field(ge=1, le=1000)] = 120,
 ) -> Timeline:
-    """List single frames with timestamp, type (I/P/B) and keyframe flag, one page at a time. For a
-    summary of a whole video use analyze_video.
+    """List single frames with timestamp, type (I/P/B) and keyframe
+    flag, one page at a time. For a summary of a whole video use
+    analyze_video.
     """
     if end is not None and end <= start:
         raise ToolError("end must be greater than start.")
@@ -264,10 +271,11 @@ def frame_timeline(
     return Timeline(frames=infos, next_start=following)
 
 
-# --------------------------------------------------------------------------- analysis
+# ------------------------------------------------------------- analysis
 
 MAX_LISTED = 200  # scenes or ranges returned
-# Same measures and defaults as FFmpeg's blackdetect, freezedetect and scene score.
+# Same measures and defaults as FFmpeg's blackdetect, freezedetect and
+# scene score.
 _BLACK_PIXEL = 0.10 * 255
 _BLACK_SHARE = 0.98
 _FROZEN_DIFF = 0.001 * 255
@@ -311,7 +319,9 @@ class Analysis(BaseModel):
 
 
 class _Scan:
-    """Per-frame measurements of a whole source, from one decode to small gray frames."""
+    """Per-frame measurements of a whole source, from one decode to
+    small gray frames.
+    """
 
     def __init__(self, job: jobs.Job, src: str, opts: list[str], sample_fps: float | None = None):
         vf = ",".join(filter(None, [sample_fps and f"fps={sample_fps:g}", "scale=160:-2"]))
@@ -341,7 +351,8 @@ class _Scan:
         self.end = float(self.pts[-1] + (np.median(self.gaps) if len(self.gaps) else 0))
 
     def scenes(self, threshold: float) -> list[Span]:
-        # FFmpeg's scene score: a jump in the frame difference, so steady motion does not count.
+        # FFmpeg's scene score: a jump in the frame difference, so
+        # steady motion does not count.
         score = np.minimum(self.diff, np.abs(np.diff(self.diff, prepend=0.0))) / 100
         cuts = [float(self.pts[i]) for i in np.flatnonzero(score > threshold)]
         edges = [float(self.pts[0]), *cuts, self.end]
@@ -351,7 +362,9 @@ class _Scan:
 def spans(
     pts: np.ndarray, end: float, mask: np.ndarray, min_sec: float, lead: int = 0
 ) -> list[Span]:
-    """Runs of True lasting `min_sec`. `lead`: frames before the run that belong to it."""
+    """Runs of True lasting `min_sec`. `lead`: frames before the run
+    that belong to it.
+    """
     steps = np.flatnonzero(np.diff(np.concatenate(([0], mask.astype(np.int8), [0]))))
     times = np.append(pts, end)
     runs = [
@@ -437,8 +450,9 @@ async def analyze_video(
     ] = 0.5,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[Analysis]]:
-    """Measure a whole video: scene cuts, black and frozen parts, variable frame rate, and GOP
-    structure (keyframe distance, I/P/B counts). Numbers only; use storyboard to see the scenes.
+    """Measure a whole video: scene cuts, black and frozen parts,
+    variable frame rate, and GOP structure (keyframe distance, I/P/B
+    counts). Numbers only; use storyboard to see the scenes.
     """
     wanted = set(checks or Check.__args__)
     if sample_fps:
@@ -463,8 +477,9 @@ class Storyboard(BaseModel):
 
 
 def _tiles(scenes: list[Span], limit: int) -> list[tuple[int, float]]:
-    """`(scene number, timestamp)` of up to `limit` pictures: the middle of each scene, or, with
-    fewer scenes than tiles, several per scene in proportion to its length (at least 1 s apart).
+    """`(scene number, timestamp)` of up to `limit` pictures: the middle
+    of each scene, or, with fewer scenes than tiles, several per scene
+    in proportion to its length (at least 1 s apart).
     """
     if len(scenes) >= limit:
         picked = [round(i * (len(scenes) - 1) / max(1, limit - 1)) for i in range(limit)]
@@ -491,9 +506,10 @@ async def storyboard(
     max_dim: MaxDim = 1280,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[Storyboard]]:
-    """Watch a whole video in one image: a grid with pictures from every scene, each labelled with
-    scene number and time, plus the list of scenes. The cheapest way to understand a video; look
-    closer with grab_frame or extract_frames.
+    """Watch a whole video in one image: a grid with pictures from every
+    scene, each labelled with scene number and time, plus the list of
+    scenes. The cheapest way to understand a video; look closer with
+    grab_frame or extract_frames.
     """
     src, opts = await asyncio.to_thread(_source, source)
 
@@ -518,7 +534,7 @@ async def storyboard(
     return await jobs.run(ctx, "storyboard", work, background)
 
 
-# --------------------------------------------------------------------------- devices (FMM_ALLOW_DEVICES)
+# ------------------------------------------ devices (FMM_ALLOW_DEVICES)
 
 
 CAMERA = {"CAP_PROP_OPEN_TIMEOUT_MSEC": 5000, "CAP_PROP_READ_TIMEOUT_MSEC": 5000}
@@ -546,7 +562,9 @@ def capture_screenshot(
     region: Region | None = None,
     max_dim: MaxDim = 1024,
 ) -> Annotated[CallToolResult, CaptureResult]:
-    """Take a screenshot of a monitor, or a region of it, as an image."""
+    """Take a screenshot of a monitor, or a region of it, as an
+    image.
+    """
     try:
         gear = ScreenGear(
             monitor=monitor, logging=False, **(region.model_dump() if region else {})

@@ -1,7 +1,9 @@
-"""Live sessions (group `live`): open a source and look at it, record, monitor, restream, live DASH/HLS.
+"""Live sessions (group `live`): open a source and look at it, record,
+monitor, restream, live DASH/HLS.
 
-`open_source` holds a source open and keeps its newest frame. The other tools take either a `source`,
-which one FFmpeg process then reads with its audio, or such a session, whose frames go through Python.
+`open_source` holds a source open and keeps its newest frame. The other
+tools take either a `source`, which one FFmpeg process then reads with
+its audio, or such a session, whose frames go through Python.
 """
 
 from __future__ import annotations
@@ -90,15 +92,18 @@ Bitrate = Annotated[str, Field(pattern=r"^\d+(\.\d+)?[kM]$", description="Such a
 
 
 def live_source(value: str) -> tuple[str, list[str]]:
-    """`(input, input_options)` like `source()`, for reading at the speed of a player: a network source
-    that goes silent ends after `IO_TIMEOUT`, and files and HTTP streams are not read faster than real time.
+    """`(input, input_options)` like `source()`, for reading at the
+    speed of a player: a network source that goes silent ends after
+    `IO_TIMEOUT`, and files and HTTP streams are not read faster than
+    real time.
     """
     src, opts = _source(value)
     scheme = urlsplit(src).scheme.lower() if "://" in src else "file"
     if scheme != "file":
         name = "-rw_timeout" if scheme in ("http", "https", "rtmp", "rtmps") else "-timeout"
         opts = [*opts, name, str(IO_TIMEOUT * 1_000_000)]
-    # the default, frame threads, delays the picture by one frame per CPU
+    # the default, frame threads, delays the picture by one frame per
+    # CPU
     opts = ["-thread_type", "slice", *opts]
     return src, ["-re", *opts] if scheme in ("file", "http", "https") else opts
 
@@ -118,7 +123,8 @@ def open_session(session_id: str) -> jobs.Job:
         )
     if job.feed is None or job.feed.frame is None:
         raise ToolError(
-            "This session has no frames (yet); use one from open_source or a receiver that gets some."
+            "This session has no frames (yet); use one from open_source or a receiver that gets "
+            "some."
         )
     return job
 
@@ -131,11 +137,13 @@ def devices_allowed() -> None:
 
 
 def _seconds(limit: float | None) -> float:
-    """FFmpeg's own time limit, so a process that outlives a killed server still ends."""
+    """FFmpeg's own time limit, so a process that outlives a killed
+    server still ends.
+    """
     return min(limit or settings().max_live_seconds, settings().max_live_seconds)
 
 
-# --------------------------------------------------------------------------- sources and frames
+# --------------------------------------------------- sources and frames
 
 
 class _Source(BaseModel):
@@ -173,7 +181,9 @@ class Pattern(_Source):
 
 
 class Feed:
-    """The newest frame of an open source, shared by everything that reads the session."""
+    """The newest frame of an open source, shared by everything that
+    reads the session.
+    """
 
     def __init__(self, job: jobs.Job, label: str, fps: float):
         self.job, self.label, self.fps = job, label, fps
@@ -237,8 +247,9 @@ class LiveInfo(BaseModel):
 def paced(
     job: jobs.Job, grab: Callable[[], np.ndarray | None], fps: float, limit: float | None
 ) -> Iterator[np.ndarray]:
-    """The newest frame at a steady `fps` until the job is closed, the source ends or `limit` seconds
-    passed. Frames are repeated or skipped to keep the output as long as the clock says.
+    """The newest frame at a steady `fps` until the job is closed, the
+    source ends or `limit` seconds passed. Frames are repeated or
+    skipped to keep the output as long as the clock says.
     """
     start, n = time.monotonic(), 0
     while (limit is None or n < limit * fps) and not job.cancel.wait(
@@ -253,7 +264,9 @@ def paced(
 
 
 def newest(job: jobs.Job, feed: Feed, limit: float | None) -> Iterator[np.ndarray]:
-    """Every frame of a session once, without those that came while the last one was being used."""
+    """Every frame of a session once, without those that came while the
+    last one was being used.
+    """
     start, seen = time.monotonic(), 0
     while (done := time.monotonic() - start) < _seconds(limit) and not job.cancel.is_set():
         frame, count = feed.grab(), feed.count
@@ -288,7 +301,9 @@ def _screen(screen: Screen) -> contextlib.AbstractContextManager[ScreenGear]:
 
 
 def _latest(job: jobs.Job, gear: Any, fps: float) -> Iterator[np.ndarray]:
-    """Frames of a camera or screen, whose `read()` returns the newest one again and again."""
+    """Frames of a camera or screen, whose `read()` returns the newest
+    one again and again.
+    """
     previous = None
     while not job.cancel.wait(1 / fps) and (frame := gear.read()) is not None:
         if frame is not previous:
@@ -357,8 +372,8 @@ async def open_source(
     source: Annotated[
         str | Camera | PiCamera | Screen | Pattern,
         Field(
-            description=f'{SOURCE_DOC} Or {{"camera": 0}}, {{"pi_camera": 0}}, {{"screen": 1}}, or '
-            '{"pattern": "testsrc2"} for a test one'
+            description=f'{SOURCE_DOC} Or {{"camera": 0}}, {{"pi_camera": 0}}, {{"screen": 1}}, '
+            'or {"pattern": "testsrc2"} for a test one'
         ),
     ],
     resolution: Annotated[
@@ -375,10 +390,12 @@ async def open_source(
         Field(description="Remove camera shake: kalman has no delay, asw is smoother but lags"),
     ] = None,
 ) -> Annotated[CallToolResult, JobStatus[LiveInfo]]:
-    """Open a live source (stream, camera, screen, or a file played at normal speed) and keep it open.
-    Returns a session_id: look at it with read_frames, or pass it to start_recording, start_restream,
-    start_live_adaptive_stream or start_preview_server. It carries pictures only, no sound. It closes
-    with close_session, or when nothing has used it for a while.
+    """Open a live source (stream, camera, screen, or a file played at
+    normal speed) and keep it open. Returns a session_id: look at it
+    with read_frames, or pass it to start_recording, start_restream,
+    start_live_adaptive_stream or start_preview_server. It carries
+    pictures only, no sound. It closes with close_session, or when
+    nothing has used it for a while.
     """
     if isinstance(source, str):
         label, opened = source, await asyncio.to_thread(live_source, source)
@@ -423,7 +440,9 @@ class LiveFrames(BaseModel):
 
 
 def _camera_metadata(gear: Any) -> dict[str, Any] | None:
-    """The plain values: a neural-network sensor also puts whole tensors there."""
+    """The plain values: a neural-network sensor also puts whole tensors
+    there.
+    """
     if not isinstance(gear, PiGear) or not gear.metadata:
         return None
     plain = (bool, int, float, str)
@@ -445,7 +464,9 @@ async def read_frames(
     ] = "contact_sheet",
     max_dim: MaxDim = 768,
 ) -> Annotated[CallToolResult, LiveFrames]:
-    """See what an open source shows right now: its newest frame, or `count` frames from now on."""
+    """See what an open source shows right now: its newest frame, or
+    `count` frames from now on.
+    """
     feed: Feed = open_session(session_id).feed
     frames, ats, seen = [feed.frame], [time.monotonic() - feed.started], feed.count
     for _ in range(count - 1):
@@ -466,17 +487,18 @@ async def read_frames(
     return result(data, *(media.to_image(f, max_dim).to_image_content() for f in frames))
 
 
-# --------------------------------------------------------------------------- record
+# --------------------------------------------------------------- record
 
 
-# No ":" outside hw names: ALSA reads "file:" and "tee:" names as places to write to or commands to run.
+# No ":" outside hw names: ALSA reads "file:" and "tee:" names as places
+# to write to or commands to run.
 Microphone = Annotated[
     str | None,
     Field(
         pattern=r"^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$",
         description=(
-            "Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name "
-            "on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1"
+            "Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on "
+            "Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1"
         ),
     ),
 ]
@@ -527,15 +549,17 @@ async def start_recording(
     video_codec: Annotated[
         Literal["copy", "h264"],
         Field(
-            description="copy = the source's own quality, no CPU load; h264 = encode. A session is always h264"
+            description="copy = the source's own quality, no CPU load; h264 = encode. A session "
+            "is always h264"
         ),
     ] = "copy",
     microphone: Microphone = None,
     max_duration: MaxDuration = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Record a live stream (with its audio) or an open_source session to a file. Returns a session_id;
-    close_session ends the recording and returns the finished file.
+    """Record a live stream (with its audio) or an open_source session
+    to a file. Returns a session_id; close_session ends the recording
+    and returns the finished file.
     """
     feed_job = one_of(source, session_id)
     if microphone:
@@ -601,8 +625,9 @@ async def record_screen(
     max_duration: MaxDuration = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Record a monitor, or a region of it, to an H.264 file, optionally with a microphone. Returns a
-    session_id; close_session ends the recording and returns the finished file.
+    """Record a monitor, or a region of it, to an H.264 file, optionally
+    with a microphone. Returns a session_id; close_session ends the
+    recording and returns the finished file.
     """
     out = _output(output, overwrite)
 
@@ -613,7 +638,7 @@ async def record_screen(
     return await jobs.run_live("record_screen", work)
 
 
-# --------------------------------------------------------------------------- monitor
+# -------------------------------------------------------------- monitor
 
 
 class StreamHealth(BaseModel):
@@ -648,7 +673,8 @@ def _monitor(
                 fps = gear.framerate or fps or 25.0
                 start = start or time.monotonic()
                 last = time.monotonic()
-                # a source that stays silent is dropped by FFmpeg itself after IO_TIMEOUT
+                # a source that stays silent is dropped by FFmpeg itself
+                # after IO_TIMEOUT
                 while not finished:
                     job.check()
                     finished = time.monotonic() - start >= duration
@@ -728,8 +754,9 @@ async def monitor_stream(
     ] = 1,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[StreamHealth]]:
-    """Watch a stream for some time and report its health: real frame rate, stalls, drops, and black or
-    frozen picture, plus the last frame. It reconnects when the stream drops.
+    """Watch a stream for some time and report its health: real frame
+    rate, stalls, drops, and black or frozen picture, plus the last
+    frame. It reconnects when the stream drops.
     """
     src, opts = await asyncio.to_thread(live_source, source)
 
@@ -739,7 +766,7 @@ async def monitor_stream(
     return await jobs.run(ctx, "monitor_stream", work, background)
 
 
-# --------------------------------------------------------------------------- broadcast
+# ------------------------------------------------------------ broadcast
 
 
 class Restream(BaseModel):
@@ -747,7 +774,9 @@ class Restream(BaseModel):
 
 
 def _destination(url: str, key_ref: str | None) -> str:
-    """The checked URL with the stream key in place. Messages never show the key: every result is redacted."""
+    """The checked URL with the stream key in place. Messages never show
+    the key: every result is redacted.
+    """
     if urlsplit(url).scheme.lower() == "udp" and "{key}" in url:
         raise ToolError("udp has no stream key.")
     if key_ref is None:
@@ -767,7 +796,8 @@ async def start_restream(
         str,
         Field(
             description=(
-                "rtmp(s), rtsp(s), srt or udp destination, without the key, such as rtmp://a.rtmp.youtube.com/live2"
+                "rtmp(s), rtsp(s), srt or udp destination, without the key, such as "
+                "rtmp://a.rtmp.youtube.com/live2"
             )
         ),
     ],
@@ -777,8 +807,8 @@ async def start_restream(
         str | None,
         Field(
             description=(
-                "Name of the stream key: X for FMM_SECRET_X. It is added as the last part of the URL, or where the "
-                "URL says {key}. Never put the key itself in a tool call"
+                "Name of the stream key: X for FMM_SECRET_X. It is added as the last part of "
+                "the URL, or where the URL says {key}. Never put the key itself in a tool call"
             )
         ),
     ] = None,
@@ -786,14 +816,17 @@ async def start_restream(
     video_codec: Annotated[
         Literal["h264", "copy"],
         Field(
-            description="copy sends the source's own H.264 video without re-encoding; only with source"
+            description="copy sends the source's own H.264 video without re-encoding; only with "
+            "source"
         ),
     ] = "h264",
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[Restream]]:
-    """Broadcast a source or an open_source session to a streaming server (YouTube, Twitch, or your own).
-    Sends H.264 and AAC; sound is silence when there is none. This makes the picture public on that
-    server until close_session is called. Returns a session_id once data flows.
+    """Broadcast a source or an open_source session to a streaming
+    server (YouTube, Twitch, or your own). Sends H.264 and AAC; sound is
+    silence when there is none. This makes the picture public on that
+    server until close_session is called. Returns a session_id once data
+    flows.
     """
     feed_job = one_of(source, session_id)
     target = await asyncio.to_thread(_destination, url, stream_key_ref)
@@ -884,14 +917,15 @@ async def start_live_adaptive_stream(
     output_dir: Annotated[
         str,
         Field(
-            description="New folder for the manifest and segments, relative to the output directory"
+            description="New folder for the manifest and segments, relative to the output "
+            "directory"
         ),
     ],
     source: Annotated[
         str | None,
         Field(
-            description="A file under the readable roots (played at normal speed) or a live stream URL. "
-            "Give this or session_id"
+            description="A file under the readable roots (played at normal speed) or a live "
+            "stream URL. Give this or session_id"
         ),
     ] = None,
     session_id: SessionId = None,
@@ -906,9 +940,11 @@ async def start_live_adaptive_stream(
     segment_sec: Annotated[int, Field(ge=1, le=10, description="Shorter means less delay")] = 2,
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[LiveStream]]:
-    """Turn a source or an open_source session into a live HLS or DASH stream: a folder that always
-    holds the last few segments. Returns a session_id once it can be played; serve the folder with
-    serve_directory. close_session ends the stream and leaves the last segments.
+    """Turn a source or an open_source session into a live HLS or DASH
+    stream: a folder that always holds the last few segments. Returns a
+    session_id once it can be played; serve the folder with
+    serve_directory. close_session ends the stream and leaves the last
+    segments.
     """
     feed_job = one_of(source, session_id)
     src = ""
@@ -916,7 +952,8 @@ async def start_live_adaptive_stream(
         src, opts = await asyncio.to_thread(_source, source)
         if "://" in src and (await asyncio.to_thread(probe, src, opts)).get("source_duration_sec"):
             raise ToolError(
-                "This URL is a finished video, not a live stream; use open_source and its session_id."
+                "This URL is a finished video, not a live stream; use open_source and its "
+                "session_id."
             )
     folder = _output(output_dir, False)
     manifest = folder / ("manifest.mpd" if format == "dash" else "master.m3u8")
@@ -984,7 +1021,7 @@ async def start_live_adaptive_stream(
     return await jobs.run_live("start_live_adaptive_stream", work)
 
 
-# --------------------------------------------------------------------------- virtual camera
+# ------------------------------------------------------- virtual camera
 
 
 class VirtualCamera(BaseModel):
@@ -998,14 +1035,17 @@ async def start_virtual_camera(
     ],
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[VirtualCamera]]:
-    """Show an open_source session as a camera that other programs on this Linux machine can use, such as a
-    video call. Needs the v4l2loopback kernel module. Returns a session_id; close_session ends it.
+    """Show an open_source session as a camera that other programs on
+    this Linux machine can use, such as a video call. Needs the
+    v4l2loopback kernel module. Returns a session_id; close_session ends
+    it.
     """
     feed: Feed = open_session(session_id).feed
     path = Path(f"/dev/video{device}")
     if not path.is_char_device():
         raise ToolError(
-            f"There is no {path}; load the module with: sudo modprobe v4l2loopback video_nr={device}"
+            f"There is no {path}; load the module with: sudo modprobe v4l2loopback "
+            f"video_nr={device}"
         )
     data = VirtualCamera(device=str(path))
 

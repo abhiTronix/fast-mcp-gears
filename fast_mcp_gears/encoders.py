@@ -1,4 +1,6 @@
-"""Which video encoders `transcode_video` offers, their options, and whether they work on this machine."""
+"""Which video encoders `transcode_video` offers, their options, and
+whether they work on this machine.
+"""
 
 from __future__ import annotations
 
@@ -26,17 +28,20 @@ def options(
     bitrate: str | None = None,
     preset: str | None = None,
 ) -> tuple[list[str], list[str], list[str]]:
-    """`(options before -i, extra filters, encoder options)`. Frames stay in system memory between
-    decoder, filters and encoder, so every typed filter works with every `hw`.
+    """`(options before -i, extra filters, encoder options)`. Frames
+    stay in system memory between decoder, filters and encoder, so every
+    typed filter works with every `hw`.
     """
     q = str(_CRF[codec] if crf is None else crf)
     name = ["-c:v", ENCODERS[hw][codec]]
     if hw == "nvenc":
         rate = ["-b:v", bitrate] if bitrate else ["-cq", q, "-b:v", "0"]
-        # decode there too; FFmpeg falls back to the CPU for what the GPU cannot decode
+        # decode there too; FFmpeg falls back to the CPU for what the
+        # GPU cannot decode
         return ["-hwaccel", "cuda"], [], [*name, *rate, "-pix_fmt", "yuv420p"]
     if hw == "vaapi":
-        # without a node FFmpeg is left to fail on the default path, with a clear message
+        # without a node FFmpeg is left to fail on the default path,
+        # with a clear message
         node = next(iter(sorted(Path("/dev/dri").glob("renderD*"))), "/dev/dri/renderD128")
         rate = ["-b:v", bitrate] if bitrate else ["-qp", q]
         return ["-vaapi_device", str(node)], ["format=nv12", "hwupload"], [*name, *rate]
@@ -59,9 +64,11 @@ _working: set[tuple[str, str, str]] = set()
 
 
 def problem(ffmpeg: str, hw: str, codec: str) -> str | None:
-    """Why this encoder cannot be used here, or None if it works. An encoder listed by FFmpeg can
-    still lack its driver or a GPU that supports it, so hardware ones encode a few test frames.
-    Only successes are remembered: a busy GPU or a driver installed later must not look broken.
+    """Why this encoder cannot be used here, or None if it works. An
+    encoder listed by FFmpeg can still lack its driver or a GPU that
+    supports it, so hardware ones encode a few test frames. Only
+    successes are remembered: a busy GPU or a driver installed later
+    must not look broken.
     """
     name = ENCODERS[hw].get(codec)
     if name is None:
@@ -112,7 +119,9 @@ def problem(ffmpeg: str, hw: str, codec: str) -> str | None:
 
 
 def status(ffmpeg: str) -> dict[str, dict[str, str]]:
-    """`{hw: {codec: "ok" or the reason it cannot be used}}` for everything transcode_video offers."""
+    """`{hw: {codec: "ok" or the reason it cannot be used}}` for
+    everything transcode_video offers.
+    """
     pairs = [(hw, codec) for hw, codecs in ENCODERS.items() for codec in codecs]
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         found = pool.map(lambda p: problem(ffmpeg, *p) or "ok", pairs)

@@ -1,4 +1,6 @@
-"""Helpers shared by the tool groups: sources, probing, outputs, the one-shot FFmpeg job."""
+"""Helpers shared by the tool groups: sources, probing, outputs, the
+one-shot FFmpeg job.
+"""
 
 from __future__ import annotations
 
@@ -50,13 +52,16 @@ OUTPUT_DOC = "Output file path, relative to the output directory."
 Background = Annotated[
     bool,
     Field(
-        description="Return a session_id at once instead of waiting; read the result with get_session"
+        description="Return a session_id at once instead of waiting; read the result with "
+        "get_session"
     ),
 ]
 
 
 def source(value: str) -> tuple[str, list[str]]:
-    """`(input, input_options)` for a validated source; put the options right before `-i`."""
+    """`(input, input_options)` for a validated source; put the options
+    right before `-i`.
+    """
     cfg = settings()
     return safety.check_source(value, cfg.roots, cfg.allow_private_urls)
 
@@ -73,7 +78,9 @@ def probe(src: str, opts: list[str]) -> dict[str, Any]:
 
 
 def display_size(meta: dict[str, Any]) -> tuple[int, int]:
-    """(width, height) of decoded frames: the probed size is the stored one, before rotation."""
+    """(width, height) of decoded frames: the probed size is the stored
+    one, before rotation.
+    """
     w, h = meta["source_video_resolution"]
     return (h, w) if abs(meta.get("source_video_orientation") or 0) % 180 == 90 else (w, h)
 
@@ -82,7 +89,9 @@ def display_size(meta: dict[str, Any]) -> tuple[int, int]:
 def decoder(
     src: str, opts: list[str], frame_format: str = "bgr24", **params: Any
 ) -> Iterator[FFGear]:
-    """A started FFGear; `opts` go right before `-i`. Read it with `frames_of`."""
+    """A started FFGear; `opts` go right before `-i`. Read it with
+    `frames_of`.
+    """
     try:
         gear = FFGear(
             source=src,
@@ -111,7 +120,9 @@ def output(path: str, overwrite: bool) -> Path:
 
 
 def secret(name: str) -> str:
-    """The value of `FMM_SECRET_<name>`. Results never show it: they are all redacted."""
+    """The value of `FMM_SECRET_<name>`. Results never show it: they are
+    all redacted.
+    """
     secrets = settings().secrets
     if name not in secrets:
         raise ToolError(
@@ -123,7 +134,8 @@ def secret(name: str) -> str:
 def needs(module: str) -> None:
     if importlib.util.find_spec(module) is None:
         raise ToolError(
-            f"This tool needs {module}; install the server with its `live` extra: fast-mcp-gears[live]."
+            f"This tool needs {module}; install the server with its `live` extra: "
+            "fast-mcp-gears[live]."
         )
 
 
@@ -153,8 +165,9 @@ def link(f: OutputFile) -> ResourceLink:
 
 @contextlib.contextmanager
 def staged(out: Path) -> Iterator[Path]:
-    """A hidden temporary path next to `out`, moved over it only on success. A failed, cancelled or
-    killed run never leaves a partial file under the final name, nor damages the file it replaces.
+    """A hidden temporary path next to `out`, moved over it only on
+    success. A failed, cancelled or killed run never leaves a partial
+    file under the final name, nor damages the file it replaces.
     """
     tmp = out.with_name(
         f".{secrets.token_hex(4)}.{out.name}"
@@ -171,8 +184,9 @@ def staged(out: Path) -> Iterator[Path]:
 def encode(
     target: str, frames: Iterable[Any], params: dict[str, Any], patience: float | None = None
 ) -> None:
-    """Encode BGR frames to a file or URL with WriteGear. `patience`: seconds FFmpeg gets to finish
-    after the last frame; a run that stops early always gets 2.
+    """Encode BGR frames to a file or URL with WriteGear. `patience`:
+    seconds FFmpeg gets to finish after the last frame; a run that stops
+    early always gets 2.
     """
     writer = WriteGear(target, custom_ffmpeg=settings().ffmpeg, logging=False, **params)
     grace: float | None = 2
@@ -194,17 +208,20 @@ _ERROR = re.compile(r"(?:\[[^\]]* @ [^\]]*\] )?\[(?:error|fatal|panic)\] (.*)")
 
 
 def run(args: list[str], progress: Callable[[float, float], None], cancel: threading.Event) -> str:
-    """Run FFmpeg once; a failure raises `ToolError` with FFmpeg's own error lines. A cancelled run
-    returns normally: FFmpeg closes its output on SIGTERM. Returns the end of FFmpeg's log.
+    """Run FFmpeg once; a failure raises `ToolError` with FFmpeg's own
+    error lines. A cancelled run returns normally: FFmpeg closes its
+    output on SIGTERM. Returns the end of FFmpeg's log.
     """
-    # level+info: `Duration:`/`time=` lines for progress, and errors marked as such
+    # level+info: `Duration:`/`time=` lines for progress, and errors
+    # marked as such
     cmd = [settings().ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "level+info", *args]
     proc = run_ffmpeg(cmd, progress=progress, cancel=cancel, tail_lines=200)
     if proc.returncode != 0 and not cancel.is_set():
         lines = proc.stderr.splitlines()
         errors = [m[1] for line in lines if (m := _ERROR.match(line))] or lines[-5:]
         raise ToolError(
-            f"FFmpeg failed (exit {proc.returncode}): {chr(10).join(errors)[-1500:] or 'no output'}"
+            f"FFmpeg failed (exit {proc.returncode}): "
+            f"{chr(10).join(errors)[-1500:] or 'no output'}"
         )
     return proc.stderr
 
@@ -219,8 +236,9 @@ async def ffmpeg(
     total: float | None = None,
     background: bool = False,
 ) -> CallToolResult:
-    """Run one FFmpeg process writing `out` (already validated) as a job. `total` is the expected
-    output length in seconds; without it, progress uses the first input's duration minus `start`.
+    """Run one FFmpeg process writing `out` (already validated) as a
+    job. `total` is the expected output length in seconds; without it,
+    progress uses the first input's duration minus `start`.
     """
 
     def work(job: jobs.Job):

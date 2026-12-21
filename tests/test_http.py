@@ -1,4 +1,6 @@
-"""The HTTP transport against a real server process: tokens, foreign pages, jobs that outlive a connection."""
+"""The HTTP transport against a real server process: tokens, foreign
+pages, jobs that outlive a connection.
+"""
 
 from __future__ import annotations
 
@@ -33,7 +35,9 @@ ALICE, BOB = "alice-0123456789abcdef", "bob-0123456789abcdef"
 
 
 def status(url: str, **headers: str) -> int:
-    """Of a POST that no MCP server accepts: 400 and 406 mean that it got past the guards."""
+    """Of a POST that no MCP server accepts: 400 and 406 mean that it
+    got past the guards.
+    """
     request = urllib.request.Request(
         url, data=b"{}", headers={"content-type": "application/json", **headers}
     )

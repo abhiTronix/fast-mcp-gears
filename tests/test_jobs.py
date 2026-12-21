@@ -1,4 +1,6 @@
-"""Jobs: handles, progress, cancel, limits, expiry, and no FFmpeg left behind."""
+"""Jobs: handles, progress, cancel, limits, expiry, and no FFmpeg left
+behind.
+"""
 
 from __future__ import annotations
 
@@ -129,7 +131,9 @@ async def test_progress_is_reported_and_call_cancel_stops_ffmpeg(env):
 
 
 async def test_server_shutdown_stops_jobs(env, clip):
-    """Over real stdio: the client hangs up while a job runs; no FFmpeg and no file survive."""
+    """Over real stdio: the client hangs up while a job runs; no FFmpeg
+    and no file survive.
+    """
     out = limits(env)
     params = StdioServerParameters(
         command=sys.executable, args=["-m", "fast_mcp_gears"], env=dict(os.environ)
@@ -216,7 +220,9 @@ async def test_limits_queue_and_expiry(env):
 
 
 async def test_second_shutdown_waits_too(env):
-    """SIGTERM arrives while the server is already shutting down: the cleanup must still finish."""
+    """SIGTERM arrives while the server is already shutting down: the
+    cleanup must still finish.
+    """
     limits(env)
 
     def slow_cleanup(job: jobs.Job):

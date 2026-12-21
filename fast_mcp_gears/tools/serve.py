@@ -1,4 +1,6 @@
-"""Local web servers (group `serve`): play a DASH/HLS folder, preview a live source in a browser."""
+"""Local web servers (group `serve`): play a DASH/HLS folder, preview a
+live source in a browser.
+"""
 
 from __future__ import annotations
 
@@ -44,20 +46,25 @@ MAX_VIEWERS = 16
 
 
 class _Guard:
-    """Refuses other sites' pages, marks the session as used, and keeps players from caching playlists."""
+    """Refuses other sites' pages, marks the session as used, and keeps
+    players from caching playlists.
+    """
 
     def __init__(self, app: Any, touch: Callable[[], None]):
         self.app, self.touch = app, touch
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] not in ("http", "websocket"):
-            return await self.app(scope, receive, send)
+            await self.app(scope, receive, send)
+            return
         headers = Headers(scope=scope)
         host, origin = headers.get("host", ""), headers.get("origin")
-        # browsers let any page open a WebSocket or post a form, so the origin must be our own page
+        # browsers let any page open a WebSocket or post a form, so the
+        # origin must be our own page
         active = scope["type"] == "websocket" or scope["method"] == "POST"
         if (active and origin and urlsplit(origin).netloc != host) or not safety.known_host(host):
-            return await PlainTextResponse("Forbidden", 403)(scope, receive, send)
+            await PlainTextResponse("Forbidden", 403)(scope, receive, send)
+            return
 
         async def used(message: Any) -> None:
             self.touch()
@@ -69,7 +76,9 @@ class _Guard:
 
 
 def _listen(port: int) -> tuple[socket.socket, str]:
-    """A listening socket on FMM_BIND_HOST and the base URL to reach it."""
+    """A listening socket on FMM_BIND_HOST and the base URL to reach
+    it.
+    """
     host = settings().bind_host
     try:
         family, _, _, _, address = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)[0]
@@ -108,7 +117,8 @@ def _run(
 
     job.on_stop = on_stop
     if job.cancel.is_set():
-        return on_stop()
+        on_stop()
+        return
     job.publish(data)  # the socket already listens: early requests wait in its queue
     asyncio.run(server.serve(sockets=[sock]))
     if not job.cancel.is_set():
@@ -126,9 +136,11 @@ async def serve_directory(
     ],
     port: Port = 0,
 ) -> Annotated[CallToolResult, JobStatus[Served]]:
-    """Serve a folder of the output directory over HTTP, so that a player can open a DASH or HLS stream.
-    Anyone with the URL can read the folder; it is reachable from this machine only, unless the server was
-    set up otherwise. Returns a session_id; close_session stops it, and so does not using it for a while.
+    """Serve a folder of the output directory over HTTP, so that a
+    player can open a DASH or HLS stream. Anyone with the URL can read
+    the folder; it is reachable from this machine only, unless the
+    server was set up otherwise. Returns a session_id; close_session
+    stops it, and so does not using it for a while.
     """
     root = settings().output_dir
     folder = (root / directory).resolve()
@@ -138,7 +150,8 @@ async def serve_directory(
     def work(job: jobs.Job):
         sock, base = _listen(port)
         with sock:
-            # players on other sites may fetch it (CORS), so the address must not be guessable
+            # players on other sites may fetch it (CORS), so the address
+            # must not be guessable
             token = secrets.token_urlsafe(16)
             url = f"{base}/{token}/"
             names = sorted(
@@ -182,9 +195,11 @@ async def start_preview_server(
     ] = 1280,
     port: Port = 0,
 ) -> Annotated[CallToolResult, JobStatus[Preview]]:
-    """Show a live picture on a web page (WebGear). With session_id, any number of people can watch while
-    the session is used for other things too. With source, the page plays it for one viewer. Reachable from
-    this machine only, unless the server was set up otherwise. Returns a session_id; close_session stops it.
+    """Show a live picture on a web page (WebGear). With session_id, any
+    number of people can watch while the session is used for other
+    things too. With source, the page plays it for one viewer. Reachable
+    from this machine only, unless the server was set up otherwise.
+    Returns a session_id; close_session stops it.
     """
     feed_job = one_of(source, session_id)
     if feed_job and mode == "h264":
@@ -253,7 +268,9 @@ class IceServer(BaseModel):
 
 
 class _Viewed:
-    """An open session as WebGear_RTC reads it. Reading counts as use: the pictures do not go over HTTP."""
+    """An open session as WebGear_RTC reads it. Reading counts as use:
+    the pictures do not go over HTTP.
+    """
 
     def __init__(self, job: jobs.Job, feed: Feed):
         self.job, self.feed, self.framerate = job, feed, feed.fps
@@ -282,15 +299,17 @@ async def start_webrtc_server(
         list[IceServer],
         Field(
             max_length=4,
-            description="STUN/TURN servers, only needed for viewers outside this network. Everyone who "
-            "opens the page gets to see them, password included",
+            description="STUN/TURN servers, only needed for viewers outside this network. "
+            "Everyone who opens the page gets to see them, password included",
         ),
     ] = [],  # noqa: B006 (pydantic copies it)
     port: Port = 0,
 ) -> Annotated[CallToolResult, JobStatus[WebRTC]]:
-    """Show an open_source session on a web page over WebRTC: less delay and far less bandwidth than
-    start_preview_server, for several viewers. The page is reachable from this machine only, unless the server
-    was set up otherwise. Returns a session_id; close_session stops it.
+    """Show an open_source session on a web page over WebRTC: less delay
+    and far less bandwidth than start_preview_server, for several
+    viewers. The page is reachable from this machine only, unless the
+    server was set up otherwise. Returns a session_id; close_session
+    stops it.
     """
     needs("aiortc")
     feed: Feed = open_session(session_id).feed
