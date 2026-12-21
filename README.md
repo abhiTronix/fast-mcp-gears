@@ -188,7 +188,7 @@ To read a result later, start the job with `background=true`, keep its `session_
 `FMM_HTTP_TOKEN` takes several tokens, separated by commas. Each one is a separate user who cannot see or close the sessions of the others. Files are shared: every user can read the media folders and all outputs.
 
 > [!WARNING]
-> The server has no TLS, so a token sent over a network can be read on the way. Keep the default address `127.0.0.1`, or put an HTTPS reverse proxy or an SSH tunnel in front. With any other `FMM_BIND_HOST` the server does not start without a token.
+> The server has no TLS, so a token sent over a network can be read on the way. Keep the default address `127.0.0.1`, or put an HTTPS reverse proxy or an SSH tunnel in front. With any other `FMM_BIND_HOST`, the server does not start over HTTP without a token.
 
 ## Docker
 
@@ -312,7 +312,7 @@ Current Chrome and Safari play an HLS manifest URL directly; VLC and FFmpeg play
 
 ### `network`
 
-Send the pictures of an open source to another machine with VidGear's [NetGear](https://abhitronix.github.io/vidgear/latest/gears/netgear/overview/), without sound. Off by default: add `network` to [`FMM_TOOLSETS`](#configuration), together with `live`.
+Send the pictures of an open source to another machine with VidGear's [NetGear](https://abhitronix.github.io/vidgear/latest/gears/netgear/), without sound. Off by default: add `network` to [`FMM_TOOLSETS`](#configuration), together with `live`.
 
 | Tool | What it does |
 |---|---|
@@ -384,7 +384,7 @@ All settings come from environment variables.
 | `FMM_ROOTS` | current directory | Directories inputs may be read from, separated by `os.pathsep` (`:` on Linux/macOS, `;` on Windows) |
 | `FMM_OUTPUT_DIR` | `<first root>/fmm-output` | The directory the server writes files to |
 | `FMM_HTTP_PORT` | – | Serve [over HTTP](#over-http) on this port instead of stdio |
-| `FMM_HTTP_TOKEN` | – | Bearer tokens for HTTP, at least 16 characters each, separated by commas. Required when `FMM_BIND_HOST` is not a loopback address. |
+| `FMM_HTTP_TOKEN` | – | Bearer tokens for HTTP, at least 16 characters each, separated by commas. Required when `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address. |
 | `FMM_FFMPEG` | `ffmpeg` on `PATH` | FFmpeg binary |
 | `FMM_TOOLSETS` | `inspect,frames,edit` | Enabled tool groups: `inspect`, `frames`, `edit`, `live`, `serve`, `network`, `expert` |
 | `FMM_ALLOW_PRIVATE_URLS` | `0` | Allow URL sources and broadcast destinations on private, loopback or link-local addresses (LAN cameras need `1`) |
@@ -459,6 +459,13 @@ Tests generate every media clip with FFmpeg's `lavfi` at session start; no binar
 
 ```sh
 docker run --rm -p 1935:1935 -p 8554:8554 -p 8890:8890/udp -e MTX_RTSPTRANSPORTS=tcp bluenviron/mediamtx
+```
+
+The documentation site is built with [Zensical](https://zensical.org) from [`docs/`](docs/). Its tool and prompt tables are made from the server's schemas: after changing a tool, run `uv run python docs/gen_tools.py` on Linux and commit the pages it changes; a test fails until you do.
+
+```sh
+uv run --group docs zensical serve          # preview at http://localhost:8000
+uv run --group docs zensical build --strict  # what CI runs
 ```
 
 ## License

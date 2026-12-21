@@ -25,6 +25,7 @@ dev = [
     "pytest>=8",
     "ruff>=0.17.7",
 ]
+docs = ["zensical==0.1.7"]  # 0.1.x: pinned exactly, a minor release may change the config
 
 [project.scripts]
 fast-mcp-gears = "fast_mcp_gears.server:main"
