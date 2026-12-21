@@ -29,10 +29,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from vidgear.gears import CamGear, PiGear, ScreenGear, StreamGear
 from vidgear.gears.stabilizer import Stabilizer, StabilizerMode
 
-from .. import jobs, media, safety
-from ..config import settings
-from ..jobs import JobStatus
-from . import (
+from fast_mcp_gears import jobs, media, safety
+from fast_mcp_gears.config import settings
+from fast_mcp_gears.jobs import JobStatus
+from fast_mcp_gears.tools import (
     OUTPUT_DOC,
     READ_ONLY_OPEN,
     SOURCE_DOC,
@@ -51,18 +51,41 @@ from . import (
     secret,
     staged,
 )
-from . import output as _output
-from . import source as _source
-from .edit import EVEN, H264, PatternName, Rendition
-from .frames import _BLACK_PIXEL, _BLACK_SHARE, _FROZEN_DIFF, CAMERA, MaxDim, Region, Span, spans
+from fast_mcp_gears.tools import output as _output
+from fast_mcp_gears.tools import source as _source
+from fast_mcp_gears.tools.edit import EVEN, H264, PatternName, Rendition
+from fast_mcp_gears.tools.frames import (
+    _BLACK_PIXEL,
+    _BLACK_SHARE,
+    _FROZEN_DIFF,
+    CAMERA,
+    MaxDim,
+    Region,
+    Span,
+    spans,
+)
 
 IO_TIMEOUT = 15  # seconds without data before FFmpeg gives up on a network source
-PUSH_FORMATS = {"rtmp": "flv", "rtmps": "flv", "rtsp": "rtsp", "rtsps": "rtsp", "srt": "mpegts", "udp": "mpegts"}
+PUSH_FORMATS = {
+    "rtmp": "flv",
+    "rtmps": "flv",
+    "rtsp": "rtsp",
+    "rtsps": "rtsp",
+    "srt": "mpegts",
+    "udp": "mpegts",
+}
 
 Source = Annotated[str | None, Field(description=f"{SOURCE_DOC} Give this or session_id")]
-SessionId = Annotated[str | None, Field(description="An open_source session, used instead of source. It has no audio")]
-OpenSession = Annotated[str, Field(description="From open_source; its pictures are sent, without sound")]
-MaxDuration = Annotated[float | None, Field(gt=0, description="Stop by itself after this many seconds")]
+SessionId = Annotated[
+    str | None,
+    Field(description="An open_source session, used instead of source. It has no audio"),
+]
+OpenSession = Annotated[
+    str, Field(description="From open_source; its pictures are sent, without sound")
+]
+MaxDuration = Annotated[
+    float | None, Field(gt=0, description="Stop by itself after this many seconds")
+]
 Bitrate = Annotated[str, Field(pattern=r"^\d+(\.\d+)?[kM]$", description="Such as 3M or 800k")]
 
 
@@ -90,15 +113,21 @@ def one_of(source: str | None, session_id: str | None) -> jobs.Job | None:
 def open_session(session_id: str) -> jobs.Job:
     job = jobs.get(session_id)
     if job.done:
-        raise ToolError(f"This session has ended ({job.error or job.status}); open the source again.")
+        raise ToolError(
+            f"This session has ended ({job.error or job.status}); open the source again."
+        )
     if job.feed is None or job.feed.frame is None:
-        raise ToolError("This session has no frames (yet); use one from open_source or a receiver that gets some.")
+        raise ToolError(
+            "This session has no frames (yet); use one from open_source or a receiver that gets some."
+        )
     return job
 
 
 def devices_allowed() -> None:
     if not settings().allow_devices:
-        raise ToolError("Cameras, screens and microphones are off; the server needs FMM_ALLOW_DEVICES=1.")
+        raise ToolError(
+            "Cameras, screens and microphones are off; the server needs FMM_ALLOW_DEVICES=1."
+        )
 
 
 def _seconds(limit: float | None) -> float:
@@ -114,18 +143,26 @@ class _Source(BaseModel):
 
 
 class Camera(_Source):
-    camera: int = Field(ge=0, description="Index from list_capture_devices. Needs FMM_ALLOW_DEVICES=1")
+    camera: int = Field(
+        ge=0, description="Index from list_capture_devices. Needs FMM_ALLOW_DEVICES=1"
+    )
 
 
 class PiCamera(_Source):
-    pi_camera: int = Field(ge=0, description="Raspberry Pi camera module. Needs FMM_ALLOW_DEVICES=1")
+    pi_camera: int = Field(
+        ge=0, description="Raspberry Pi camera module. Needs FMM_ALLOW_DEVICES=1"
+    )
     controls: dict[str, bool | int | float | list[float]] = Field(
-        default={}, description='libcamera controls, such as {"ExposureTime": 10000, "AnalogueGain": 2.0}; '
-        "ones that the sensor lacks are ignored")
+        default={},
+        description='libcamera controls, such as {"ExposureTime": 10000, "AnalogueGain": 2.0}; '
+        "ones that the sensor lacks are ignored",
+    )
 
 
 class Screen(_Source):
-    screen: int = Field(ge=0, description="Monitor index, 0 = all, 1 = primary. Needs FMM_ALLOW_DEVICES=1")
+    screen: int = Field(
+        ge=0, description="Monitor index, 0 = all, 1 = primary. Needs FMM_ALLOW_DEVICES=1"
+    )
     region: Region | None = None
 
 
@@ -162,7 +199,10 @@ class Feed:
     def wait(self, after: int, timeout: float) -> np.ndarray:
         """The first frame newer than number `after`."""
         with self.new:
-            if not self.new.wait_for(lambda: self.count > after or self.job.done, timeout) or self.job.done:
+            if (
+                not self.new.wait_for(lambda: self.count > after or self.job.done, timeout)
+                or self.job.done
+            ):
                 raise ToolError("The source stopped delivering frames.")
             self.job.touch()
             return self.frame
@@ -172,7 +212,11 @@ class Feed:
         h, w = self.frame.shape[:2]
         span = times[-1] - times[0]  # 0 when the clock is coarse, as on Windows
         return LiveInfo(
-            source=self.label, width=w, height=h, fps=round(self.fps, 2), frames=self.count,
+            source=self.label,
+            width=w,
+            height=h,
+            fps=round(self.fps, 2),
+            frames=self.count,
             measured_fps=round((len(times) - 1) / span, 2) if span else None,
             last_frame_age_sec=round(time.monotonic() - times[-1], 2),
         )
@@ -185,7 +229,9 @@ class LiveInfo(BaseModel):
     fps: float = Field(description="Nominal rate of the source")
     measured_fps: float | None = Field(description="Rate at which frames arrived lately")
     frames: int
-    last_frame_age_sec: float = Field(description="Much more than 1/fps means the source has stalled")
+    last_frame_age_sec: float = Field(
+        description="Much more than 1/fps means the source has stalled"
+    )
 
 
 def paced(
@@ -195,7 +241,9 @@ def paced(
     passed. Frames are repeated or skipped to keep the output as long as the clock says.
     """
     start, n = time.monotonic(), 0
-    while (limit is None or n < limit * fps) and not job.cancel.wait(max(0, start + n / fps - time.monotonic())):
+    while (limit is None or n < limit * fps) and not job.cancel.wait(
+        max(0, start + n / fps - time.monotonic())
+    ):
         frame = grab()
         if frame is None:
             return
@@ -233,7 +281,10 @@ def _device(open_gear: Callable[[], Any], what: str) -> Iterator[Any]:
 
 def _screen(screen: Screen) -> contextlib.AbstractContextManager[ScreenGear]:
     region = screen.region.model_dump() if screen.region else {}
-    return _device(lambda: ScreenGear(monitor=screen.screen, logging=False, **region), f"screen {screen.screen}")
+    return _device(
+        lambda: ScreenGear(monitor=screen.screen, logging=False, **region),
+        f"screen {screen.screen}",
+    )
 
 
 def _latest(job: jobs.Job, gear: Any, fps: float) -> Iterator[np.ndarray]:
@@ -247,7 +298,9 @@ def _latest(job: jobs.Job, gear: Any, fps: float) -> Iterator[np.ndarray]:
 
 def _decoded(job: jobs.Job, gear: Any) -> Iterator[np.ndarray]:
     while not job.cancel.is_set():
-        with contextlib.suppress(TimeoutError):  # short waits, so closing does not wait for a stalled source
+        with contextlib.suppress(
+            TimeoutError
+        ):  # short waits, so closing does not wait for a stalled source
             if (frame := gear.read(timeout=0.5)) is None:
                 return
             yield frame
@@ -265,14 +318,24 @@ def _open(
         want = {"CAP_PROP_FPS": fps} if fps else {}
         if size:
             want |= {"CAP_PROP_FRAME_WIDTH": size[0], "CAP_PROP_FRAME_HEIGHT": size[1]}
-        with _device(lambda: CamGear(source=source.camera, logging=False, **CAMERA, **want),
-                     f"camera {source.camera}") as gear:
+        with _device(
+            lambda: CamGear(source=source.camera, logging=False, **CAMERA, **want),
+            f"camera {source.camera}",
+        ) as gear:
             rate = fps or gear.framerate or 30.0
             yield gear, rate, _latest(job, gear, rate)
     elif isinstance(source, PiCamera):
         rate = fps or 30
-        with _device(lambda: PiGear(camera_num=source.pi_camera, resolution=size or (640, 480), framerate=rate,
-                                    logging=False, controls=source.controls), f"Pi camera {source.pi_camera}") as gear:
+        with _device(
+            lambda: PiGear(
+                camera_num=source.pi_camera,
+                resolution=size or (640, 480),
+                framerate=rate,
+                logging=False,
+                controls=source.controls,
+            ),
+            f"Pi camera {source.pi_camera}",
+        ) as gear:
             yield gear, rate, _latest(job, gear, rate)
     elif isinstance(source, Screen):
         with _screen(source) as gear:
@@ -282,20 +345,35 @@ def _open(
         if isinstance(source, Pattern):
             # made at the wanted rate, so it needs no filter
             params = {"source_demuxer": "lavfi"}
-            source = f"{source.pattern}=size={source.width}x{source.height}:rate={fps or 30}", ["-re"]
+            source = (
+                f"{source.pattern}=size={source.width}x{source.height}:rate={fps or 30}",
+                ["-re"],
+            )
         with decoder(*source, **params) as gear:
             yield gear, fps or gear.framerate or 25.0, _decoded(job, gear)
 
 
 async def open_source(
-    source: Annotated[str | Camera | PiCamera | Screen | Pattern, Field(
-        description=f'{SOURCE_DOC} Or {{"camera": 0}}, {{"pi_camera": 0}}, {{"screen": 1}}, or '
-        '{"pattern": "testsrc2"} for a test one')],
-    resolution: Annotated[str | None, Field(
-        pattern=r"^[1-9]\d{1,3}x[1-9]\d{1,3}$", description="Resize to this, such as 1280x720")] = None,
-    fps: Annotated[int | None, Field(ge=1, le=120, description="Default: the source's own; 15 for a screen")] = None,
-    stabilize: Annotated[Literal["kalman", "asw"] | None, Field(
-        description="Remove camera shake: kalman has no delay, asw is smoother but lags")] = None,
+    source: Annotated[
+        str | Camera | PiCamera | Screen | Pattern,
+        Field(
+            description=f'{SOURCE_DOC} Or {{"camera": 0}}, {{"pi_camera": 0}}, {{"screen": 1}}, or '
+            '{"pattern": "testsrc2"} for a test one'
+        ),
+    ],
+    resolution: Annotated[
+        str | None,
+        Field(
+            pattern=r"^[1-9]\d{1,3}x[1-9]\d{1,3}$", description="Resize to this, such as 1280x720"
+        ),
+    ] = None,
+    fps: Annotated[
+        int | None, Field(ge=1, le=120, description="Default: the source's own; 15 for a screen")
+    ] = None,
+    stabilize: Annotated[
+        Literal["kalman", "asw"] | None,
+        Field(description="Remove camera shake: kalman has no delay, asw is smoother but lags"),
+    ] = None,
 ) -> Annotated[CallToolResult, JobStatus[LiveInfo]]:
     """Open a live source (stream, camera, screen, or a file played at normal speed) and keep it open.
     Returns a session_id: look at it with read_frames, or pass it to start_recording, start_restream,
@@ -307,7 +385,10 @@ async def open_source(
     else:
         if not isinstance(source, Pattern):
             devices_allowed()
-        label, opened = " ".join(f"{k}={v}" for k, v in source.model_dump(exclude_none=True).items()), source
+        label, opened = (
+            " ".join(f"{k}={v}" for k, v in source.model_dump(exclude_none=True).items()),
+            source,
+        )
     size = tuple(int(n) for n in resolution.split("x")) if resolution else None
 
     def work(job: jobs.Job):
@@ -336,7 +417,9 @@ class LiveFrames(BaseModel):
     width: int = Field(description="Frame size before resizing for the model")
     height: int
     measured_fps: float | None
-    camera: dict[str, Any] | None = Field(None, description="Pi camera only: exposure, gain, sensor time, ...")
+    camera: dict[str, Any] | None = Field(
+        None, description="Pi camera only: exposure, gain, sensor time, ..."
+    )
 
 
 def _camera_metadata(gear: Any) -> dict[str, Any] | None:
@@ -344,16 +427,22 @@ def _camera_metadata(gear: Any) -> dict[str, Any] | None:
     if not isinstance(gear, PiGear) or not gear.metadata:
         return None
     plain = (bool, int, float, str)
-    return {k: v for k, v in gear.metadata.items() if isinstance(v, plain)
-            or (isinstance(v, (list, tuple)) and len(v) <= 16 and all(isinstance(x, plain) for x in v))}
+    return {
+        k: v
+        for k, v in gear.metadata.items()
+        if isinstance(v, plain)
+        or (isinstance(v, (list, tuple)) and len(v) <= 16 and all(isinstance(x, plain) for x in v))
+    }
 
 
 async def read_frames(
     session_id: Annotated[str, Field(description="From open_source")],
     count: Annotated[int, Field(ge=1, le=16)] = 1,
     interval_ms: Annotated[int, Field(ge=0, le=10_000, description="Time between frames")] = 500,
-    return_as: Annotated[Literal["contact_sheet", "images"], Field(
-        description="contact_sheet = one labelled grid image")] = "contact_sheet",
+    return_as: Annotated[
+        Literal["contact_sheet", "images"],
+        Field(description="contact_sheet = one labelled grid image"),
+    ] = "contact_sheet",
     max_dim: MaxDim = 768,
 ) -> Annotated[CallToolResult, LiveFrames]:
     """See what an open source shows right now: its newest frame, or `count` frames from now on."""
@@ -366,7 +455,10 @@ async def read_frames(
         seen = feed.count
     info = feed.info()
     data = LiveFrames(
-        at_sec=[round(a, 2) for a in ats], width=info.width, height=info.height, measured_fps=info.measured_fps,
+        at_sec=[round(a, 2) for a in ats],
+        width=info.width,
+        height=info.height,
+        measured_fps=info.measured_fps,
         camera=_camera_metadata(feed.gear),
     )
     if count > 1 and return_as == "contact_sheet":
@@ -378,10 +470,16 @@ async def read_frames(
 
 
 # No ":" outside hw names: ALSA reads "file:" and "tee:" names as places to write to or commands to run.
-Microphone = Annotated[str | None, Field(
-    pattern=r"^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$", description=(
-        "Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name "
-        "on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1"))]
+Microphone = Annotated[
+    str | None,
+    Field(
+        pattern=r"^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$",
+        description=(
+            "Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name "
+            "on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1"
+        ),
+    ),
+]
 
 
 def _microphone(name: str) -> tuple[str, str]:
@@ -394,13 +492,22 @@ def _microphone(name: str) -> tuple[str, str]:
 
 
 def _record(
-    job: jobs.Job, out: Path, grab: Callable[[], np.ndarray | None], fps: float, limit: float | None, mic: str | None
+    job: jobs.Job,
+    out: Path,
+    grab: Callable[[], np.ndarray | None],
+    fps: float,
+    limit: float | None,
+    mic: str | None,
 ) -> tuple[OutputFile, list]:
     params: dict[str, Any] = {}
     if mic:  # keys up to `-i` belong to that input
         demuxer, name = _microphone(mic)
         params = {"-thread_queue_size": "1024", "-f": demuxer, "-i": name, "-acodec": "aac"}
-    params |= {"-input_framerate": fps, **dict(zip(H264[::2], H264[1::2], strict=True)), "-vf": EVEN}
+    params |= {
+        "-input_framerate": fps,
+        **dict(zip(H264[::2], H264[1::2], strict=True)),
+        "-vf": EVEN,
+    }
 
     def frames() -> Iterator[np.ndarray]:
         for frame in paced(job, grab, fps, limit):
@@ -417,8 +524,12 @@ async def start_recording(
     output: Annotated[str, Field(description=OUTPUT_DOC)],
     source: Source = None,
     session_id: SessionId = None,
-    video_codec: Annotated[Literal["copy", "h264"], Field(
-        description="copy = the source's own quality, no CPU load; h264 = encode. A session is always h264")] = "copy",
+    video_codec: Annotated[
+        Literal["copy", "h264"],
+        Field(
+            description="copy = the source's own quality, no CPU load; h264 = encode. A session is always h264"
+        ),
+    ] = "copy",
     microphone: Microphone = None,
     max_duration: MaxDuration = None,
     overwrite: bool = False,
@@ -430,7 +541,9 @@ async def start_recording(
     if microphone:
         devices_allowed()
         if not feed_job:
-            raise ToolError("microphone goes with session_id; a source is recorded with its own audio.")
+            raise ToolError(
+                "microphone goes with session_id; a source is recorded with its own audio."
+            )
     src, opts = await asyncio.to_thread(live_source, source) if source else ("", [])
     out = _output(output, overwrite)
     limit = _seconds(max_duration)
@@ -446,10 +559,29 @@ async def start_recording(
 
         codec = ["-c", "copy"] if video_codec == "copy" else [*H264, "-vf", EVEN, "-c:a", "aac"]
         if os.name == "nt" and out.suffix.lower() in (".mp4", ".mov", ".m4v"):
-            codec += ["-movflags", "+frag_keyframe+empty_moov"]  # FFmpeg cannot be stopped gently there
+            codec += [
+                "-movflags",
+                "+frag_keyframe+empty_moov",
+            ]  # FFmpeg cannot be stopped gently there
         with staged(out) as tmp:
-            run([*opts, "-i", src, "-map", "0:V:0", "-map", "0:a?", *codec, "-t", f"{limit:.3f}", "-y", str(tmp)],
-                progress, job.cancel)
+            run(
+                [
+                    *opts,
+                    "-i",
+                    src,
+                    "-map",
+                    "0:V:0",
+                    "-map",
+                    "0:a?",
+                    *codec,
+                    "-t",
+                    f"{limit:.3f}",
+                    "-y",
+                    str(tmp),
+                ],
+                progress,
+                job.cancel,
+            )
             if not tmp.exists() or not tmp.stat().st_size:
                 raise ToolError("Stopped before anything was recorded.")
         f = output_file(out)
@@ -460,7 +592,9 @@ async def start_recording(
 
 async def record_screen(
     output: Annotated[str, Field(description=OUTPUT_DOC)],
-    screen: Annotated[int, Field(ge=0, description="Monitor index from list_capture_devices; 0 = all")] = 1,
+    screen: Annotated[
+        int, Field(ge=0, description="Monitor index from list_capture_devices; 0 = all")
+    ] = 1,
     region: Region | None = None,
     fps: Annotated[int, Field(ge=1, le=60)] = 15,
     microphone: Microphone = None,
@@ -483,21 +617,27 @@ async def record_screen(
 
 
 class StreamHealth(BaseModel):
-    healthy: bool = Field(description="No stalls, drops, black or frozen parts, and at least 90% of the nominal rate")
+    healthy: bool = Field(
+        description="No stalls, drops, black or frozen parts, and at least 90% of the nominal rate"
+    )
     watched_sec: float
     width: int
     height: int
     nominal_fps: float
     measured_fps: float
     frames: int
-    stalls: list[Span] = Field(description="Times without a new frame, in seconds since the first one")
+    stalls: list[Span] = Field(
+        description="Times without a new frame, in seconds since the first one"
+    )
     reconnects: int = Field(description="Times the stream ended and was opened again")
     errors: list[str] = Field(description="Why it could not be opened again")
     black: list[Span]
     frozen: list[Span]
 
 
-def _monitor(job: jobs.Job, src: str, opts: list[str], duration: float, stall: float) -> tuple[StreamHealth, list]:
+def _monitor(
+    job: jobs.Job, src: str, opts: list[str], duration: float, stall: float
+) -> tuple[StreamHealth, list]:
     at, dark, diff, errors, opened = [], [], [], [], 0
     frame = previous = None
     start, fps, finished = None, 0.0, False
@@ -519,13 +659,20 @@ def _monitor(job: jobs.Job, src: str, opts: list[str], duration: float, stall: f
                             break
                         continue
                     if new is None:
-                        finished = finished or bool(gear.metadata.get("source_duration_sec"))  # a file that ended
+                        finished = finished or bool(
+                            gear.metadata.get("source_duration_sec")
+                        )  # a file that ended
                         break
                     last, frame = time.monotonic(), new
-                    small = cv2.cvtColor(cv2.resize(new, (160, 90), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+                    small = cv2.cvtColor(
+                        cv2.resize(new, (160, 90), interpolation=cv2.INTER_AREA),
+                        cv2.COLOR_BGR2GRAY,
+                    )
                     at.append(last - start)
                     dark.append(float((small <= _BLACK_PIXEL).mean()) >= _BLACK_SHARE)
-                    diff.append(255.0 if previous is None else float(cv2.absdiff(small, previous).mean()))
+                    diff.append(
+                        255.0 if previous is None else float(cv2.absdiff(small, previous).mean())
+                    )
                     previous = small
                     job.report(min(at[-1], duration), duration)
         except ToolError as e:
@@ -535,22 +682,40 @@ def _monitor(job: jobs.Job, src: str, opts: list[str], duration: float, stall: f
         job.cancel.wait(0 if finished else 1)
         job.check()
     if frame is None:
-        raise ToolError(f"No frame arrived in {duration:g} s." + (f" Last error: {errors[-1]}" if errors else ""))
+        raise ToolError(
+            f"No frame arrived in {duration:g} s."
+            + (f" Last error: {errors[-1]}" if errors else "")
+        )
     end = min(time.monotonic() - start, duration)
     times, black = np.array(at), np.array(dark)
     edges = np.append(times, max(end, times[-1]))
-    steady = times[times >= 1] if (times >= 1).sum() > 1 else times  # a stream starts with a burst of buffered frames
+    steady = (
+        times[times >= 1] if (times >= 1).sum() > 1 else times
+    )  # a stream starts with a burst of buffered frames
     measured = float((len(steady) - 1) / (steady[-1] - steady[0])) if len(steady) > 1 else 0.0
     h, w = frame.shape[:2]
     data = StreamHealth(
-        healthy=False, watched_sec=round(end, 2), width=w, height=h, nominal_fps=round(fps, 2),
-        measured_fps=round(measured, 2), frames=len(at), reconnects=opened - 1, errors=errors[-5:],
-        stalls=[Span(start=round(float(a), 2), end=round(float(b), 2))
-                for a, b in itertools.pairwise(edges) if b - a >= stall],
+        healthy=False,
+        watched_sec=round(end, 2),
+        width=w,
+        height=h,
+        nominal_fps=round(fps, 2),
+        measured_fps=round(measured, 2),
+        frames=len(at),
+        reconnects=opened - 1,
+        errors=errors[-5:],
+        stalls=[
+            Span(start=round(float(a), 2), end=round(float(b), 2))
+            for a, b in itertools.pairwise(edges)
+            if b - a >= stall
+        ],
         black=spans(times, end, black, 0.5),
         frozen=spans(times, end, (np.array(diff) < _FROZEN_DIFF) & ~black, 0.5, lead=1),
     )
-    data.healthy = not (data.stalls or data.reconnects or errors or data.black or data.frozen) and measured >= 0.9 * fps
+    data.healthy = (
+        not (data.stalls or data.reconnects or errors or data.black or data.frozen)
+        and measured >= 0.9 * fps
+    )
     return data, [media.to_image(frame).to_image_content()]
 
 
@@ -558,7 +723,9 @@ async def monitor_stream(
     ctx: Context,
     source: Annotated[str, Field(description=SOURCE_DOC)],
     duration_sec: Annotated[float, Field(ge=1, le=3600)] = 10,
-    stall_sec: Annotated[float, Field(ge=0.2, le=60, description="A longer wait for a frame counts as a stall")] = 1,
+    stall_sec: Annotated[
+        float, Field(ge=0.2, le=60, description="A longer wait for a frame counts as a stall")
+    ] = 1,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[StreamHealth]]:
     """Watch a stream for some time and report its health: real frame rate, stalls, drops, and black or
@@ -596,16 +763,32 @@ def _destination(url: str, key_ref: str | None) -> str:
 
 
 async def start_restream(
-    url: Annotated[str, Field(description=(
-        "rtmp(s), rtsp(s), srt or udp destination, without the key, such as rtmp://a.rtmp.youtube.com/live2"))],
+    url: Annotated[
+        str,
+        Field(
+            description=(
+                "rtmp(s), rtsp(s), srt or udp destination, without the key, such as rtmp://a.rtmp.youtube.com/live2"
+            )
+        ),
+    ],
     source: Source = None,
     session_id: SessionId = None,
-    stream_key_ref: Annotated[str | None, Field(description=(
-        "Name of the stream key: X for FMM_SECRET_X. It is added as the last part of the URL, or where the "
-        "URL says {key}. Never put the key itself in a tool call"))] = None,
+    stream_key_ref: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Name of the stream key: X for FMM_SECRET_X. It is added as the last part of the URL, or where the "
+                "URL says {key}. Never put the key itself in a tool call"
+            )
+        ),
+    ] = None,
     video_bitrate: Bitrate = "3M",
-    video_codec: Annotated[Literal["h264", "copy"], Field(
-        description="copy sends the source's own H.264 video without re-encoding; only with source")] = "h264",
+    video_codec: Annotated[
+        Literal["h264", "copy"],
+        Field(
+            description="copy sends the source's own H.264 video without re-encoding; only with source"
+        ),
+    ] = "h264",
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[Restream]]:
     """Broadcast a source or an open_source session to a streaming server (YouTube, Twitch, or your own).
@@ -626,9 +809,24 @@ async def start_restream(
     data = Restream(url=url)
 
     def video(fps: float) -> list[str]:
-        return ["-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency", "-pix_fmt", "yuv420p",
-                "-b:v", video_bitrate, "-maxrate", video_bitrate, "-bufsize", video_bitrate,
-                "-g", str(max(1, round(fps * 2)))]  # a keyframe every 2 s, as the platforms ask for
+        return [
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-tune",
+            "zerolatency",
+            "-pix_fmt",
+            "yuv420p",
+            "-b:v",
+            video_bitrate,
+            "-maxrate",
+            video_bitrate,
+            "-bufsize",
+            video_bitrate,
+            "-g",
+            str(max(1, round(fps * 2))),
+        ]  # a keyframe every 2 s, as the platforms ask for
 
     def work(job: jobs.Job):
         def progress(done: float, _: float) -> None:
@@ -642,21 +840,36 @@ async def start_restream(
             def frames() -> Iterator[np.ndarray]:
                 for n, frame in enumerate(paced(job, feed.grab, feed.fps, max_duration)):
                     yield frame
-                    if n > 2 * feed.fps and not job.ready.is_set():  # a refused connection shows by then
+                    if (
+                        n > 2 * feed.fps and not job.ready.is_set()
+                    ):  # a refused connection shows by then
                         job.publish(data)
 
             args = [*video(feed.fps), *tail]
             params = {
-                "-ffpreheaders": ["-hide_banner", "-loglevel", "error", *silence], "-input_framerate": feed.fps,
-                "-vf": EVEN, **dict(zip(args[::2], args[1::2], strict=True)),
+                "-ffpreheaders": ["-hide_banner", "-loglevel", "error", *silence],
+                "-input_framerate": feed.fps,
+                "-vf": EVEN,
+                **dict(zip(args[::2], args[1::2], strict=True)),
             }
             encode(target, frames(), params, patience=5)
             return data, []
         meta = probe(src, [o for o in opts if o != "-re"])
-        sound = ["-map", "0:a:0"] if meta.get("source_has_audio") else [*silence, "-map", "1:a:0", "-shortest"]
-        picture = ["-c:v", "copy"] if video_codec == "copy" else [
-            "-vf", EVEN, *video(float(meta.get("source_video_framerate") or 25))]
-        run([*opts, "-i", src, *sound, "-map", "0:V:0", *picture, *tail, "-y", target], progress, job.cancel)
+        sound = (
+            ["-map", "0:a:0"]
+            if meta.get("source_has_audio")
+            else [*silence, "-map", "1:a:0", "-shortest"]
+        )
+        picture = (
+            ["-c:v", "copy"]
+            if video_codec == "copy"
+            else ["-vf", EVEN, *video(float(meta.get("source_video_framerate") or 25))]
+        )
+        run(
+            [*opts, "-i", src, *sound, "-map", "0:V:0", *picture, *tail, "-y", target],
+            progress,
+            job.cancel,
+        )
         return data, []
 
     return await jobs.run_live("start_restream", work)
@@ -668,15 +881,28 @@ class LiveStream(BaseModel):
 
 
 async def start_live_adaptive_stream(
-    output_dir: Annotated[str, Field(
-        description="New folder for the manifest and segments, relative to the output directory")],
-    source: Annotated[str | None, Field(
-        description="A file under the readable roots (played at normal speed) or a live stream URL. "
-        "Give this or session_id")] = None,
+    output_dir: Annotated[
+        str,
+        Field(
+            description="New folder for the manifest and segments, relative to the output directory"
+        ),
+    ],
+    source: Annotated[
+        str | None,
+        Field(
+            description="A file under the readable roots (played at normal speed) or a live stream URL. "
+            "Give this or session_id"
+        ),
+    ] = None,
     session_id: SessionId = None,
     format: Literal["hls", "dash"] = "hls",
-    ladder: Annotated[list[Rendition] | None, Field(
-        max_length=4, description="Extra renditions; the source's own resolution is always included")] = None,
+    ladder: Annotated[
+        list[Rendition] | None,
+        Field(
+            max_length=4,
+            description="Extra renditions; the source's own resolution is always included",
+        ),
+    ] = None,
     segment_sec: Annotated[int, Field(ge=1, le=10, description="Shorter means less delay")] = 2,
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[LiveStream]]:
@@ -689,15 +915,22 @@ async def start_live_adaptive_stream(
     if source:
         src, opts = await asyncio.to_thread(_source, source)
         if "://" in src and (await asyncio.to_thread(probe, src, opts)).get("source_duration_sec"):
-            raise ToolError("This URL is a finished video, not a live stream; use open_source and its session_id.")
+            raise ToolError(
+                "This URL is a finished video, not a live stream; use open_source and its session_id."
+            )
     folder = _output(output_dir, False)
     manifest = folder / ("manifest.mpd" if format == "dash" else "master.m3u8")
     data = LiveStream(manifest=str(manifest), directory=str(folder))
     params: dict[str, Any] = {"-livestream": True, "-t": f"{_seconds(max_duration):.3f}"}
     if ladder:
-        params["-streams"] = [{"-resolution": r.resolution, "-video_bitrate": r.video_bitrate} for r in ladder]
-    params |= {"-seg_duration": segment_sec} if format == "dash" else {
-        "-hls_time": segment_sec, "-hls_init_time": segment_sec}
+        params["-streams"] = [
+            {"-resolution": r.resolution, "-video_bitrate": r.video_bitrate} for r in ladder
+        ]
+    params |= (
+        {"-seg_duration": segment_sec}
+        if format == "dash"
+        else {"-hls_time": segment_sec, "-hls_init_time": segment_sec}
+    )
 
     def work(job: jobs.Job):
         def progress(done: float, _: float) -> None:
@@ -706,11 +939,20 @@ async def start_live_adaptive_stream(
                 job.publish(data)
 
         feed: Feed | None = feed_job and feed_job.feed
-        params.update({"-input_framerate": feed.fps} if feed else {
-            "-video_source": src, "-ffprefixes": opts, "-progress_callback": progress})
+        params.update(
+            {"-input_framerate": feed.fps}
+            if feed
+            else {"-video_source": src, "-ffprefixes": opts, "-progress_callback": progress}
+        )
         folder.mkdir()
         try:
-            gear = StreamGear(str(manifest), format=format, custom_ffmpeg=settings().ffmpeg, logging=False, **params)
+            gear = StreamGear(
+                str(manifest),
+                format=format,
+                custom_ffmpeg=settings().ffmpeg,
+                logging=False,
+                **params,
+            )
             if feed:
                 try:
                     for n, frame in enumerate(paced(job, feed.grab, feed.fps, max_duration)):
@@ -729,7 +971,9 @@ async def start_live_adaptive_stream(
         except (RuntimeError, ValueError, OSError) as e:
             raise ToolError(f"Streaming failed: {str(e)[-1500:]}") from None
         except Exception as e:  # CalledProcessError: FFmpeg's own words are in `stderr`
-            raise ToolError(f"Streaming failed: {(getattr(e, 'stderr', None) or str(e))[-1500:]}") from None
+            raise ToolError(
+                f"Streaming failed: {(getattr(e, 'stderr', None) or str(e))[-1500:]}"
+            ) from None
         finally:
             if not manifest.exists():
                 shutil.rmtree(folder, ignore_errors=True)
@@ -749,7 +993,9 @@ class VirtualCamera(BaseModel):
 
 async def start_virtual_camera(
     session_id: OpenSession,
-    device: Annotated[int, Field(ge=0, le=255, description="N of the v4l2loopback device /dev/videoN")],
+    device: Annotated[
+        int, Field(ge=0, le=255, description="N of the v4l2loopback device /dev/videoN")
+    ],
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[VirtualCamera]]:
     """Show an open_source session as a camera that other programs on this Linux machine can use, such as a
@@ -758,28 +1004,45 @@ async def start_virtual_camera(
     feed: Feed = open_session(session_id).feed
     path = Path(f"/dev/video{device}")
     if not path.is_char_device():
-        raise ToolError(f"There is no {path}; load the module with: sudo modprobe v4l2loopback video_nr={device}")
+        raise ToolError(
+            f"There is no {path}; load the module with: sudo modprobe v4l2loopback video_nr={device}"
+        )
     data = VirtualCamera(device=str(path))
 
     def work(job: jobs.Job):
         def frames() -> Iterator[np.ndarray]:
             for n, frame in enumerate(paced(job, feed.grab, feed.fps, _seconds(max_duration))):
                 yield frame
-                if n > feed.fps and not job.ready.is_set():  # a device that takes no pictures has failed by then
+                if (
+                    n > feed.fps and not job.ready.is_set()
+                ):  # a device that takes no pictures has failed by then
                     job.publish(data)
 
-        encode(str(path), frames(), {"-input_framerate": feed.fps, "-vf": EVEN, "-vcodec": "rawvideo",
-                                     "-pix_fmt": "yuv420p", "-f": "v4l2"}, patience=5)
+        encode(
+            str(path),
+            frames(),
+            {
+                "-input_framerate": feed.fps,
+                "-vf": EVEN,
+                "-vcodec": "rawvideo",
+                "-pix_fmt": "yuv420p",
+                "-f": "v4l2",
+            },
+            patience=5,
+        )
         return data, []
 
     return await jobs.run_live("start_virtual_camera", work)
 
 
 TOOLS = [
-    (open_source, ToolAnnotations(
-        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True)),
-    (read_frames, ToolAnnotations(
-        readOnlyHint=True, idempotentHint=False, openWorldHint=True)),
+    (
+        open_source,
+        ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+        ),
+    ),
+    (read_frames, ToolAnnotations(readOnlyHint=True, idempotentHint=False, openWorldHint=True)),
     (start_recording, WRITES_OPEN),
     (monitor_stream, READ_ONLY_OPEN),
     (start_restream, WRITES_OPEN),

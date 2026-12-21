@@ -23,9 +23,9 @@ from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.server.subscriptions import InMemorySubscriptionBus, ResourceUpdated
 from pydantic import BaseModel
 
-from . import config, http, jobs, media, safety
-from .prompts import PROMPTS
-from .tools import inspect, sessions
+from fast_mcp_gears import config, http, jobs, media, safety
+from fast_mcp_gears.prompts import PROMPTS
+from fast_mcp_gears.tools import inspect, sessions
 
 MAX_RESOURCE_BYTES = 64 * 1024 * 1024
 
@@ -33,7 +33,9 @@ MAX_RESOURCE_BYTES = 64 * 1024 * 1024
 _REDACTED_METHODS = frozenset({"tools/call", "resources/read", "prompts/get"})
 
 
-async def redact_results(ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult:
+async def redact_results(
+    ctx: ServerRequestContext[Any, Any], call_next: CallNext
+) -> HandlerResult:
     """Error mapping and redaction in one place: every string a tool, resource or prompt returns
     (including `ToolError` text) loses `FMM_SECRET_*` values and URL credentials.
     """
@@ -58,7 +60,9 @@ class _RedactLogs(logging.Filter):
             text += "\n" + logging.Formatter().formatException(record.exc_info)
         cfg = config.settings()
         clean = safety.redact(text, [*cfg.secrets.values(), *cfg.http_tokens])
-        if clean != text:  # else the record keeps its arguments and traceback for the handler to format
+        if (
+            clean != text
+        ):  # else the record keeps its arguments and traceback for the handler to format
             record.msg, record.args, record.exc_info, record.exc_text = clean, (), None, None
         return True
 
@@ -118,12 +122,17 @@ def build() -> MCPServer:
         middleware=[redact_results],
         **http.auth(cfg),
     )
-    for handler in logging.getLogger().handlers:  # the SDK's stderr handler (it sets it up), or the host's
+    for (
+        handler
+    ) in logging.getLogger().handlers:  # the SDK's stderr handler (it sets it up), or the host's
         handler.addFilter(_REDACT_LOGS)
     for group in config.TOOLSETS:  # imported only when enabled: `serve` pulls in a web stack
         if group in cfg.toolsets:
             tools = importlib.import_module(f".tools.{group}", __package__)
-            for fn, ann in [*tools.TOOLS, *(getattr(tools, "DEVICE_TOOLS", ()) if cfg.allow_devices else ())]:
+            for fn, ann in [
+                *tools.TOOLS,
+                *(getattr(tools, "DEVICE_TOOLS", ()) if cfg.allow_devices else ()),
+            ]:
                 mcp.add_tool(fn, annotations=ann)
     for fn, ann in sessions.TOOLS:
         mcp.add_tool(fn, annotations=ann)
@@ -161,7 +170,9 @@ def build() -> MCPServer:
         if not target.is_relative_to(cfg.output_dir) or not target.is_file():
             raise ResourceError(f"No output file {path!r}.")
         if target.stat().st_size > MAX_RESOURCE_BYTES:
-            raise ResourceError(f"{path!r} is larger than {MAX_RESOURCE_BYTES >> 20} MiB; read it from disk.")
+            raise ResourceError(
+                f"{path!r} is larger than {MAX_RESOURCE_BYTES >> 20} MiB; read it from disk."
+            )
         return target.read_bytes()
 
     return mcp

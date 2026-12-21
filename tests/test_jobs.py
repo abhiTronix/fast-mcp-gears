@@ -20,7 +20,12 @@ from fast_mcp_gears.tools import edit
 
 pytestmark = pytest.mark.anyio
 
-LONG = {"output": "long.mp4", "duration": 600, "width": 1920, "height": 1080}  # minutes of encoding
+LONG = {
+    "output": "long.mp4",
+    "duration": 600,
+    "width": 1920,
+    "height": 1080,
+}  # minutes of encoding
 
 
 class Data(BaseModel):
@@ -31,7 +36,9 @@ def ffmpegs(out_dir: Path) -> list[str]:
     """FFmpeg processes writing under `out_dir`."""
     if os.name == "nt":
         pytest.skip("needs ps")
-    lines = subprocess.run(["ps", "-wweo", "args"], capture_output=True, text=True, check=True).stdout.splitlines()
+    lines = subprocess.run(
+        ["ps", "-wweo", "args"], capture_output=True, text=True, check=True
+    ).stdout.splitlines()
     return [line for line in lines if str(out_dir) in line and "ffmpeg" in line]
 
 
@@ -54,8 +61,14 @@ async def test_slow_call_becomes_session_and_close_stops_it(env):
     async with Client(server.build()) as c:
         r = await c.call_tool("generate_test_video", LONG)
         s = r.structured_content
-        assert not r.is_error and s["status"] == "running" and s["session_id"] and s["result"] is None
-        assert s["kind"] == "generate_test_video" and s["total_sec"] == 600 and s["expires_in_sec"] is None
+        assert (
+            not r.is_error and s["status"] == "running" and s["session_id"] and s["result"] is None
+        )
+        assert (
+            s["kind"] == "generate_test_video"
+            and s["total_sec"] == 600
+            and s["expires_in_sec"] is None
+        )
         assert ffmpegs(out)
         assert not (out / "long.mp4").exists()  # nothing under the final name until it is complete
         listed = (await c.call_tool("list_sessions", {})).structured_content["sessions"]
@@ -70,7 +83,9 @@ async def test_slow_call_becomes_session_and_close_stops_it(env):
 
 async def test_background_job_result_is_read_later(client, clip):
     clip("basic.mp4")
-    r = await client.call_tool("transcode_video", {"source": "basic.mp4", "output": "bg.mp4", "background": True})
+    r = await client.call_tool(
+        "transcode_video", {"source": "basic.mp4", "output": "bg.mp4", "background": True}
+    )
     sid = r.structured_content["session_id"]
     assert sid and r.structured_content["status"] in ("queued", "running")
     await until(lambda: jobs.get(sid).done)
@@ -84,8 +99,10 @@ async def test_background_job_result_is_read_later(client, clip):
 
 async def test_failed_background_job_reports_its_error(client, clip):
     clip("vfr.mkv")
-    r = await client.call_tool("add_watermark", {
-        "source": "vfr.mkv", "image": "vfr.mkv", "output": "bad.mp4", "background": True})
+    r = await client.call_tool(
+        "add_watermark",
+        {"source": "vfr.mkv", "image": "vfr.mkv", "output": "bad.mp4", "background": True},
+    )
     sid = r.structured_content["session_id"]
     await until(lambda: jobs.get(sid).done)
     s = (await client.call_tool("get_session", {"session_id": sid})).structured_content
@@ -100,7 +117,9 @@ async def test_progress_is_reported_and_call_cancel_stops_ffmpeg(env):
         seen.append((done, total))
 
     async with Client(server.build()) as c:
-        call = asyncio.create_task(c.call_tool("generate_test_video", LONG, progress_callback=progress))
+        call = asyncio.create_task(
+            c.call_tool("generate_test_video", LONG, progress_callback=progress)
+        )
         await until(lambda: len(seen) >= 2)
         assert seen[0][0] < seen[1][0] and seen[0][1] == 600 and ffmpegs(out)
         call.cancel()
@@ -112,19 +131,35 @@ async def test_progress_is_reported_and_call_cancel_stops_ffmpeg(env):
 async def test_server_shutdown_stops_jobs(env, clip):
     """Over real stdio: the client hangs up while a job runs; no FFmpeg and no file survive."""
     out = limits(env)
-    params = StdioServerParameters(command=sys.executable, args=["-m", "fast_mcp_gears"], env=dict(os.environ))
+    params = StdioServerParameters(
+        command=sys.executable, args=["-m", "fast_mcp_gears"], env=dict(os.environ)
+    )
     async with Client(params) as c:
-        r = await c.call_tool("transcode_video", {
-            "source": clip("long120.mp4").name, "output": "t.mp4", "background": True,
-            "filters": [{"op": "scale", "w": 3840, "h": 2160}]})
+        r = await c.call_tool(
+            "transcode_video",
+            {
+                "source": clip("long120.mp4").name,
+                "output": "t.mp4",
+                "background": True,
+                "filters": [{"op": "scale", "w": 3840, "h": 2160}],
+            },
+        )
         assert not r.is_error, r.content[0].text
         await until(lambda: any("t.mp4" in p for p in ffmpegs(out)))
     await until(lambda: not ffmpegs(out))
     assert not [p for p in out.iterdir() if "t.mp4" in p.name]
 
 
-@pytest.mark.parametrize("tool", ["stabilize_video", "package_adaptive_stream", "analyze_video",
-                                  "vidstab detect", "vidstab transform"])
+@pytest.mark.parametrize(
+    "tool",
+    [
+        "stabilize_video",
+        "package_adaptive_stream",
+        "analyze_video",
+        "vidstab detect",
+        "vidstab transform",
+    ],
+)
 async def test_close_stops_frame_and_streamgear_jobs(client, clip, tool):
     out = config.settings().output_dir
     args = {"source": clip("long120.mp4").name, "background": True}
@@ -138,7 +173,10 @@ async def test_close_stops_frame_and_streamgear_jobs(client, clip, tool):
     elif tool == "stabilize_video":
         args["output"] = "s.mp4"
     elif tool == "package_adaptive_stream":
-        args |= {"output_dir": "pkg", "ladder": [{"resolution": "3840x2880", "video_bitrate": "9M"}]}
+        args |= {
+            "output_dir": "pkg",
+            "ladder": [{"resolution": "3840x2880", "video_bitrate": "9M"}],
+        }
     r = await client.call_tool(tool, args)
     assert not r.is_error, r.content[0].text
     sid = r.structured_content["session_id"]
@@ -161,7 +199,9 @@ async def test_limits_queue_and_expiry(env):
     first, second = jobs.start("a", wait), jobs.start("b", wait)
     try:
         await until(lambda: started)
-        assert first.status == "running" and second.status == "queued" and len(started) == 1  # FMM_MAX_JOBS
+        assert (
+            first.status == "running" and second.status == "queued" and len(started) == 1
+        )  # FMM_MAX_JOBS
         with pytest.raises(ToolError, match="FMM_MAX_SESSIONS"):
             jobs.start("c", wait)
         second.stop()  # never ran

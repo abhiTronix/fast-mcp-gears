@@ -27,9 +27,8 @@ from websockets.exceptions import InvalidStatus
 
 from fast_mcp_gears import config, jobs, server
 from fast_mcp_gears.tools import live
-
-from .conftest import FFMPEG
-from .test_jobs import ffmpegs, until
+from tests.conftest import FFMPEG
+from tests.test_jobs import ffmpegs, until
 
 pytestmark = pytest.mark.anyio
 
@@ -67,13 +66,35 @@ async def close(client: Client, session: dict) -> dict:
 
 
 def probe(path: str | Path) -> str:
-    return subprocess.run([FFMPEG, "-hide_banner", "-i", str(path)], capture_output=True, text=True).stderr
+    return subprocess.run(
+        [FFMPEG, "-hide_banner", "-i", str(path)], capture_output=True, text=True
+    ).stderr
 
 
 def duration(path: str | Path) -> float:
-    run = subprocess.run([FFMPEG, "-v", "error", "-i", str(path), "-map", "0:v", "-f", "null", "-progress", "-", "-"],
-                         capture_output=True, text=True, check=True)
-    return int([x for x in run.stdout.splitlines() if x.startswith("out_time_us=")][-1].split("=")[1]) / 1e6
+    run = subprocess.run(
+        [
+            FFMPEG,
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-map",
+            "0:v",
+            "-f",
+            "null",
+            "-progress",
+            "-",
+            "-",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return (
+        int([x for x in run.stdout.splitlines() if x.startswith("out_time_us=")][-1].split("=")[1])
+        / 1e6
+    )
 
 
 def get(url: str, **headers: str) -> tuple[bytes, dict[str, str]]:
@@ -88,27 +109,47 @@ def free_port() -> int:
 
 async def test_tools_and_prompt_are_registered(c):
     tools = {t.name: t for t in (await c.list_tools()).tools}
-    assert {"open_source", "read_frames", "start_recording", "monitor_stream", "start_restream",
-            "start_live_adaptive_stream", "serve_directory", "start_preview_server",
-            "start_webrtc_server"} <= set(tools)
-    assert not {"record_screen", "start_virtual_camera"} & set(tools)  # only with FMM_ALLOW_DEVICES
+    assert {
+        "open_source",
+        "read_frames",
+        "start_recording",
+        "monitor_stream",
+        "start_restream",
+        "start_live_adaptive_stream",
+        "serve_directory",
+        "start_preview_server",
+        "start_webrtc_server",
+    } <= set(tools)
+    assert not {"record_screen", "start_virtual_camera"} & set(
+        tools
+    )  # only with FMM_ALLOW_DEVICES
     assert all(t.output_schema and t.description for t in tools.values())
-    text = (await c.get_prompt("go_live", {"source": "a", "destination": "b"})).messages[0].content.text
+    text = (
+        (await c.get_prompt("go_live", {"source": "a", "destination": "b"}))
+        .messages[0]
+        .content.text
+    )
     assert "start_restream" in text and "confirm" in text
 
 
 async def test_open_read_and_close(c):
     s = await call(c, "open_source", source=PATTERN, resolution="160x120", fps=20)
     assert s["status"] == "running" and s["result"]["width"] == 160 and s["result"]["fps"] == 20
-    r = await c.call_tool("read_frames", {"session_id": s["session_id"], "count": 3, "interval_ms": 300})
+    r = await c.call_tool(
+        "read_frames", {"session_id": s["session_id"], "count": 3, "interval_ms": 300}
+    )
     assert r.content[0].type == "image" and len(r.structured_content["at_sec"]) == 3
     assert np.diff(r.structured_content["at_sec"]).min() >= 0.29
-    r = await c.call_tool("read_frames", {
-        "session_id": s["session_id"], "count": 2, "interval_ms": 300, "return_as": "images"})
+    r = await c.call_tool(
+        "read_frames",
+        {"session_id": s["session_id"], "count": 2, "interval_ms": 300, "return_as": "images"},
+    )
     a, b = (x.data for x in r.content if x.type == "image")
     assert a != b  # the picture moves
     live_now = (await call(c, "get_session", session_id=s["session_id"]))["result"]
-    assert live_now["frames"] > 10 and 14 < live_now["measured_fps"] < 32  # includes the catch-up at the start
+    assert (
+        live_now["frames"] > 10 and 14 < live_now["measured_fps"] < 32
+    )  # includes the catch-up at the start
     assert (await close(c, s))["status"] == "completed"
     assert "Unknown or expired" in await fails(c, "read_frames", session_id=s["session_id"])
 
@@ -119,7 +160,9 @@ async def test_open_file_stabilized_ends_by_itself(c, clip, mode):
     s = await call(c, "open_source", source="shaky.mp4", stabilize=mode)
     await until(lambda: jobs.get(s["session_id"]).done)
     done = await call(c, "get_session", session_id=s["session_id"])
-    assert done["status"] == "completed" and done["result"]["frames"] >= (55 if mode == "kalman" else 34)
+    assert done["status"] == "completed" and done["result"]["frames"] >= (
+        55 if mode == "kalman" else 34
+    )
     assert 1.5 < done["elapsed_sec"] < 8  # real time, not as fast as possible
     assert "has ended" in await fails(c, "read_frames", session_id=s["session_id"])
 
@@ -135,10 +178,14 @@ async def test_bad_sources_and_arguments(c, clip):
     await fails(c, "open_source", source=dead)
     assert "either source or session_id" in await fails(c, "start_recording", output="x.mp4")
     assert "either source or session_id" in await fails(
-        c, "start_recording", output="x.mp4", source="basic.mp4", session_id="y")
+        c, "start_recording", output="x.mp4", source="basic.mp4", session_id="y"
+    )
     assert "FMM_ALLOW_DEVICES" in await fails(
-        c, "start_recording", output="x.mp4", source="basic.mp4", microphone="default")
-    await fails(c, "start_recording", output="x.mp4", source="basic.mp4", microphone="tee:0,'|touch x',raw")
+        c, "start_recording", output="x.mp4", source="basic.mp4", microphone="default"
+    )
+    await fails(
+        c, "start_recording", output="x.mp4", source="basic.mp4", microphone="tee:0,'|touch x',raw"
+    )
     assert "not a folder in the output" in await fails(c, "serve_directory", directory="../..")
     assert not jobs.all_jobs()
 
@@ -153,7 +200,9 @@ async def test_record_session_and_lasting_length(c):
     assert done["status"] == "completed" and done["result"]["path"] == str(out / "live.mp4")
     assert abs(duration(out / "live.mp4") - done["elapsed_sec"]) < 1
     # a limit ends it by itself; closing the source ends a recording and keeps its file
-    timed = await call(c, "start_recording", output="timed.mkv", session_id=s["session_id"], max_duration=1)
+    timed = await call(
+        c, "start_recording", output="timed.mkv", session_id=s["session_id"], max_duration=1
+    )
     await until(lambda: jobs.get(timed["session_id"]).done)
     assert 0.8 < duration(out / "timed.mkv") < 1.3
     rec = await call(c, "start_recording", output="cut.mp4", session_id=s["session_id"])
@@ -170,7 +219,9 @@ async def test_record_source_copies_with_audio(c, clip):
     await until(lambda: jobs.get(rec["session_id"]).done)
     info = probe(config.settings().output_dir / "copy.mkv")
     assert "h264" in info and "aac" in info
-    assert "already exists" in await fails(c, "start_recording", output="copy.mkv", source="basic.mp4")
+    assert "already exists" in await fails(
+        c, "start_recording", output="copy.mkv", source="basic.mp4"
+    )
 
 
 async def test_monitor_stream(c, clip):
@@ -179,17 +230,45 @@ async def test_monitor_stream(c, clip):
     r = await c.call_tool("monitor_stream", {"source": "long.mp4", "duration_sec": 5})
     h = r.structured_content["result"]
     assert not r.is_error and r.content[0].type == "image"
-    assert h["healthy"] and h["frames"] > 130 and 28 < h["measured_fps"] < 33 and h["watched_sec"] == 5, h
+    assert (
+        h["healthy"]
+        and h["frames"] > 130
+        and 28 < h["measured_fps"] < 33
+        and h["watched_sec"] == 5
+    ), h
     h = (await call(c, "monitor_stream", source="black.mp4", duration_sec=5))["result"]
     (black,) = h["black"]  # its second half; the start of a source is seen a little late
-    assert not h["healthy"] and 0.3 < black["start"] < 1.3 and 0.7 < black["end"] - black["start"] < 1.3, h
+    assert (
+        not h["healthy"]
+        and 0.3 < black["start"] < 1.3
+        and 0.7 < black["end"] - black["start"] < 1.3
+    ), h
 
 
 async def test_monitor_sees_stall_and_reconnect(c):
     """An MPEG-TS server that sends 2 s of video, pauses, sends more, hangs up, and accepts again."""
-    ts = subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=2",
-                         "-c:v", "libx264", "-preset", "ultrafast", "-g", "15", "-f", "mpegts", "-"],
-                        capture_output=True, check=True).stdout
+    ts = subprocess.run(
+        [
+            FFMPEG,
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=320x240:rate=30:duration=2",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-g",
+            "15",
+            "-f",
+            "mpegts",
+            "-",
+        ],
+        capture_output=True,
+        check=True,
+    ).stdout
 
     async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         await reader.readuntil(b"\r\n\r\n")
@@ -227,8 +306,14 @@ def test_monitor_without_frames_fails_cleanly(monkeypatch):
 
 async def test_live_hls_is_served_and_playable(c):
     s = await call(c, "open_source", source=PATTERN)
-    hls = await call(c, "start_live_adaptive_stream", output_dir="hls", session_id=s["session_id"], segment_sec=1,
-                     ladder=[{"resolution": "160x120", "video_bitrate": "100k"}])
+    hls = await call(
+        c,
+        "start_live_adaptive_stream",
+        output_dir="hls",
+        session_id=s["session_id"],
+        segment_sec=1,
+        ladder=[{"resolution": "160x120", "video_bitrate": "100k"}],
+    )
     web = await call(c, "serve_directory", directory="hls")
     (manifest,) = web["result"]["manifests"]
     body, headers = await asyncio.to_thread(get, manifest, Origin="https://player.example")
@@ -260,28 +345,62 @@ async def test_live_hls_is_served_and_playable(c):
 
 async def test_live_dash_from_file_keeps_audio(c, clip):
     src = clip("long.mp4")
-    s = await call(c, "start_live_adaptive_stream", output_dir="dash", source=src.name, format="dash", segment_sec=1)
+    s = await call(
+        c,
+        "start_live_adaptive_stream",
+        output_dir="dash",
+        source=src.name,
+        format="dash",
+        segment_sec=1,
+    )
     assert s["status"] == "running" and s["elapsed_sec"] < 15
     manifest = Path(s["result"]["manifest"]).read_text()
     assert 'type="dynamic"' in manifest and "audio" in manifest
     assert (await close(c, s))["status"] == "completed"
     assert not ffmpegs(config.settings().output_dir)
-    assert "is a directory" in await fails(c, "start_live_adaptive_stream", output_dir="dash", source=src.name)
+    assert "is a directory" in await fails(
+        c, "start_live_adaptive_stream", output_dir="dash", source=src.name
+    )
 
 
 async def test_restream_to_listener_and_key_never_shown(c, clip):
     clip("basic.mp4")
     s = await call(c, "open_source", source=PATTERN)
     clip("vfr.mkv")  # no sound
-    for source in ({"source": "basic.mp4"}, {"source": "basic.mp4", "video_codec": "copy"}, {"source": "vfr.mkv"},
-                   {"session_id": s["session_id"], "max_duration": 4}):
+    for source in (
+        {"source": "basic.mp4"},
+        {"source": "basic.mp4", "video_codec": "copy"},
+        {"source": "vfr.mkv"},
+        {"session_id": s["session_id"], "max_duration": 4},
+    ):
         port, got = free_port(), config.settings().output_dir / f"got{free_port()}.mkv"
-        sink = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-listen", "1", "-i",
-                                 f"rtmp://127.0.0.1:{port}/live/{KEY}", "-c", "copy", str(got)])
+        sink = subprocess.Popen(
+            [
+                FFMPEG,
+                "-v",
+                "error",
+                "-y",
+                "-listen",
+                "1",
+                "-i",
+                f"rtmp://127.0.0.1:{port}/live/{KEY}",
+                "-c",
+                "copy",
+                str(got),
+            ]
+        )
         try:
             end = time.monotonic() + 15
-            while (r := await c.call_tool("start_restream", {  # until the listener is up
-                    "url": f"rtmp://127.0.0.1:{port}/live", "stream_key_ref": "TEST", **source})).is_error:
+            while (
+                r := await c.call_tool(
+                    "start_restream",
+                    {  # until the listener is up
+                        "url": f"rtmp://127.0.0.1:{port}/live",
+                        "stream_key_ref": "TEST",
+                        **source,
+                    },
+                )
+            ).is_error:
                 assert time.monotonic() < end and KEY not in str(r), r.content[0].text
                 await asyncio.sleep(0.3)
             assert KEY not in str(r)
@@ -298,19 +417,34 @@ async def test_restream_to_listener_and_key_never_shown(c, clip):
     for source in ({"source": "basic.mp4"}, {"session_id": s["session_id"]}):
         said = await fails(c, "start_restream", url=dead, stream_key_ref="TEST", **source)
         assert "refused" in said or "Error number -138" in said  # Windows: timed out
-    assert "Known: ['TEST']" in await fails(c, "start_restream", url=dead, stream_key_ref="NOPE", source="basic.mp4")
+    assert "Known: ['TEST']" in await fails(
+        c, "start_restream", url=dead, stream_key_ref="NOPE", source="basic.mp4"
+    )
     for bad in ("http://127.0.0.1/x", "file:///tmp/x", "rtmp://{key}.example/x"):
         await fails(c, "start_restream", url=bad, stream_key_ref="TEST", source="basic.mp4")
 
 
-@pytest.mark.skipif("FMM_TEST_MEDIAMTX" not in os.environ, reason="needs a mediamtx server; set its host")
-@pytest.mark.parametrize("push", ["rtmp://{host}:1935", "rtsp://{host}:8554", "srt://{host}:8890?streamid=publish:{key}"])
+@pytest.mark.skipif(
+    "FMM_TEST_MEDIAMTX" not in os.environ, reason="needs a mediamtx server; set its host"
+)
+@pytest.mark.parametrize(
+    "push",
+    ["rtmp://{host}:1935", "rtsp://{host}:8554", "srt://{host}:8890?streamid=publish:{key}"],
+)
 async def test_restream_through_mediamtx(c, push):
     host = os.environ["FMM_TEST_MEDIAMTX"]
     s = await call(c, "open_source", source=PATTERN)
-    r = await call(c, "start_restream", session_id=s["session_id"], stream_key_ref="TEST",
-                   url=push.replace("{host}", host))
-    r2 = await c.call_tool("monitor_stream", {"source": f"rtsp://{host}:8554/{KEY}", "duration_sec": 6, "stall_sec": 2})
+    r = await call(
+        c,
+        "start_restream",
+        session_id=s["session_id"],
+        stream_key_ref="TEST",
+        url=push.replace("{host}", host),
+    )
+    r2 = await c.call_tool(
+        "monitor_stream",
+        {"source": f"rtsp://{host}:8554/{KEY}", "duration_sec": 6, "stall_sec": 2},
+    )
     assert not r2.is_error, r2.content
     h = r2.structured_content["result"]
     assert h["frames"] > 120 and not h["stalls"] and not h["reconnects"], h
@@ -348,17 +482,24 @@ async def test_preview_h264_over_websocket(c, clip):
         assert (await asyncio.wait_for(viewer.recv(), 15)).startswith((b"\0\0\0\1", b"\0\0\1"))
     assert (await close(c, p))["status"] == "completed"
     s = await call(c, "open_source", source=PATTERN)
-    assert "needs source" in await fails(c, "start_preview_server", session_id=s["session_id"], mode="h264")
+    assert "needs source" in await fails(
+        c, "start_preview_server", session_id=s["session_id"], mode="h264"
+    )
     await close(c, s)
 
 
 def post(url: str, body: dict, **headers: str) -> tuple[int, bytes]:
-    request = urllib.request.Request(url, json.dumps(body).encode(), {"content-type": "application/json", **headers})
+    request = urllib.request.Request(
+        url, json.dumps(body).encode(), {"content-type": "application/json", **headers}
+    )
     try:
         with urllib.request.urlopen(request, timeout=15) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
-        return e.code, b""  # a refused request is not read, so the connection may be reset under its answer
+        return (
+            e.code,
+            b"",
+        )  # a refused request is not read, so the connection may be reset under its answer
 
 
 @pytest.mark.parametrize("codec", ["auto", "h264"])
@@ -376,7 +517,9 @@ async def test_webrtc(c, codec):
         viewer.addTransceiver("video", direction="recvonly")
         await viewer.setLocalDescription(await viewer.createOffer())
         offer = {"sdp": viewer.localDescription.sdp, "type": "offer"}
-        assert (await asyncio.to_thread(post, f"{url}offer", offer, origin="http://evil.example"))[0] == 403
+        assert (await asyncio.to_thread(post, f"{url}offer", offer, origin="http://evil.example"))[
+            0
+        ] == 403
         status, answer = await asyncio.to_thread(post, f"{url}offer", offer)
         assert status == 200
         answer = json.loads(answer)
@@ -394,10 +537,14 @@ async def test_webrtc_refuses_private_ice_servers_and_unknown_secrets(c, env):
     pytest.importorskip("aiortc", reason="needs the live extra")
     s = (await call(c, "open_source", source=PATTERN))["session_id"]
     turn = {"url": "turn:127.0.0.1", "username": "me", "credential_ref": "NOPE"}
-    assert "FMM_SECRET_NOPE" in await fails(c, "start_webrtc_server", session_id=s, ice_servers=[turn])
+    assert "FMM_SECRET_NOPE" in await fails(
+        c, "start_webrtc_server", session_id=s, ice_servers=[turn]
+    )
     env.setenv("FMM_ALLOW_PRIVATE_URLS", "0")
     config.settings.cache_clear()
-    assert "FMM_ALLOW_PRIVATE_URLS" in await fails(c, "start_webrtc_server", session_id=s, ice_servers=[turn])
+    assert "FMM_ALLOW_PRIVATE_URLS" in await fails(
+        c, "start_webrtc_server", session_id=s, ice_servers=[turn]
+    )
 
 
 class FakePiGear(PiGear):
@@ -424,7 +571,9 @@ async def test_pi_camera(c, env):
     assert "FMM_ALLOW_DEVICES" in await fails(c, "open_source", source=source)
     env.setenv("FMM_ALLOW_DEVICES", "1")
     config.settings.cache_clear()
-    assert "Cannot open Pi camera 0" in await fails(c, "open_source", source=source)  # no picamera2 here
+    assert "Cannot open Pi camera 0" in await fails(
+        c, "open_source", source=source
+    )  # no picamera2 here
     env.setattr(live, "PiGear", FakePiGear)
     s = await call(c, "open_source", source=source, resolution="320x240")
     r = await call(c, "read_frames", session_id=s["session_id"])
@@ -440,7 +589,8 @@ async def test_virtual_camera_without_the_module(env):
     async with Client(server.build()) as client:
         s = await call(client, "open_source", source=PATTERN)
         assert "modprobe v4l2loopback video_nr=250" in await fails(
-            client, "start_virtual_camera", session_id=s["session_id"], device=250)
+            client, "start_virtual_camera", session_id=s["session_id"], device=250
+        )
 
 
 async def test_idle_and_lifetime_limits(c, env):
@@ -448,7 +598,9 @@ async def test_idle_and_lifetime_limits(c, env):
     config.settings.cache_clear()
     s = await call(c, "open_source", source=PATTERN)
     job = jobs.get(s["session_id"])
-    rec = await call(c, "start_recording", output="busy.mp4", session_id=s["session_id"], max_duration=5)
+    rec = await call(
+        c, "start_recording", output="busy.mp4", session_id=s["session_id"], max_duration=5
+    )
     await until(lambda: jobs.get(rec["session_id"]).done)  # a recording keeps its source in use
     assert not job.done
     await until(lambda: job.done, 10)
@@ -485,7 +637,9 @@ async def test_server_end_finishes_live_sessions(env, how):
     env.setenv("FMM_TOOLSETS", "live")
     config.settings.cache_clear()
     out = config.settings().output_dir
-    params = StdioServerParameters(command=sys.executable, args=["-m", "fast_mcp_gears"], env=dict(os.environ))
+    params = StdioServerParameters(
+        command=sys.executable, args=["-m", "fast_mcp_gears"], env=dict(os.environ)
+    )
     killed = False
     try:
         async with Client(params) as c:
@@ -493,9 +647,14 @@ async def test_server_end_finishes_live_sessions(env, how):
             await call(c, "start_recording", output="end.mp4", session_id=s["session_id"])
             await asyncio.sleep(1)
             if how == "SIGTERM":
-                ps = subprocess.run(["ps", "-wweo", "pid=,ppid=,args="], capture_output=True, text=True).stdout
-                (pid,) = [int(x.split()[0]) for x in ps.splitlines()
-                          if int(x.split()[1]) == os.getpid() and "-m fast_mcp_gears" in x]
+                ps = subprocess.run(
+                    ["ps", "-wweo", "pid=,ppid=,args="], capture_output=True, text=True
+                ).stdout
+                (pid,) = [
+                    int(x.split()[0])
+                    for x in ps.splitlines()
+                    if int(x.split()[1]) == os.getpid() and "-m fast_mcp_gears" in x
+                ]
                 os.kill(pid, signal.SIGTERM)
                 killed = True
                 await until((out / "end.mp4").exists)
@@ -522,14 +681,22 @@ async def test_key_cannot_reach_the_host_name(c):
         live._destination("rtmp://{key}.example/app", "TEST")
 
 
-@pytest.mark.skipif(not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")), reason="no display")
+@pytest.mark.skipif(
+    not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")), reason="no display"
+)
 async def test_record_screen(env):
     env.setenv("FMM_TOOLSETS", "live")
     env.setenv("FMM_ALLOW_DEVICES", "1")
     config.settings.cache_clear()
     async with Client(server.build()) as c:
-        r = await call(c, "record_screen", output="s.mp4", max_duration=1, fps=10,
-                       region={"left": 0, "top": 0, "width": 64, "height": 48})
+        r = await call(
+            c,
+            "record_screen",
+            output="s.mp4",
+            max_duration=1,
+            fps=10,
+            region={"left": 0, "top": 0, "width": 64, "height": 48},
+        )
         await until(lambda: jobs.get(r["session_id"]).done)
         path = (await call(c, "get_session", session_id=r["session_id"]))["result"]["path"]
         assert "64x48" in probe(path) and 0.8 < duration(path) < 1.2

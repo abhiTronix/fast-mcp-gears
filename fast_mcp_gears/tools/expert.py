@@ -13,9 +13,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult
 from pydantic import BaseModel, ConfigDict, Field
 
-from .. import jobs, media, safety
-from ..jobs import JobStatus
-from . import (
+from fast_mcp_gears import jobs, media, safety
+from fast_mcp_gears.jobs import JobStatus
+from fast_mcp_gears.tools import (
     OUTPUT_DOC,
     READ_ONLY_OPEN,
     SOURCE_DOC,
@@ -27,23 +27,35 @@ from . import (
     run,
     staged,
 )
-from . import output as _output
-from . import source as _source
-from .frames import MaxDim
+from fast_mcp_gears.tools import output as _output
+from fast_mcp_gears.tools import source as _source
+from fast_mcp_gears.tools.frames import MaxDim
 
-Options = Annotated[list[str], Field(max_length=200, description=(
-    "FFmpeg options, one list item per word and without shell quotes: [\"-vf\", \"hflip\", \"-an\"]. "
-    "Options and filters that open other files are refused"))]
+Options = Annotated[
+    list[str],
+    Field(
+        max_length=200,
+        description=(
+            'FFmpeg options, one list item per word and without shell quotes: ["-vf", "hflip", "-an"]. '
+            "Options and filters that open other files are refused"
+        ),
+    ),
+]
 
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source: str = Field(description=SOURCE_DOC)
-    options: Options = Field([], description="FFmpeg options for this input, such as [\"-ss\", \"5\"]")
+    options: Options = Field([], description='FFmpeg options for this input, such as ["-ss", "5"]')
 
 
-Inputs = Annotated[list[Input], Field(
-    max_length=16, description="In the order of their numbers in filter graphs. None for a graph that makes its own")]
+Inputs = Annotated[
+    list[Input],
+    Field(
+        max_length=16,
+        description="In the order of their numbers in filter graphs. None for a graph that makes its own",
+    ),
+]
 
 
 async def _inputs(inputs: list[Input]) -> list[str]:
@@ -56,14 +68,18 @@ async def _inputs(inputs: list[Input]) -> list[str]:
 
 class FFmpegRun(BaseModel):
     file: OutputFile | None = Field(description="null when no output was asked for")
-    log: str = Field(description="The end of FFmpeg's log, where measuring filters print their results")
+    log: str = Field(
+        description="The end of FFmpeg's log, where measuring filters print their results"
+    )
 
 
 async def run_ffmpeg(
     ctx: Context,
     inputs: Inputs,
     options: Options,
-    output: Annotated[str | None, Field(description=f"{OUTPUT_DOC} Without it only the log comes back")] = None,
+    output: Annotated[
+        str | None, Field(description=f"{OUTPUT_DOC} Without it only the log comes back")
+    ] = None,
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[FFmpegRun]]:
@@ -97,10 +113,16 @@ async def decode_custom(
     ctx: Context,
     inputs: Inputs,
     options: Options,
-    count: Annotated[int, Field(
-        ge=1, le=16, description="Pictures to return; add fps=1 to the filter to space them")] = 9,
-    return_as: Annotated[Literal["contact_sheet", "images"], Field(
-        description="contact_sheet = one numbered grid image")] = "contact_sheet",
+    count: Annotated[
+        int,
+        Field(
+            ge=1, le=16, description="Pictures to return; add fps=1 to the filter to space them"
+        ),
+    ] = 9,
+    return_as: Annotated[
+        Literal["contact_sheet", "images"],
+        Field(description="contact_sheet = one numbered grid image"),
+    ] = "contact_sheet",
     max_dim: MaxDim = 768,
 ) -> Annotated[CallToolResult, JobStatus[Decoded]]:
     """See the first pictures that your own FFmpeg filter graph makes, without writing a file. Use it to try a
@@ -110,8 +132,20 @@ async def decode_custom(
 
     def work(job: jobs.Job):
         with tempfile.TemporaryDirectory(prefix="fmm-decode-") as folder:
-            run([*args, "-frames:v", str(count), "-f", "image2", "-c:v", "png", f"{folder}/%02d.png"],
-                job.report, job.cancel)
+            run(
+                [
+                    *args,
+                    "-frames:v",
+                    str(count),
+                    "-f",
+                    "image2",
+                    "-c:v",
+                    "png",
+                    f"{folder}/%02d.png",
+                ],
+                job.report,
+                job.cancel,
+            )
             job.check()
             frames = [cv2.imread(str(p), cv2.IMREAD_COLOR) for p in sorted(Path(folder).iterdir())]
         if not frames:

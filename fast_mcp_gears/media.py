@@ -67,13 +67,22 @@ def contact_sheet(
     for i, frame in enumerate(frames):
         h, w = frame.shape[:2]
         scale = min(cell_w / w, cell_h / h)
-        small = cv2.resize(frame, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+        small = cv2.resize(
+            frame,
+            (max(1, round(w * scale)), max(1, round(h * scale))),
+            interpolation=cv2.INTER_AREA,
+        )
         r, c = divmod(i, cols)
         y = r * cell_h + (cell_h - small.shape[0]) // 2
         x = c * cell_w + (cell_w - small.shape[1]) // 2
         sheet[y : y + small.shape[0], x : x + small.shape[1]] = small
         if labels:
             org = (c * cell_w + 6, (r + 1) * cell_h - 8)
-            for color, thick in (((0, 0, 0), 3), ((255, 255, 255), 1)):  # outlined, readable on any frame
-                cv2.putText(sheet, labels[i], org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, thick, cv2.LINE_AA)
+            for color, thick in (
+                ((0, 0, 0), 3),
+                ((255, 255, 255), 1),
+            ):  # outlined, readable on any frame
+                cv2.putText(
+                    sheet, labels[i], org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, thick, cv2.LINE_AA
+                )
     return sheet

@@ -56,7 +56,9 @@ def transcoding(src: Path, out: Path) -> None:
 
     def gears(frame_format: str, **extra: str) -> None:
         with tools.decoder(str(src), [], frame_format) as gear:
-            tools.encode(str(out), tools.frames_of(gear), {**codec, "-input_framerate": FPS, **extra})
+            tools.encode(
+                str(out), tools.frames_of(gear), {**codec, "-input_framerate": FPS, **extra}
+            )
 
     print(f"\n| Transcode {SECONDS} s of 1080p to H.264 | Frames per second |\n|---|---|")
     for name, fn in (
@@ -103,8 +105,24 @@ if __name__ == "__main__":
         os.environ.update(FMM_ROOTS=tmp, FMM_TOOLSETS="frames")
         clip = root / "clip.mp4"
         subprocess.run(
-            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size=1920x1080:rate={FPS}:duration={SECONDS}",
-             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(clip)], check=True)
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                f"testsrc2=size=1920x1080:rate={FPS}:duration={SECONDS}",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-pix_fmt",
+                "yuv420p",
+                str(clip),
+            ],
+            check=True,
+        )
         print(f"Python {platform.python_version()}, {os.cpu_count()} CPU threads")
         transcoding(clip, root / "out.mp4")
         asyncio.run(pictures(clip))

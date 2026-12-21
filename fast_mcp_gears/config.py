@@ -30,7 +30,9 @@ class Settings:
     max_jobs: int
     max_live_seconds: int
     http_port: int | None  # None = stdio
-    http_tokens: tuple[str, ...] = field(repr=False)  # each one is a user with sessions of their own
+    http_tokens: tuple[str, ...] = field(
+        repr=False
+    )  # each one is a user with sessions of their own
     secrets: dict[str, str] = field(repr=False)  # never in logs or repr
 
 
@@ -55,13 +57,17 @@ def _http(env: dict[str, str], host: str) -> tuple[int | None, tuple[str, ...]]:
         raise ValueError(f"FMM_HTTP_PORT must be <= 65535, got {port}")
     tokens = tuple(t.strip() for t in env.get("FMM_HTTP_TOKEN", "").split(",") if t.strip())
     if any(len(t) < 16 for t in tokens):
-        raise ValueError("FMM_HTTP_TOKEN needs at least 16 characters; make one with: openssl rand -hex 32")
+        raise ValueError(
+            "FMM_HTTP_TOKEN needs at least 16 characters; make one with: openssl rand -hex 32"
+        )
     try:
         local = host == "localhost" or ipaddress.ip_address(host).is_loopback
     except ValueError:
         local = False
     if port and not tokens and not local:
-        raise ValueError(f"FMM_HTTP_TOKEN is required to serve HTTP on {host}, which is not a loopback address")
+        raise ValueError(
+            f"FMM_HTTP_TOKEN is required to serve HTTP on {host}, which is not a loopback address"
+        )
     return port, tokens
 
 
@@ -97,10 +103,16 @@ def load(env: dict[str, str] | None = None) -> Settings:
     if not _flag(env, "FMM_ALLOW_RAW_FFMPEG"):
         toolsets -= {"expert"}
 
-    secrets = {k.removeprefix(SECRET_PREFIX): v for k, v in env.items() if k.startswith(SECRET_PREFIX) and v}
+    secrets = {
+        k.removeprefix(SECRET_PREFIX): v
+        for k, v in env.items()
+        if k.startswith(SECRET_PREFIX) and v
+    }
     if short := sorted(k for k, v in secrets.items() if len(v) < 8):
         # every copy of a secret in a result is replaced: a short one would mangle paths and URLs too
-        raise ValueError(f"{', '.join(SECRET_PREFIX + k for k in short)} must be at least 8 characters long")
+        raise ValueError(
+            f"{', '.join(SECRET_PREFIX + k for k in short)} must be at least 8 characters long"
+        )
     bind_host = env.get("FMM_BIND_HOST", "127.0.0.1")
     http_port, http_tokens = _http(env, bind_host)
 

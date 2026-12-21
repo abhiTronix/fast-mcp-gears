@@ -17,30 +17,127 @@ _H264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
 
 # name -> ffmpeg args after `-y`; every clip is 2 s at 320x240 unless noted.
 CLIPS: dict[str, list[str]] = {
-    "basic.mp4": ["-f", "lavfi", "-i", _SRC.format(d=2), "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
-                  *_H264, "-c:a", "aac", "-shortest"],
-    "long.mp4": ["-f", "lavfi", "-i", _SRC.format(d=20), "-f", "lavfi", "-i", "sine=duration=20",
-                 *_H264, "-c:a", "aac"],
-    "long120.mp4": ["-f", "lavfi", "-i", _SRC.format(d=120), *_H264],  # for jobs that are closed while running
+    "basic.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=2),
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=2",
+        *_H264,
+        "-c:a",
+        "aac",
+        "-shortest",
+    ],
+    "long.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=20),
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=duration=20",
+        *_H264,
+        "-c:a",
+        "aac",
+    ],
+    "long120.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=120),
+        *_H264,
+    ],  # for jobs that are closed while running
     # every third frame dropped: frame gaps alternate 2/30 s and 1/30 s
-    "vfr.mkv": ["-f", "lavfi", "-i", _SRC.format(d=2), "-vf", "select='not(eq(mod(n,3),1))'",
-                "-fps_mode", "vfr", *_H264],
+    "vfr.mkv": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=2),
+        "-vf",
+        "select='not(eq(mod(n,3),1))'",
+        "-fps_mode",
+        "vfr",
+        *_H264,
+    ],
     # 1 s of test pattern, then 1 s of black
-    "black.mp4": ["-f", "lavfi", "-i", _SRC.format(d=1), "-f", "lavfi", "-i",
-                  "color=c=black:size=320x240:rate=30:duration=1",
-                  "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0", *_H264],
+    "black.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=1),
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=black:size=320x240:rate=30:duration=1",
+        "-filter_complex",
+        "[0:v][1:v]concat=n=2:v=1:a=0",
+        *_H264,
+    ],
     # synthetic camera shake: a 320x240 window wandering over a 400x300 source
-    "shaky.mp4": ["-f", "lavfi", "-i", "testsrc2=size=400x300:rate=30:duration=2",
-                  "-vf", "crop=320:240:'40+30*sin(n*1.3)':'30+25*cos(n*1.7)'", *_H264],
+    "shaky.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=400x300:rate=30:duration=2",
+        "-vf",
+        "crop=320:240:'40+30*sin(n*1.3)':'30+25*cos(n*1.7)'",
+        *_H264,
+    ],
     # top-field-first interlaced, 30 frames/s from a 60 fps source
-    "interlaced.mp4": ["-f", "lavfi", "-i", "testsrc2=size=320x240:rate=60:duration=2",
-                       "-vf", "interlace=scan=tff,setfield=tff", *_H264, "-flags", "+ildct+ilme"],
+    "interlaced.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=60:duration=2",
+        "-vf",
+        "interlace=scan=tff,setfield=tff",
+        *_H264,
+        "-flags",
+        "+ildct+ilme",
+    ],
     # a keyframe exactly every 15 frames
-    "gop.mp4": ["-f", "lavfi", "-i", _SRC.format(d=2), *_H264, "-g", "15", "-keyint_min", "15", "-sc_threshold", "0"],
+    "gop.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=2),
+        *_H264,
+        "-g",
+        "15",
+        "-keyint_min",
+        "15",
+        "-sc_threshold",
+        "0",
+    ],
     # 1 s of test pattern, then its last frame held for 1 s
-    "frozen.mp4": ["-f", "lavfi", "-i", _SRC.format(d=1), "-vf", "tpad=stop_mode=clone:stop_duration=1", *_H264],
-    "two_streams.mkv": ["-f", "lavfi", "-i", _SRC.format(d=2), "-f", "lavfi", "-i",
-                        "smptebars=size=320x240:rate=30:duration=2", "-map", "0:v", "-map", "1:v", *_H264],
+    "frozen.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=1),
+        "-vf",
+        "tpad=stop_mode=clone:stop_duration=1",
+        *_H264,
+    ],
+    "two_streams.mkv": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=2),
+        "-f",
+        "lavfi",
+        "-i",
+        "smptebars=size=320x240:rate=30:duration=2",
+        "-map",
+        "0:v",
+        "-map",
+        "1:v",
+        *_H264,
+    ],
 }
 
 
@@ -75,9 +172,20 @@ def env(monkeypatch: pytest.MonkeyPatch, media_root: Path, tmp_path: Path) -> py
     """
     monkeypatch.setenv("FMM_ROOTS", str(media_root))
     monkeypatch.setenv("FMM_OUTPUT_DIR", str(tmp_path / "out"))
-    for var in ("FMM_TOOLSETS", "FMM_ALLOW_PRIVATE_URLS", "FMM_ALLOW_DEVICES", "FMM_ALLOW_RAW_FFMPEG",
-                "FMM_MAX_SYNC_SECONDS", "FMM_MAX_JOBS", "FMM_MAX_SESSIONS", "FMM_SESSION_TTL", "FMM_MAX_LIVE_SECONDS",
-                "FMM_HTTP_PORT", "FMM_HTTP_TOKEN", "FMM_BIND_HOST"):
+    for var in (
+        "FMM_TOOLSETS",
+        "FMM_ALLOW_PRIVATE_URLS",
+        "FMM_ALLOW_DEVICES",
+        "FMM_ALLOW_RAW_FFMPEG",
+        "FMM_MAX_SYNC_SECONDS",
+        "FMM_MAX_JOBS",
+        "FMM_MAX_SESSIONS",
+        "FMM_SESSION_TTL",
+        "FMM_MAX_LIVE_SECONDS",
+        "FMM_HTTP_PORT",
+        "FMM_HTTP_TOKEN",
+        "FMM_BIND_HOST",
+    ):
         monkeypatch.delenv(var, raising=False)
     config.settings.cache_clear()
     yield monkeypatch

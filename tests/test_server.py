@@ -23,9 +23,27 @@ VERBS = {"probe", "grab", "extract", "trim", "stabilize", "compose", "transcode"
 
 GROUP_TOOLS = {
     "inspect": {"system_info", "list_ffmpeg_capabilities", "probe_media", "list_capture_devices"},
-    "frames": {"grab_frame", "extract_frames", "extract_keyframes", "frame_timeline", "analyze_video", "storyboard"},
-    "edit": {"trim_video", "video_to_gif", "generate_test_video", "extract_audio", "replace_audio", "images_to_video",
-             "transcode_video", "stabilize_video", "compose_videos", "add_watermark", "package_adaptive_stream"},
+    "frames": {
+        "grab_frame",
+        "extract_frames",
+        "extract_keyframes",
+        "frame_timeline",
+        "analyze_video",
+        "storyboard",
+    },
+    "edit": {
+        "trim_video",
+        "video_to_gif",
+        "generate_test_video",
+        "extract_audio",
+        "replace_audio",
+        "images_to_video",
+        "transcode_video",
+        "stabilize_video",
+        "compose_videos",
+        "add_watermark",
+        "package_adaptive_stream",
+    },
 }
 SESSION_TOOLS = {"get_session", "list_sessions", "close_session"}  # registered with every group
 
@@ -51,7 +69,9 @@ async def test_system_info(client, media_root):
     assert info["toolsets"] == ["edit", "frames", "inspect"]
 
 
-@pytest.mark.parametrize("kind", ["encoders", "decoders", "demuxers", "pixfmts", "protocols", "hwaccels", "filters"])
+@pytest.mark.parametrize(
+    "kind", ["encoders", "decoders", "demuxers", "pixfmts", "protocols", "hwaccels", "filters"]
+)
 async def test_list_ffmpeg_capabilities(client, kind):
     r = await client.call_tool("list_ffmpeg_capabilities", {"kind": kind})
     assert not r.is_error
@@ -62,11 +82,15 @@ async def test_list_ffmpeg_capabilities(client, kind):
 
 
 async def test_capability_filter_and_bpp(client):
-    r = await client.call_tool("list_ffmpeg_capabilities", {"kind": "pixfmts", "filter": "YUV420P"})
+    r = await client.call_tool(
+        "list_ffmpeg_capabilities", {"kind": "pixfmts", "filter": "YUV420P"}
+    )
     sc = r.structured_content
     assert "yuv420p" in sc["items"] and sc["bits_per_pixel"]["yuv420p"] == 12
     assert all("yuv420p" in i for i in sc["items"])
-    sc = (await client.call_tool("list_ffmpeg_capabilities", {"kind": "encoders", "filter": "264"})).structured_content
+    sc = (
+        await client.call_tool("list_ffmpeg_capabilities", {"kind": "encoders", "filter": "264"})
+    ).structured_content
     assert "libx264" in sc["items"]
 
 
@@ -79,8 +103,12 @@ async def test_toolsets_gate_registration(env):
     env.setenv("FMM_TOOLSETS", "frames")
     config.settings.cache_clear()
     async with Client(server.build()) as c:
-        assert {t.name for t in (await c.list_tools()).tools} == GROUP_TOOLS["frames"] | SESSION_TOOLS
-        assert {p.name for p in (await c.list_prompts()).prompts} == set()  # each needs inspect too
+        assert {t.name for t in (await c.list_tools()).tools} == GROUP_TOOLS[
+            "frames"
+        ] | SESSION_TOOLS
+        assert {
+            p.name for p in (await c.list_prompts()).prompts
+        } == set()  # each needs inspect too
 
 
 async def test_errors_are_redacted(env, caplog):
@@ -120,7 +148,12 @@ async def test_resources(client, env):
     (out / "sub" / "a b.bin").write_bytes(b"\x00\x01")
     r = await client.read_resource("fmm://outputs/sub/a%20b.bin")
     assert base64.b64decode(r.contents[0].blob) == b"\x00\x01"
-    for uri in ("fmm://outputs/../secret", "fmm://outputs/%2E%2E/secret", "fmm://outputs/missing.bin", "fmm://outputs/sub"):
+    for uri in (
+        "fmm://outputs/../secret",
+        "fmm://outputs/%2E%2E/secret",
+        "fmm://outputs/missing.bin",
+        "fmm://outputs/sub",
+    ):
         with pytest.raises(MCPError):
             await client.read_resource(uri)
 
@@ -133,7 +166,9 @@ async def test_prompts(client):
         text = (await client.get_prompt(name, {"source": "a b.mp4"})).messages[0].content.text
         assert "'a b.mp4'" in text
         # every tool a prompt names exists
-        named = {w for w in re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", text) if w.split("_")[0] in VERBS}
+        named = {
+            w for w in re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", text) if w.split("_")[0] in VERBS
+        }
         assert named and named <= tools, name
 
 

@@ -20,7 +20,11 @@ _supported = functools.cache(get_supported_vencoders)
 
 
 def options(
-    codec: str, hw: str = "none", crf: int | None = None, bitrate: str | None = None, preset: str | None = None
+    codec: str,
+    hw: str = "none",
+    crf: int | None = None,
+    bitrate: str | None = None,
+    preset: str | None = None,
 ) -> tuple[list[str], list[str], list[str]]:
     """`(options before -i, extra filters, encoder options)`. Frames stay in system memory between
     decoder, filters and encoder, so every typed filter works with every `hw`.
@@ -45,7 +49,9 @@ def options(
         "av1": ["-preset", "8"],
         "vp9": ["-deadline", "good", "-cpu-used", "4", "-row-mt", "1"],
     }[codec]
-    rate = ["-b:v", bitrate] if bitrate else ["-crf", q, *(["-b:v", "0"] if codec == "vp9" else [])]
+    rate = (
+        ["-b:v", bitrate] if bitrate else ["-crf", q, *(["-b:v", "0"] if codec == "vp9" else [])]
+    )
     return [], [], [*name, *speed, *rate, "-pix_fmt", "yuv420p"]
 
 
@@ -65,18 +71,42 @@ def problem(ffmpeg: str, hw: str, codec: str) -> str | None:
     if hw == "none" or (ffmpeg, hw, codec) in _working:
         return None
     pre, filters, encoder = options(codec, hw)
-    cmd = [ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", *pre,
-           "-f", "lavfi", "-i", "color=size=320x240:rate=10:duration=0.5",
-           *(["-vf", ",".join(filters)] if filters else []), *encoder, "-f", "null", "-"]
+    cmd = [
+        ffmpeg,
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        *pre,
+        "-f",
+        "lavfi",
+        "-i",
+        "color=size=320x240:rate=10:duration=0.5",
+        *(["-vf", ",".join(filters)] if filters else []),
+        *encoder,
+        "-f",
+        "null",
+        "-",
+    ]
     try:
         run = subprocess.run(
-            cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=20
+            cmd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=20,
         )
     except subprocess.TimeoutExpired:
         return f"{name} did not finish a test encode (driver hangs?)"
     if run.returncode != 0:
-        cause = next((line.strip() for line in run.stderr.splitlines() if line.strip()), f"exit {run.returncode}")
-        return f"{name} is in this FFmpeg build but does not work here (driver or GPU): {cause[:200]}"
+        cause = next(
+            (line.strip() for line in run.stderr.splitlines() if line.strip()),
+            f"exit {run.returncode}",
+        )
+        return (
+            f"{name} is in this FFmpeg build but does not work here (driver or GPU): {cause[:200]}"
+        )
     _working.add((ffmpeg, hw, codec))
     return None
 

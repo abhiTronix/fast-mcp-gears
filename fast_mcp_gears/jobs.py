@@ -25,12 +25,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult, ContentBlock, TextContent
 from pydantic import BaseModel, Field
 
-from .config import settings
+from fast_mcp_gears.config import settings
 
 # ponytail: one deadline for every job, only there to end stalled sources; make it a setting if jobs
 # legitimately run longer.
 DEADLINE = 24 * 3600.0
-LIVE_START = 45.0  # seconds to wait for a live session to come up before returning its handle anyway
+LIVE_START = (
+    45.0  # seconds to wait for a live session to come up before returning its handle anyway
+)
 
 T = TypeVar("T")
 Status = Literal["queued", "running", "completed", "failed", "cancelled"]
@@ -38,14 +40,18 @@ Status = Literal["queued", "running", "completed", "failed", "cancelled"]
 
 class JobStatus(BaseModel, Generic[T]):
     session_id: str | None = Field(
-        None, description="Handle for get_session / close_session; null when the result is already here")
+        None,
+        description="Handle for get_session / close_session; null when the result is already here",
+    )
     kind: str = Field(description="Tool that started the work")
     status: Status
     progress: float | None = Field(None, description="0 to 1; null when the total is unknown")
     processed_sec: float = Field(0, description="Seconds of media processed")
     total_sec: float | None = None
     elapsed_sec: float = Field(0, description="Wall-clock seconds spent running")
-    expires_in_sec: int | None = Field(None, description="When a finished session is forgotten; null while it runs")
+    expires_in_sec: int | None = Field(
+        None, description="When a finished session is forgotten; null while it runs"
+    )
     error: str | None = Field(None, description="Why it failed, or which limit ended it")
     result: T | None = None
 
@@ -66,7 +72,12 @@ class Job:
     one returns normally when cancelled, and calls `publish()` once it is up.
     """
 
-    def __init__(self, kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]], live: bool = False):
+    def __init__(
+        self,
+        kind: str,
+        work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]],
+        live: bool = False,
+    ):
         self.id = secrets.token_urlsafe(16)
         self.owner = principal()
         self.kind = kind
@@ -149,7 +160,9 @@ class Job:
             elif self.cancel.is_set():  # whatever the work raised, stopping it was the cause
                 self._finish("cancelled", "Cancelled.")
             else:
-                self._finish("failed", str(e) if isinstance(e, ToolError) else f"{type(e).__name__}: {e}")
+                self._finish(
+                    "failed", str(e) if isinstance(e, ToolError) else f"{type(e).__name__}: {e}"
+                )
         finally:
             over.set()
 
@@ -175,7 +188,9 @@ class Job:
             progress=1.0 if self.status == "completed" else progress and round(progress, 3),
             processed_sec=round(self._processed, 2),
             total_sec=self._total and round(self._total, 2),
-            elapsed_sec=round((self._finished or time.monotonic()) - self._started, 2) if self._started else 0,
+            elapsed_sec=round((self._finished or time.monotonic()) - self._started, 2)
+            if self._started
+            else 0,
             expires_in_sec=None if ttl is None else max(0, int(ttl)),
             error=self.error,
             result=data and data.model_dump(mode="json"),
@@ -217,7 +232,9 @@ def _purge() -> None:
         del _jobs[job.id]
 
 
-def start(kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]], live: bool = False) -> Job:
+def start(
+    kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]], live: bool = False
+) -> Job:
     cfg = settings()
     job = Job(kind, work, live)
     with _lock:
@@ -303,7 +320,9 @@ async def run(
     return job.to_result(delivered=True)
 
 
-async def run_live(kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]) -> CallToolResult:
+async def run_live(
+    kind: str, work: Callable[[Job], tuple[BaseModel, list[ContentBlock]]]
+) -> CallToolResult:
     """Start `work` as a live session and return its handle once it is up, or its error."""
     job = start(kind, work, live=True)
     try:

@@ -33,7 +33,11 @@ fast-mcp-gears = "fast_mcp_gears.server:main"
 testpaths = ["tests"]
 
 [tool.ruff]
-line-length = 120
+line-length = 99
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "TID252"]
+ignore = ["E501"]  # lines the formatter cannot split are wrapped by hand next
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"

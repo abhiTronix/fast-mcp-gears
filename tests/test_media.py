@@ -9,13 +9,14 @@ from deffcode import Sourcer
 from vidgear.gears import FFGear
 
 from fast_mcp_gears import media
-
-from .conftest import CLIPS, FFMPEG
+from tests.conftest import CLIPS, FFMPEG
 
 
 def test_to_jpeg_fits_max_dim():
     frame = np.full((1080, 1920, 3), 128, np.uint8)
-    img = cv2.imdecode(np.frombuffer(media.to_jpeg(frame, max_dim=768), np.uint8), cv2.IMREAD_COLOR)
+    img = cv2.imdecode(
+        np.frombuffer(media.to_jpeg(frame, max_dim=768), np.uint8), cv2.IMREAD_COLOR
+    )
     assert img.shape == (432, 768, 3)
     small = np.zeros((50, 100, 3), np.uint8)  # already small: never upscaled
     img = cv2.imdecode(np.frombuffer(media.to_jpeg(small), np.uint8), cv2.IMREAD_COLOR)
@@ -35,14 +36,18 @@ def test_contact_sheet_grid_and_labels():
     sheet = media.contact_sheet(frames, labels=[f"{i}.0s" for i in range(5)], tile=160)
     assert sheet.shape == (2 * 120, 3 * 160, 3)  # 5 frames -> 3 cols x 2 rows
     assert sheet[-1, -1].sum() == 0  # unused cell stays black
-    mixed = media.contact_sheet([frames[0], np.zeros((100, 100, 3), np.uint8)], tile=160)  # letterboxed
+    mixed = media.contact_sheet(
+        [frames[0], np.zeros((100, 100, 3), np.uint8)], tile=160
+    )  # letterboxed
     assert mixed.shape == (120, 320, 3)
     with pytest.raises(ValueError):
         media.contact_sheet(frames, labels=["one"])
 
 
 def test_real_frame_to_image(clip):
-    stream = FFGear(source=str(clip("basic.mp4")), frame_format="bgr24", custom_ffmpeg=FFMPEG, logging=False)
+    stream = FFGear(
+        source=str(clip("basic.mp4")), frame_format="bgr24", custom_ffmpeg=FFMPEG, logging=False
+    )
     stream.start()
     try:
         frame = stream.read()

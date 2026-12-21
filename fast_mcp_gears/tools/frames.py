@@ -16,10 +16,10 @@ from mcp_types import CallToolResult
 from pydantic import BaseModel, Field
 from vidgear.gears import CamGear, FFGear, ScreenGear
 
-from .. import jobs, media
-from ..config import settings
-from ..jobs import JobStatus
-from . import (
+from fast_mcp_gears import jobs, media
+from fast_mcp_gears.config import settings
+from fast_mcp_gears.jobs import JobStatus
+from fast_mcp_gears.tools import (
     OUTPUT_DOC,
     READ_ONLY,
     READ_ONLY_OPEN,
@@ -35,19 +35,26 @@ from . import (
     probe,
     result,
 )
-from . import source as _source  # tools below have a parameter named `source`
+from fast_mcp_gears.tools import source as _source  # tools below have a parameter named `source`
 
 MAX_FRAMES = 64
 MAX_IMAGES = 16
 
-MaxDim = Annotated[int, Field(ge=64, le=2048, description="Longest side of the returned image, in pixels")]
+MaxDim = Annotated[
+    int, Field(ge=64, le=2048, description="Longest side of the returned image, in pixels")
+]
 
 
 def _grab(src: str, opts: list[str], at: float) -> np.ndarray:
     """One BGR frame at `at` seconds (input seeking: fast, lands on the exact frame)."""
     prefixes = [*opts, "-ss", f"{at:.3f}"] if at > 0 else opts
     try:
-        gear = FFGear(source=src, frame_format="bgr24", custom_ffmpeg=settings().ffmpeg, **{"-ffprefixes": prefixes})
+        gear = FFGear(
+            source=src,
+            frame_format="bgr24",
+            custom_ffmpeg=settings().ffmpeg,
+            **{"-ffprefixes": prefixes},
+        )
     except (RuntimeError, ValueError) as e:
         hint = f" at {at:g}s (past the end?)" if at > 0 else ""
         raise ToolError(f"Cannot read a frame{hint}: {e}") from None
@@ -79,7 +86,9 @@ def grab_frame(
     source: Annotated[str, Field(description=SOURCE_DOC)],
     at_sec: Annotated[float, Field(ge=0)] = 0,
     max_dim: MaxDim = 768,
-    save_as: Annotated[str | None, Field(description=f"Also save at full size. {OUTPUT_DOC}")] = None,
+    save_as: Annotated[
+        str | None, Field(description=f"Also save at full size. {OUTPUT_DOC}")
+    ] = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, FrameResult]:
     """See one frame of a video at `at_sec` seconds, as an image."""
@@ -107,18 +116,30 @@ def _timestamps(src: str, opts: list[str], every_sec: float | None, count: int) 
     if every_sec:
         n = int(duration // every_sec) + 1
         if n > MAX_FRAMES:
-            raise ToolError(f"every_sec={every_sec:g} gives {n} frames; the limit is {MAX_FRAMES}.")
+            raise ToolError(
+                f"every_sec={every_sec:g} gives {n} frames; the limit is {MAX_FRAMES}."
+            )
         return [round(i * every_sec, 3) for i in range(n) if i * every_sec < duration]
-    return [round(duration * (i + 0.5) / count, 3) for i in range(count)]  # cell centres, never the very end
+    return [
+        round(duration * (i + 0.5) / count, 3) for i in range(count)
+    ]  # cell centres, never the very end
 
 
 def _deliver(
-    frames: list[np.ndarray], ts: list[float], return_as: str, max_dim: int, folder: str, overwrite: bool
+    frames: list[np.ndarray],
+    ts: list[float],
+    return_as: str,
+    max_dim: int,
+    folder: str,
+    overwrite: bool,
 ) -> CallToolResult:
     h, w = frames[0].shape[:2]
     data = FramesResult(timestamps=ts, width=w, height=h)
     if return_as == "files":
-        data.files = [_save(f, output(f"{folder}/{t:09.3f}.jpg", overwrite)) for f, t in zip(frames, ts, strict=True)]
+        data.files = [
+            _save(f, output(f"{folder}/{t:09.3f}.jpg", overwrite))
+            for f, t in zip(frames, ts, strict=True)
+        ]
         return result(data, *(link(f) for f in data.files))
     if return_as == "images":
         return result(data, *(media.to_image(f, max_dim).to_image_content() for f in frames))
@@ -128,13 +149,17 @@ def _deliver(
 
 def extract_frames(
     source: Annotated[str, Field(description=SOURCE_DOC)],
-    timestamps: Annotated[list[Annotated[float, Field(ge=0)]] | None, Field(max_length=MAX_FRAMES)] = None,
+    timestamps: Annotated[
+        list[Annotated[float, Field(ge=0)]] | None, Field(max_length=MAX_FRAMES)
+    ] = None,
     every_sec: Annotated[float | None, Field(gt=0)] = None,
     count: Annotated[int, Field(ge=1, le=MAX_FRAMES)] = 9,
     return_as: Literal["contact_sheet", "images", "files"] = "contact_sheet",
     max_dim: MaxDim = 1024,
-    save_dir: Annotated[str | None, Field(
-        description="Folder for return_as=files, relative to the output directory")] = None,
+    save_dir: Annotated[
+        str | None,
+        Field(description="Folder for return_as=files, relative to the output directory"),
+    ] = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, FramesResult]:
     """See several moments of a video. Pick frames by explicit `timestamps`, one `every_sec`
@@ -144,7 +169,9 @@ def extract_frames(
     src, opts = _source(source)
     ts = sorted(set(timestamps)) if timestamps else _timestamps(src, opts, every_sec, count)
     if return_as == "images" and len(ts) > MAX_IMAGES:
-        raise ToolError(f"{len(ts)} frames as separate images is too many (max {MAX_IMAGES}); use a contact sheet.")
+        raise ToolError(
+            f"{len(ts)} frames as separate images is too many (max {MAX_IMAGES}); use a contact sheet."
+        )
     # ponytail: one seek + decode per timestamp; a single fps/select pass wins past ~50 frames.
     frames = [_grab(src, opts, t) for t in ts]
     folder = save_dir or f"{Path(source).stem or 'frames'}_frames"
@@ -158,12 +185,16 @@ _METADATA = {"-extract_metadata": True}
 
 def extract_keyframes(
     source: Annotated[str, Field(description=SOURCE_DOC)],
-    start: Annotated[float, Field(ge=0, description="Skip to this second, to read on after a previous call")] = 0,
+    start: Annotated[
+        float, Field(ge=0, description="Skip to this second, to read on after a previous call")
+    ] = 0,
     limit: Annotated[int, Field(ge=1, le=MAX_FRAMES)] = 16,
     return_as: Literal["contact_sheet", "images", "files"] = "contact_sheet",
     max_dim: MaxDim = 1024,
-    save_dir: Annotated[str | None, Field(
-        description="Folder for return_as=files, relative to the output directory")] = None,
+    save_dir: Annotated[
+        str | None,
+        Field(description="Folder for return_as=files, relative to the output directory"),
+    ] = None,
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, FramesResult]:
     """See the first `limit` keyframes after `start`, with their timestamps. Very fast, because
@@ -172,7 +203,9 @@ def extract_keyframes(
     """
     src, opts = _source(source)
     if return_as == "images" and limit > MAX_IMAGES:
-        raise ToolError(f"At most {MAX_IMAGES} separate images; lower limit or use a contact sheet.")
+        raise ToolError(
+            f"At most {MAX_IMAGES} separate images; lower limit or use a contact sheet."
+        )
     frames, ts = [], []
     with decoder(src, ["-skip_frame", "nokey", "-ss", f"{start:.3f}", *opts], **_METADATA) as gear:
         for frame, meta in frames_of(gear):
@@ -193,7 +226,9 @@ class FrameInfo(BaseModel):
 
 class Timeline(BaseModel):
     frames: list[FrameInfo]
-    next_start: float | None = Field(description="Pass as `start` for the next page; null at the end")
+    next_start: float | None = Field(
+        description="Pass as `start` for the next page; null at the end"
+    )
 
 
 def frame_timeline(
@@ -211,7 +246,9 @@ def frame_timeline(
     infos: list[FrameInfo] = []
     following = None
     # the picture itself is not needed: decode to a tiny gray one
-    with decoder(src, [*opts, "-ss", f"{start:.3f}"], "gray", **{"-vf": "scale=16:16", **_METADATA}) as gear:
+    with decoder(
+        src, [*opts, "-ss", f"{start:.3f}"], "gray", **{"-vf": "scale=16:16", **_METADATA}
+    ) as gear:
         for _, meta in frames_of(gear):
             if meta is None:
                 break
@@ -219,7 +256,9 @@ def frame_timeline(
             if end is not None and at >= end:
                 break
             if len(infos) == limit:
-                following = math.floor(at * 1000) / 1000  # not past this frame: seeking drops earlier ones
+                following = (
+                    math.floor(at * 1000) / 1000
+                )  # not past this frame: seeking drops earlier ones
                 break
             infos.append(FrameInfo(**{**meta, "pts_time": round(at, 6)}))
     return Timeline(frames=infos, next_start=following)
@@ -264,7 +303,9 @@ class Analysis(BaseModel):
     scene_count: int | None = None
     scenes: list[Span] | None = Field(None, description=f"At most {MAX_LISTED}")
     black: list[Span] | None = None
-    frozen: list[Span] | None = Field(None, description="Picture does not change; black parts are not repeated here")
+    frozen: list[Span] | None = Field(
+        None, description="Picture does not change; black parts are not repeated here"
+    )
     vfr: VfrInfo | None = None
     gop: GopInfo | None = None
 
@@ -285,7 +326,9 @@ class _Scan:
                 pts.append(meta["pts_time"])
                 self.types.append(meta["frame_type"])
                 self.keys.append(meta["is_keyframe"])
-                diff.append(0.0 if previous is None else float(cv2.absdiff(frame, previous).mean()))
+                diff.append(
+                    0.0 if previous is None else float(cv2.absdiff(frame, previous).mean())
+                )
                 dark.append(float((frame <= _BLACK_PIXEL).mean()))
                 previous = frame
                 job.report(meta["pts_time"], total)
@@ -305,11 +348,15 @@ class _Scan:
         return [_span(a, b) for a, b in itertools.pairwise(edges)]
 
 
-def spans(pts: np.ndarray, end: float, mask: np.ndarray, min_sec: float, lead: int = 0) -> list[Span]:
+def spans(
+    pts: np.ndarray, end: float, mask: np.ndarray, min_sec: float, lead: int = 0
+) -> list[Span]:
     """Runs of True lasting `min_sec`. `lead`: frames before the run that belong to it."""
     steps = np.flatnonzero(np.diff(np.concatenate(([0], mask.astype(np.int8), [0]))))
     times = np.append(pts, end)
-    runs = [(times[max(a - lead, 0)], times[b]) for a, b in zip(steps[::2], steps[1::2], strict=True)]
+    runs = [
+        (times[max(a - lead, 0)], times[b]) for a, b in zip(steps[::2], steps[1::2], strict=True)
+    ]
     return [_span(a, b) for a, b in runs if b - a >= min_sec - 1e-6]
 
 
@@ -321,7 +368,12 @@ Check = Literal["scenes", "black", "frozen", "vfr", "gop"]
 
 
 def _analyze(
-    job: jobs.Job, src: str, opts: list[str], checks: set[str], threshold: float, sample_fps: float | None,
+    job: jobs.Job,
+    src: str,
+    opts: list[str],
+    checks: set[str],
+    threshold: float,
+    sample_fps: float | None,
     min_range_sec: float,
 ) -> Analysis:
     scan = _Scan(job, src, opts, sample_fps)
@@ -337,24 +389,34 @@ def _analyze(
         data.frozen = spans(scan.pts, scan.end, same, min_range_sec, lead=1)[:MAX_LISTED]
     if "vfr" in checks and len(scan.gaps):
         median = float(np.median(scan.gaps))
-        uneven = np.abs(scan.gaps - median).max() > max(0.002, 0.1 * median)  # containers round to 1 ms
+        uneven = np.abs(scan.gaps - median).max() > max(
+            0.002, 0.1 * median
+        )  # containers round to 1 ms
         low, high = float(scan.gaps.min()), float(scan.gaps.max())
         data.vfr = VfrInfo(
-            is_vfr=bool(uneven), min_interval=round(low, 6), median_interval=round(median, 6),
+            is_vfr=bool(uneven),
+            min_interval=round(low, 6),
+            median_interval=round(median, 6),
             max_interval=round(high, 6),
         )
     if "gop" in checks:
         lengths = np.diff([*np.flatnonzero(scan.keys), len(scan.keys)])
         if len(lengths):
             data.gop = GopInfo(
-                keyframes=len(lengths), min_length=int(lengths.min()), mean_length=round(float(lengths.mean()), 1),
-                max_length=int(lengths.max()), i_frames=scan.types.count("I"), p_frames=scan.types.count("P"),
+                keyframes=len(lengths),
+                min_length=int(lengths.min()),
+                mean_length=round(float(lengths.mean()), 1),
+                max_length=int(lengths.max()),
+                i_frames=scan.types.count("I"),
+                p_frames=scan.types.count("P"),
                 b_frames=scan.types.count("B"),
             )
     return data
 
 
-Threshold = Annotated[float, Field(gt=0, lt=1, description="Lower finds more cuts (FFmpeg scene score)")]
+Threshold = Annotated[
+    float, Field(gt=0, lt=1, description="Lower finds more cuts (FFmpeg scene score)")
+]
 
 
 async def analyze_video(
@@ -362,9 +424,17 @@ async def analyze_video(
     source: Annotated[str, Field(description=SOURCE_DOC)],
     checks: Annotated[list[Check] | None, Field(min_length=1, description="Default: all")] = None,
     scene_threshold: Threshold = 0.3,
-    sample_fps: Annotated[float | None, Field(
-        gt=0, le=240, description="Look at fewer frames per second; not possible with vfr and gop")] = None,
-    min_range_sec: Annotated[float, Field(gt=0, description="Shortest black or frozen part to report")] = 0.5,
+    sample_fps: Annotated[
+        float | None,
+        Field(
+            gt=0,
+            le=240,
+            description="Look at fewer frames per second; not possible with vfr and gop",
+        ),
+    ] = None,
+    min_range_sec: Annotated[
+        float, Field(gt=0, description="Shortest black or frozen part to report")
+    ] = 0.5,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[Analysis]]:
     """Measure a whole video: scene cuts, black and frozen parts, variable frame rate, and GOP
@@ -387,7 +457,9 @@ class Storyboard(BaseModel):
     duration_sec: float
     scene_count: int
     scenes: list[Span] = Field(description=f"At most {MAX_LISTED}")
-    tiles: list[float] = Field(description="Timestamps of the pictures, left to right, top to bottom")
+    tiles: list[float] = Field(
+        description="Timestamps of the pictures, left to right, top to bottom"
+    )
 
 
 def _tiles(scenes: list[Span], limit: int) -> list[tuple[int, float]]:
@@ -405,7 +477,9 @@ def _tiles(scenes: list[Span], limit: int) -> list[tuple[int, float]]:
             break
         counts[i] += 1
     return [
-        (i + 1, s.start + lengths[i] * (k + 0.5) / counts[i]) for i, s in enumerate(scenes) for k in range(counts[i])
+        (i + 1, s.start + lengths[i] * (k + 0.5) / counts[i])
+        for i, s in enumerate(scenes)
+        for k in range(counts[i])
     ]
 
 
@@ -433,7 +507,10 @@ async def storyboard(
             labels.append(f"#{number} {at:.1f}s")
             times.append(round(at, 3))
         data = Storyboard(
-            duration_sec=round(scan.end, 3), scene_count=len(scenes), scenes=scenes[:MAX_LISTED], tiles=times
+            duration_sec=round(scan.end, 3),
+            scene_count=len(scenes),
+            scenes=scenes[:MAX_LISTED],
+            tiles=times,
         )
         sheet = media.contact_sheet(frames, labels)
         return data, [media.to_image(sheet, max_dim).to_image_content()]
@@ -460,14 +537,20 @@ class Region(BaseModel):
 
 
 def capture_screenshot(
-    monitor: Annotated[int | None, Field(
-        ge=0, description="Monitor index from list_capture_devices; 0 = all, default primary")] = None,
+    monitor: Annotated[
+        int | None,
+        Field(
+            ge=0, description="Monitor index from list_capture_devices; 0 = all, default primary"
+        ),
+    ] = None,
     region: Region | None = None,
     max_dim: MaxDim = 1024,
 ) -> Annotated[CallToolResult, CaptureResult]:
     """Take a screenshot of a monitor, or a region of it, as an image."""
     try:
-        gear = ScreenGear(monitor=monitor, logging=False, **(region.model_dump() if region else {})).start()
+        gear = ScreenGear(
+            monitor=monitor, logging=False, **(region.model_dump() if region else {})
+        ).start()
     except (RuntimeError, ValueError, OSError) as e:
         raise ToolError(f"Screen capture failed (is a display available?): {e}") from None
     try:
@@ -477,7 +560,9 @@ def capture_screenshot(
     if frame is None:
         raise ToolError("Screen capture returned no frame.")
     h, w = frame.shape[:2]
-    return result(CaptureResult(width=w, height=h), media.to_image(frame, max_dim).to_image_content())
+    return result(
+        CaptureResult(width=w, height=h), media.to_image(frame, max_dim).to_image_content()
+    )
 
 
 def capture_camera_snapshot(
@@ -499,7 +584,9 @@ def capture_camera_snapshot(
     if frame is None:
         raise ToolError(f"Camera {device} returned no frame.")
     h, w = frame.shape[:2]
-    return result(CaptureResult(width=w, height=h), media.to_image(frame, max_dim).to_image_content())
+    return result(
+        CaptureResult(width=w, height=h), media.to_image(frame, max_dim).to_image_content()
+    )
 
 
 TOOLS = [

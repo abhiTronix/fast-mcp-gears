@@ -31,27 +31,49 @@ from vidgear.gears import NetGear
 from vidgear.gears.asyncio import NetGear_Async
 from vidgear.gears.helper import generate_auth_certificates
 
-from .. import jobs, safety
-from ..config import settings
-from ..jobs import JobStatus
-from . import WRITES, needs
-from .live import Feed, LiveInfo, MaxDuration, OpenSession, newest, open_session
+from fast_mcp_gears import jobs, safety
+from fast_mcp_gears.config import settings
+from fast_mcp_gears.jobs import JobStatus
+from fast_mcp_gears.tools import WRITES, needs
+from fast_mcp_gears.tools.live import (
+    Feed,
+    LiveInfo,
+    MaxDuration,
+    OpenSession,
+    newest,
+    open_session,
+)
 
 PATTERNS = {"pair": 0, "req_rep": 1, "pub_sub": 2, "push_pull": 3}
 SECURITY = {None: 0, "stonehouse": 1, "ironhouse": 2}
 REPLY_TIMEOUT = 4  # seconds until a sender tries again; after the third time it gives up
 MAX_PIXELS = 8192 * 8192
 
-Pattern = Annotated[Literal["pair", "req_rep", "pub_sub", "push_pull"], Field(
-    description="Same on both ends. pair and req_rep confirm every frame, pub_sub and push_pull are faster. With "
-    "several receivers, pub_sub gives all of them every frame; req_rep and push_pull share the frames out")]
-Protocol = Annotated[Literal["tcp", "ipc"], Field(description="ipc = between two servers on this machine")]
+Pattern = Annotated[
+    Literal["pair", "req_rep", "pub_sub", "push_pull"],
+    Field(
+        description="Same on both ends. pair and req_rep confirm every frame, pub_sub and push_pull are faster. With "
+        "several receivers, pub_sub gives all of them every frame; req_rep and push_pull share the frames out"
+    ),
+]
+Protocol = Annotated[
+    Literal["tcp", "ipc"], Field(description="ipc = between two servers on this machine")
+]
 Ports = Annotated[list[Annotated[int, Field(ge=1, le=65535)]], Field(min_length=1, max_length=9)]
-Address = Annotated[str | None, Field(
-    pattern=r"^[A-Za-z0-9][A-Za-z0-9.-]*$", description="The receiver's host name or IPv4 address; needed for tcp")]
-Secure = Annotated[Literal["stonehouse", "ironhouse"] | None, Field(
-    description="Encrypt. stonehouse: the sender knows the receiver's key; ironhouse: both know each other's. "
-    "Same on both ends, with the same keys from generate_netgear_keys")]
+Address = Annotated[
+    str | None,
+    Field(
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9.-]*$",
+        description="The receiver's host name or IPv4 address; needed for tcp",
+    ),
+]
+Secure = Annotated[
+    Literal["stonehouse", "ironhouse"] | None,
+    Field(
+        description="Encrypt. stonehouse: the sender knows the receiver's key; ironhouse: both know each other's. "
+        "Same on both ends, with the same keys from generate_netgear_keys"
+    ),
+]
 
 
 class Link(BaseModel):
@@ -76,7 +98,9 @@ def _security(secure: str | None) -> dict[str, Any]:
         return {}
     if not (_home() / ".vidgear/keys/private_keys").is_dir():
         # NetGear would make new ones, which the other end does not know
-        raise ToolError("There are no keys yet; call generate_netgear_keys, or copy them from the other machine.")
+        raise ToolError(
+            "There are no keys yet; call generate_netgear_keys, or copy them from the other machine."
+        )
     return {"secure_mode": SECURITY[secure], "custom_cert_location": str(_home())}
 
 
@@ -104,35 +128,51 @@ def _own(protocol: str, ports: list[int]) -> tuple[str, list[str]]:
             for port in ports:
                 socket.create_server((host, port)).close()
         except OSError as e:
-            raise ToolError(f"Cannot listen on {host} (NetGear needs IPv4), ports {ports}: {e}.") from None
+            raise ToolError(
+                f"Cannot listen on {host} (NetGear needs IPv4), ports {ports}: {e}."
+            ) from None
     return _endpoints(protocol, host, ports)
 
 
-async def _target(protocol: str, address: str | None, ports: list[int], check: bool = True) -> tuple[str, list[str]]:
+async def _target(
+    protocol: str, address: str | None, ports: list[int], check: bool = True
+) -> tuple[str, list[str]]:
     if (protocol == "tcp") != (address is not None):
         raise ToolError("tcp needs the receiver's address, and ipc takes none.")
     if address and check:
-        await asyncio.to_thread(safety.check_host, address, ports[0], settings().allow_private_urls)
+        await asyncio.to_thread(
+            safety.check_host, address, ports[0], settings().allow_private_urls
+        )
     return _endpoints(protocol, address or "", ports)
 
 
 class Keys(BaseModel):
     directory: str = Field(description="Copy this folder to the same place on the other machine")
     created: bool = Field(description="False: these keys existed already")
-    fingerprints: dict[str, str] = Field(description="Of the public keys; they must be equal on both machines")
+    fingerprints: dict[str, str] = Field(
+        description="Of the public keys; they must be equal on both machines"
+    )
 
 
 def generate_netgear_keys(
-    overwrite: Annotated[bool, Field(
-        description="Replace existing keys. Machines with the old ones can no longer connect")] = False,
+    overwrite: Annotated[
+        bool,
+        Field(
+            description="Replace existing keys. Machines with the old ones can no longer connect"
+        ),
+    ] = False,
 ) -> Keys:
     """Make the key pairs for NetGear's secure modes, or show which ones this machine has. Both ends need the
     same folder, so it must be copied once over a safe channel. Secret keys are never returned.
     """
     existed = (_home() / ".vidgear/keys/private_keys").is_dir() and not overwrite
     folder, _, public = generate_auth_certificates(str(_home()), overwrite=overwrite)
-    prints = {name: hashlib.sha256(zmq.auth.load_certificate(Path(public) / f"{name}.key")[0]).hexdigest()[:16]
-              for name in ("server", "client")}
+    prints = {
+        name: hashlib.sha256(
+            zmq.auth.load_certificate(Path(public) / f"{name}.key")[0]
+        ).hexdigest()[:16]
+        for name in ("server", "client")
+    }
     return Keys(directory=folder, created=not existed, fingerprints=prints)
 
 
@@ -166,8 +206,13 @@ class _Inbox:
             return
         if self.sheet is None:
             h, w = frame.shape[:2]
-            self.sheet = np.zeros((h * math.ceil(len(self.ports) / self.cols), w * self.cols, 3), np.uint8)
-        h, w = self.sheet.shape[0] // math.ceil(len(self.ports) / self.cols), self.sheet.shape[1] // self.cols
+            self.sheet = np.zeros(
+                (h * math.ceil(len(self.ports) / self.cols), w * self.cols, 3), np.uint8
+            )
+        h, w = (
+            self.sheet.shape[0] // math.ceil(len(self.ports) / self.cols),
+            self.sheet.shape[1] // self.cols,
+        )
         if frame.shape[:2] != (h, w):
             frame = cv2.resize(frame, (w, h), interpolation=cv2.INTER_AREA)
         if len(self.ports) > 1:
@@ -178,7 +223,9 @@ class _Inbox:
         self.feed.put(frame)
         self.job.feed = self.feed
         if self.feed.count == 50:  # senders do not say their rate
-            self.feed.fps = min(120, max(1, round((self.feed.info().measured_fps or 25) / len(self.ports))))
+            self.feed.fps = min(
+                120, max(1, round((self.feed.info().measured_fps or 25) / len(self.ports)))
+            )
 
 
 @contextlib.contextmanager
@@ -194,7 +241,9 @@ def _netgear(job: jobs.Job, what: str, **options: Any) -> Iterator[NetGear]:
         with lock:  # closing twice is fine, at the same time is not
             gear.close()
 
-    if options.get("receive_mode"):  # `recv` waits without end; closing takes time, so not on the event loop
+    if options.get(
+        "receive_mode"
+    ):  # `recv` waits without end; closing takes time, so not on the event loop
         job.on_stop = lambda: threading.Thread(target=close, daemon=True).start()
     try:
         yield gear
@@ -210,30 +259,60 @@ def _netgear(job: jobs.Job, what: str, **options: Any) -> Iterator[NetGear]:
 async def _ssh(server: str) -> None:
     """Log in once. The tunnel would otherwise ask for a password on this machine's terminal and hang."""
     host, _, port = server.partition(":")
-    await asyncio.to_thread(safety.check_host, host.rpartition("@")[2], int(port or 22), settings().allow_private_urls)
-    cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", *(["-p", port] if port else []), host, "exit"]
+    await asyncio.to_thread(
+        safety.check_host, host.rpartition("@")[2], int(port or 22), settings().allow_private_urls
+    )
+    cmd = [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        *(["-p", port] if port else []),
+        host,
+        "exit",
+    ]
     try:
         login = await asyncio.to_thread(
-            subprocess.run, cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=30)
+            subprocess.run,
+            cmd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=30,
+        )
     except (OSError, subprocess.TimeoutExpired) as e:
         raise ToolError(f"Cannot run ssh: {type(e).__name__}.") from None
     if login.returncode:
-        raise ToolError(f"ssh cannot log in to {server} without a password: {login.stderr.strip()[-300:]}")
+        raise ToolError(
+            f"ssh cannot log in to {server} without a password: {login.stderr.strip()[-300:]}"
+        )
 
 
 async def start_netgear_sender(
     session_id: OpenSession,
-    ports: Annotated[Ports, Field(description="The receiver's port, or one port for each of several receivers")],
+    ports: Annotated[
+        Ports, Field(description="The receiver's port, or one port for each of several receivers")
+    ],
     address: Address = None,
     protocol: Protocol = "tcp",
     pattern: Pattern = "pair",
-    multi_server: Annotated[bool, Field(description="The receiver has several ports, for several senders")] = False,
+    multi_server: Annotated[
+        bool, Field(description="The receiver has several ports, for several senders")
+    ] = False,
     secure: Secure = None,
-    jpeg_quality: Annotated[int | None, Field(ge=10, le=100, description="null = raw, which is far bigger")] = 90,
-    ssh_tunnel: Annotated[str | None, Field(
-        pattern=r"^([A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?$",
-        description="user@host[:port] to go through; address is then as seen from there. Only with keys that "
-        "ssh uses without asking (agent or ~/.ssh/config), not on Windows")] = None,
+    jpeg_quality: Annotated[
+        int | None, Field(ge=10, le=100, description="null = raw, which is far bigger")
+    ] = 90,
+    ssh_tunnel: Annotated[
+        str | None,
+        Field(
+            pattern=r"^([A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?$",
+            description="user@host[:port] to go through; address is then as seen from there. Only with keys that "
+            "ssh uses without asking (agent or ~/.ssh/config), not on Windows",
+        ),
+    ] = None,
     max_duration: MaxDuration = None,
 ) -> Annotated[CallToolResult, JobStatus[Link]]:
     """Send an open_source session's pictures to a NetGear receiver on another machine: this server's
@@ -254,11 +333,17 @@ async def start_netgear_sender(
     several = len(ports) > 1 or multi_server
     host, endpoints = await _target(protocol, address, ports, check=not ssh_tunnel)
     options: dict[str, Any] = {
-        "address": host if protocol == "tcp" or several else f"{host}-{ports[0]}", "protocol": protocol,
-        "port": [str(p) for p in ports] if len(ports) > 1 else str(ports[0]), "pattern": PATTERNS[pattern],
-        "multiclient_mode": len(ports) > 1, "multiserver_mode": multi_server, "max_retries": 3,
-        "request_timeout": REPLY_TIMEOUT, "jpeg_compression": jpeg_quality is not None,
-        "jpeg_compression_quality": jpeg_quality or 90, **await asyncio.to_thread(_security, secure),
+        "address": host if protocol == "tcp" or several else f"{host}-{ports[0]}",
+        "protocol": protocol,
+        "port": [str(p) for p in ports] if len(ports) > 1 else str(ports[0]),
+        "pattern": PATTERNS[pattern],
+        "multiclient_mode": len(ports) > 1,
+        "multiserver_mode": multi_server,
+        "max_retries": 3,
+        "request_timeout": REPLY_TIMEOUT,
+        "jpeg_compression": jpeg_quality is not None,
+        "jpeg_compression_quality": jpeg_quality or 90,
+        **await asyncio.to_thread(_security, secure),
     }
     if pattern in ("pair", "req_rep"):
         # Do not wait for room to send. Every frame is confirmed, so there always is, except when a receiver
@@ -284,13 +369,23 @@ async def start_netgear_sender(
 
 
 async def start_netgear_receiver(
-    ports: Annotated[Ports, Field(description="Port to listen on, or one port for each of several senders")],
+    ports: Annotated[
+        Ports, Field(description="Port to listen on, or one port for each of several senders")
+    ],
     protocol: Protocol = "tcp",
     pattern: Pattern = "pair",
-    multi_client: Annotated[bool, Field(description="The sender has several receivers; this is one of them")] = False,
+    multi_client: Annotated[
+        bool, Field(description="The sender has several receivers; this is one of them")
+    ] = False,
     secure: Secure = None,
-    allowed_ips: Annotated[list[str] | None, Field(
-        min_length=1, max_length=64, description="Only accept senders with these IP addresses; needs secure")] = None,
+    allowed_ips: Annotated[
+        list[str] | None,
+        Field(
+            min_length=1,
+            max_length=64,
+            description="Only accept senders with these IP addresses; needs secure",
+        ),
+    ] = None,
 ) -> Annotated[CallToolResult, JobStatus[Link]]:
     """Listen for the pictures of a NetGear sender, or of several as one grid. Returns a session_id at once;
     when pictures arrive it works like one from open_source: read_frames, start_recording, start_preview_server.
@@ -311,12 +406,18 @@ async def start_netgear_receiver(
     several = len(ports) > 1 or multi_client
     host, endpoints = _own(protocol, ports)
     options: dict[str, Any] = {
-        "address": host if protocol == "tcp" or several else f"{host}-{ports[0]}", "protocol": protocol,
-        "port": [str(p) for p in ports] if len(ports) > 1 else str(ports[0]), "pattern": PATTERNS[pattern],
-        "receive_mode": True, "multiserver_mode": len(ports) > 1, "multiclient_mode": multi_client,
+        "address": host if protocol == "tcp" or several else f"{host}-{ports[0]}",
+        "protocol": protocol,
+        "port": [str(p) for p in ports] if len(ports) > 1 else str(ports[0]),
+        "pattern": PATTERNS[pattern],
+        "receive_mode": True,
+        "multiserver_mode": len(ports) > 1,
+        "multiclient_mode": multi_client,
         # wait for a sender as long as the session lives; after a long silence the socket is made anew
-        "max_retries": 1_000_000, "request_timeout": 60,
-        **await asyncio.to_thread(_security, secure), **({"allowed_ips": allowed_ips} if allowed_ips else {}),
+        "max_retries": 1_000_000,
+        "request_timeout": 60,
+        **await asyncio.to_thread(_security, secure),
+        **({"allowed_ips": allowed_ips} if allowed_ips else {}),
     }
 
     def work(job: jobs.Job):
@@ -343,7 +444,9 @@ def _info(job: jobs.Job, data: Link) -> Callable[[], Link]:
 async def start_netgear_async(
     role: Literal["send", "receive"],
     port: Annotated[int, Field(ge=1, le=65535)],
-    session_id: Annotated[str | None, Field(description="role=send: the open_source session to send")] = None,
+    session_id: Annotated[
+        str | None, Field(description="role=send: the open_source session to send")
+    ] = None,
     address: Address = None,
     protocol: Protocol = "tcp",
     pattern: Pattern = "pair",
@@ -357,15 +460,20 @@ async def start_netgear_async(
     needs("msgspec")
     sending = role == "send"
     if sending != (session_id is not None) or (not sending and address):
-        raise ToolError("role=send needs session_id; role=receive takes neither session_id nor address.")
+        raise ToolError(
+            "role=send needs session_id; role=receive takes neither session_id nor address."
+        )
     feed: Feed | None = open_session(session_id).feed if session_id else None
     if sending:
         host, endpoints = await _target(protocol, address, [port])
     else:
         host, endpoints = _own(protocol, [port])
     options: dict[str, Any] = {
-        "address": host if protocol == "tcp" else f"{host}-{port}", "port": str(port), "protocol": protocol,
-        "pattern": PATTERNS[pattern], "receive_mode": not sending,
+        "address": host if protocol == "tcp" else f"{host}-{port}",
+        "port": str(port),
+        "protocol": protocol,
+        "pattern": PATTERNS[pattern],
+        "receive_mode": not sending,
         # how long a receiver waits for the next frame, and a sender for its reply
         "timeout": REPLY_TIMEOUT if sending else settings().max_live_seconds,
         **await asyncio.to_thread(_security, secure),
@@ -388,7 +496,9 @@ async def start_netgear_async(
                 with contextlib.suppress(RuntimeError):  # the loop has ended by itself
                     loop.call_soon_threadsafe(task.cancel)
 
-            if not (sending and pattern == "pub_sub"):  # that one never waits for the other end, and ends by itself
+            if not (
+                sending and pattern == "pub_sub"
+            ):  # that one never waits for the other end, and ends by itself
                 job.on_stop = stop
             job.check()
             async with NetGear_Async(logging=False, **options) as gear:
@@ -414,8 +524,12 @@ async def start_netgear_async(
     return await jobs.run_live("start_netgear_async", work)
 
 
-SENDS = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True)
-RECEIVES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True)
+SENDS = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True
+)
+RECEIVES = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+)
 TOOLS = [
     (start_netgear_sender, SENDS),
     (start_netgear_receiver, RECEIVES),

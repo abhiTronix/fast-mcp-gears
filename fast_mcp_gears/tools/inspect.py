@@ -26,12 +26,23 @@ from vidgear.gears.helper import (
     get_supported_vencoders,
 )
 
-from .. import encoders
-from ..config import settings
-from . import READ_ONLY, READ_ONLY_OPEN, SOURCE_DOC, probe, source
+from fast_mcp_gears import encoders
+from fast_mcp_gears.config import settings
+from fast_mcp_gears.tools import READ_ONLY, READ_ONLY_OPEN, SOURCE_DOC, probe, source
 
 # Optional backends, probed without importing them.
-_BACKENDS = ("mss", "dxcam", "picamera2", "aiortc", "msgspec", "simplejpeg", "zmq", "uvicorn", "starlette", "yt_dlp")
+_BACKENDS = (
+    "mss",
+    "dxcam",
+    "picamera2",
+    "aiortc",
+    "msgspec",
+    "simplejpeg",
+    "zmq",
+    "uvicorn",
+    "starlette",
+    "yt_dlp",
+)
 
 
 def _ffmpeg_lines(ffmpeg: str, flag: str) -> list[str]:
@@ -57,7 +68,9 @@ def _after(lines: list[str], marker: Callable[[str], bool]) -> list[str]:
 
 def _protocols(ffmpeg: str) -> list[str]:
     lines = _ffmpeg_lines(ffmpeg, "-protocols")
-    return sorted({p for p in _after(lines, lambda s: s.startswith("Supported")) if not p.endswith(":")})
+    return sorted(
+        {p for p in _after(lines, lambda s: s.startswith("Supported")) if not p.endswith(":")}
+    )
 
 
 def _hwaccels(ffmpeg: str) -> list[str]:
@@ -78,7 +91,9 @@ _LISTERS: dict[str, Callable[[str], list[str]]] = {
     "hwaccels": _hwaccels,
     "filters": _filters,
 }
-CapabilityKind = Literal["encoders", "decoders", "demuxers", "pixfmts", "protocols", "hwaccels", "filters"]
+CapabilityKind = Literal[
+    "encoders", "decoders", "demuxers", "pixfmts", "protocols", "hwaccels", "filters"
+]
 
 
 @functools.cache
@@ -122,8 +137,11 @@ class SystemInfo(BaseModel):
     hwaccels: list[str]
     video_encoders: dict[str, dict[str, str]] = Field(
         description="For transcode_video, by hw and codec: ok, or why it cannot be used. Hardware encoders are "
-        "really tried, so ok means that the driver works")
-    backends: dict[str, bool] = Field(description="Optional capture/serve/network backends installed")
+        "really tried, so ok means that the driver works"
+    )
+    backends: dict[str, bool] = Field(
+        description="Optional capture/serve/network backends installed"
+    )
     gstreamer: bool = Field(description="OpenCV built with GStreamer")
     display: bool = Field(description="A display is available for screen capture")
     toolsets: list[str]
@@ -207,14 +225,20 @@ _HDR_TRANSFERS = ("smpte2084", "arib-std-b67")
 def _warnings(m: dict[str, Any]) -> list[str]:
     out = []
     if m.get("source_video_field_order") not in (None, "", "progressive", "unknown"):
-        out.append(f"Interlaced ({m['source_video_field_order']}): add filter op {{\"op\": \"deinterlace\"}}.")
+        out.append(
+            f'Interlaced ({m["source_video_field_order"]}): add filter op {{"op": "deinterlace"}}.'
+        )
     sar = m.get("source_video_sar") or [1, 1]
     if sar[0] != sar[1] and 0 not in sar:
         out.append(f"Anamorphic (SAR {sar[0]}:{sar[1]}): add a scale op to get square pixels.")
     if m.get("source_video_color_transfer") in _HDR_TRANSFERS:
-        out.append(f"HDR ({m['source_video_color_transfer']}): frames are not tone-mapped and may look washed out.")
+        out.append(
+            f"HDR ({m['source_video_color_transfer']}): frames are not tone-mapped and may look washed out."
+        )
     if m.get("source_video_orientation"):
-        out.append(f"Rotated {m['source_video_orientation']:g} degrees: frames are returned upright.")
+        out.append(
+            f"Rotated {m['source_video_orientation']:g} degrees: frames are returned upright."
+        )
     if (m.get("source_video_streams") or 0) > 1:
         out.append(f"{m['source_video_streams']} video streams: the first one is used.")
     return out
@@ -241,7 +265,9 @@ async def probe_media(
     """
     # ponytail: the timeout returns control, but a stalled probe thread lingers until FFmpeg gives up.
     try:
-        return await asyncio.wait_for(asyncio.to_thread(_probe, source, detail), settings().max_sync_seconds)
+        return await asyncio.wait_for(
+            asyncio.to_thread(_probe, source, detail), settings().max_sync_seconds
+        )
     except TimeoutError:
         raise ToolError(f"Probing {source!r} timed out.") from None
 
@@ -262,14 +288,22 @@ class Monitor(BaseModel):
 class CaptureDevices(BaseModel):
     cameras: list[Camera]
     monitors: list[Monitor]
-    devices_allowed: bool = Field(description="FMM_ALLOW_DEVICES: camera/screen capture tools are enabled")
+    devices_allowed: bool = Field(
+        description="FMM_ALLOW_DEVICES: camera/screen capture tools are enabled"
+    )
 
 
 def _cameras() -> list[Camera]:
     try:
-        found = Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg).probe_stream().enumerate_devices
+        found = (
+            Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg)
+            .probe_stream()
+            .enumerate_devices
+        )
     except (RuntimeError, ValueError, AssertionError) as e:  # deffcode raises when it finds none
-        if glob.glob("/dev/video*"):  # there is one: its message says what is missing (v4l-utils, permission)
+        if glob.glob(
+            "/dev/video*"
+        ):  # there is one: its message says what is missing (v4l-utils, permission)
             raise ToolError(f"Cannot list cameras: {e}") from None
         return []
     return [Camera(index=i, name=str(name)) for i, name in found.items()]

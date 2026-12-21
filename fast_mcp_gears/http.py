@@ -19,8 +19,8 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.datastructures import Headers
 from starlette.responses import PlainTextResponse
 
-from . import safety
-from .config import Settings, settings
+from fast_mcp_gears import safety
+from fast_mcp_gears.config import Settings, settings
 
 
 class _Tokens:
@@ -30,7 +30,11 @@ class _Tokens:
     async def verify_token(self, token: str) -> AccessToken | None:
         for known in self.tokens:
             if hmac.compare_digest(known.encode(), token.encode()):
-                return AccessToken(token=token, client_id=hashlib.sha256(known.encode()).hexdigest()[:16], scopes=[])
+                return AccessToken(
+                    token=token,
+                    client_id=hashlib.sha256(known.encode()).hexdigest()[:16],
+                    scopes=[],
+                )
         return None
 
 
@@ -39,8 +43,10 @@ def auth(cfg: Settings) -> dict[str, Any]:
     if not (cfg.http_port and cfg.http_tokens):
         return {}
     # the SDK wants an issuer, but nothing shows it: fixed tokens have no OAuth server
-    return {"token_verifier": _Tokens(cfg.http_tokens),
-            "auth": AuthSettings(issuer_url="http://localhost", resource_server_url=None)}
+    return {
+        "token_verifier": _Tokens(cfg.http_tokens),
+        "auth": AuthSettings(issuer_url="http://localhost", resource_server_url=None),
+    }
 
 
 class Guard:
@@ -56,7 +62,11 @@ class Guard:
             headers = Headers(scope=scope)
             origin = headers.get("origin")
             try:
-                local = origin is None or urlsplit(origin).hostname in ("localhost", "127.0.0.1", "::1")
+                local = origin is None or urlsplit(origin).hostname in (
+                    "localhost",
+                    "127.0.0.1",
+                    "::1",
+                )
             except ValueError:
                 local = False
             if not local or not (self.any_host or safety.known_host(headers.get("host", ""))):
@@ -66,11 +76,19 @@ class Guard:
 
 def app(mcp: MCPServer) -> Guard:
     # `Guard` replaces the SDK's own check, which knows only fixed lists of names
-    inner = mcp.streamable_http_app(transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
+    inner = mcp.streamable_http_app(
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False)
+    )
     return Guard(inner, any_host=bool(settings().http_tokens))
 
 
 def serve(mcp: MCPServer) -> None:
     """Serve `/mcp` until SIGTERM or SIGINT; uvicorn then ends the app's lifespan, which stops every job."""
     cfg = settings()
-    uvicorn.run(app(mcp), host=cfg.bind_host, port=cfg.http_port, log_level="warning", timeout_graceful_shutdown=2)
+    uvicorn.run(
+        app(mcp),
+        host=cfg.bind_host,
+        port=cfg.http_port,
+        log_level="warning",
+        timeout_graceful_shutdown=2,
+    )

@@ -38,8 +38,12 @@ async def test_probe_summary_and_full(client, clip):
     meta = m["metadata"]
     assert meta["source_video_resolution"] == [320, 240] and meta["source_video_framerate"] == 30.0
     assert meta["source_has_audio"] and abs(meta["source_duration_sec"] - 2) < 0.1
-    assert "source_streams" not in meta and "ffmpeg_binary_path" not in meta and m["warnings"] == []
-    full = (await call(client, "probe_media", source="basic.mp4", detail="full")).structured_content
+    assert (
+        "source_streams" not in meta and "ffmpeg_binary_path" not in meta and m["warnings"] == []
+    )
+    full = (
+        await call(client, "probe_media", source="basic.mp4", detail="full")
+    ).structured_content
     assert [s["type"] for s in full["metadata"]["source_streams"]] == ["video", "audio"]
 
 
@@ -47,11 +51,15 @@ async def test_probe_warnings(client, clip):
     clip("interlaced.mp4"), clip("two_streams.mkv")
     w = (await call(client, "probe_media", source="interlaced.mp4")).structured_content["warnings"]
     assert any("deinterlace" in x for x in w)
-    w = (await call(client, "probe_media", source="two_streams.mkv")).structured_content["warnings"]
+    w = (await call(client, "probe_media", source="two_streams.mkv")).structured_content[
+        "warnings"
+    ]
     assert any("2 video streams" in x for x in w)
 
 
-@pytest.mark.parametrize("src", ["../etc/passwd", "missing.mp4", "file:///etc/passwd", "http://127.0.0.1/x.mp4"])
+@pytest.mark.parametrize(
+    "src", ["../etc/passwd", "missing.mp4", "file:///etc/passwd", "http://127.0.0.1/x.mp4"]
+)
 async def test_probe_rejects_unsafe_sources(client, src):
     assert (await client.call_tool("probe_media", {"source": src})).is_error
 
@@ -112,7 +120,14 @@ async def test_extract_contact_sheet(client, clip):
 
 async def test_extract_images_every_sec(client, clip):
     clip("basic.mp4")
-    r = await call(client, "extract_frames", source="basic.mp4", every_sec=0.5, return_as="images", max_dim=100)
+    r = await call(
+        client,
+        "extract_frames",
+        source="basic.mp4",
+        every_sec=0.5,
+        return_as="images",
+        max_dim=100,
+    )
     assert r.structured_content["timestamps"] == [0.0, 0.5, 1.0, 1.5]
     images = [image(b) for b in r.content if b.type == "image"]
     assert len(images) == 4 and all(i.shape == (75, 100, 3) for i in images)
@@ -120,7 +135,9 @@ async def test_extract_images_every_sec(client, clip):
 
 async def test_extract_files_with_links(client, clip):
     clip("basic.mp4")
-    r = await call(client, "extract_frames", source="basic.mp4", timestamps=[1.5, 0.5], return_as="files")
+    r = await call(
+        client, "extract_frames", source="basic.mp4", timestamps=[1.5, 0.5], return_as="files"
+    )
     files = r.structured_content["files"]
     assert [Path(f["path"]).name for f in files] == ["00000.500.jpg", "00001.500.jpg"]
     assert all(Path(f["path"]).is_file() for f in files)
@@ -131,7 +148,9 @@ async def test_extract_limits(client, clip):
     clip("basic.mp4")
     r = await client.call_tool("extract_frames", {"source": "basic.mp4", "every_sec": 0.01})
     assert r.is_error and "limit" in r.content[0].text
-    r = await client.call_tool("extract_frames", {"source": "basic.mp4", "count": 20, "return_as": "images"})
+    r = await client.call_tool(
+        "extract_frames", {"source": "basic.mp4", "count": 20, "return_as": "images"}
+    )
     assert r.is_error and "contact sheet" in r.content[0].text
 
 
@@ -148,12 +167,16 @@ async def test_device_tools_need_flag(client, env):
     assert {"capture_screenshot", "capture_camera_snapshot"} <= names
 
 
-@pytest.mark.skipif(not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")), reason="no display")
+@pytest.mark.skipif(
+    not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")), reason="no display"
+)
 async def test_capture_screenshot(env):
     env.setenv("FMM_ALLOW_DEVICES", "1")
     config.settings.cache_clear()
     async with Client(server.build()) as c:
-        r = await call(c, "capture_screenshot", region={"left": 0, "top": 0, "width": 200, "height": 100})
+        r = await call(
+            c, "capture_screenshot", region={"left": 0, "top": 0, "width": 200, "height": 100}
+        )
     assert r.structured_content == {"width": 200, "height": 100}
     assert image(r.content[0]).shape == (100, 200, 3)
 
@@ -186,23 +209,36 @@ async def test_extract_keyframes(client, clip, env):
     clip("gop.mp4")
     r = await client.call_tool("extract_keyframes", {"source": "gop.mp4"})
     assert not r.is_error, r.content[0].text
-    assert r.structured_content["timestamps"] == [0, 0.5, 1.0, 1.5] and r.content[0].type == "image"
-    r = await client.call_tool("extract_keyframes", {
-        "source": "gop.mp4", "start": 0.5, "limit": 2, "return_as": "files"})
-    assert r.structured_content["timestamps"] == [0.5, 1.0] and len(r.structured_content["files"]) == 2
+    assert (
+        r.structured_content["timestamps"] == [0, 0.5, 1.0, 1.5] and r.content[0].type == "image"
+    )
+    r = await client.call_tool(
+        "extract_keyframes", {"source": "gop.mp4", "start": 0.5, "limit": 2, "return_as": "files"}
+    )
+    assert (
+        r.structured_content["timestamps"] == [0.5, 1.0]
+        and len(r.structured_content["files"]) == 2
+    )
 
 
 async def test_frame_timeline_pages_cover_every_frame_once(client, clip):
     clip("vfr.mkv")
     seen, start = [], 0
     while start is not None:
-        r = await client.call_tool("frame_timeline", {"source": "vfr.mkv", "start": start, "limit": 15})
+        r = await client.call_tool(
+            "frame_timeline", {"source": "vfr.mkv", "start": start, "limit": 15}
+        )
         assert not r.is_error, r.content[0].text
         seen += [round(f["pts_time"], 3) for f in r.structured_content["frames"]]
         start = r.structured_content["next_start"]
     assert len(seen) == 40 and seen == sorted(set(seen)) and seen[:3] == [0, 0.067, 0.1]
     r = await client.call_tool("frame_timeline", {"source": "vfr.mkv", "start": 0.5, "end": 0.7})
-    assert [round(f["pts_time"], 3) for f in r.structured_content["frames"]] == [0.5, 0.567, 0.6, 0.667]
+    assert [round(f["pts_time"], 3) for f in r.structured_content["frames"]] == [
+        0.5,
+        0.567,
+        0.6,
+        0.667,
+    ]
 
 
 async def analyze(client, **args) -> dict:
@@ -214,7 +250,9 @@ async def analyze(client, **args) -> dict:
 async def test_analyze_scenes_and_black(client, clip):
     clip("black.mp4")
     a = await analyze(client, source="black.mp4")
-    assert a["scenes"] == [{"start": 0, "end": 1}, {"start": 1, "end": 2}] and a["scene_count"] == 2
+    assert (
+        a["scenes"] == [{"start": 0, "end": 1}, {"start": 1, "end": 2}] and a["scene_count"] == 2
+    )
     assert a["black"] == [{"start": 1, "end": 2}] and a["frozen"] == []
     assert a["frames"] == 60 and a["duration_sec"] == 2 and a["vfr"]["is_vfr"] is False
 
@@ -226,7 +264,11 @@ async def test_analyze_frozen_vfr_gop(client, clip):
     assert len(a["frozen"]) == 1 and a["scenes"] is None and a["gop"] is None
     assert abs(a["frozen"][0]["start"] - 1) < 0.05 and abs(a["frozen"][0]["end"] - 2) < 0.05
     v = (await analyze(client, source="vfr.mkv"))["vfr"]
-    assert v["is_vfr"] and abs(v["min_interval"] - 1 / 30) < 0.002 and abs(v["max_interval"] - 2 / 30) < 0.002
+    assert (
+        v["is_vfr"]
+        and abs(v["min_interval"] - 1 / 30) < 0.002
+        and abs(v["max_interval"] - 2 / 30) < 0.002
+    )
     g = (await analyze(client, source="gop.mp4", checks=["gop"]))["gop"]
     assert (g["keyframes"], g["min_length"], g["max_length"]) == (4, 15, 15)
     assert g["i_frames"] + g["p_frames"] + g["b_frames"] == 60 and g["p_frames"] > 0
@@ -236,7 +278,9 @@ async def test_analyze_sample_fps(client, clip):
     clip("black.mp4")
     a = await analyze(client, source="black.mp4", sample_fps=10)
     assert a["frames"] == 20 and a["scene_count"] == 2 and a["vfr"] is None
-    r = await client.call_tool("analyze_video", {"source": "black.mp4", "sample_fps": 10, "checks": ["gop"]})
+    r = await client.call_tool(
+        "analyze_video", {"source": "black.mp4", "sample_fps": 10, "checks": ["gop"]}
+    )
     assert r.is_error and "every frame" in r.content[0].text
 
 

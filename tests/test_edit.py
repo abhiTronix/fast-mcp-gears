@@ -15,8 +15,7 @@ from deffcode import Sourcer
 
 from fast_mcp_gears import config, encoders
 from fast_mcp_gears.tools import edit
-
-from .conftest import FFMPEG
+from tests.conftest import FFMPEG
 
 pytestmark = pytest.mark.anyio
 
@@ -26,7 +25,9 @@ def probe(path: str) -> dict:
 
 
 def _lists(kind: str, name: str) -> bool:
-    out = subprocess.run([FFMPEG, "-hide_banner", f"-{kind}"], check=True, capture_output=True, text=True).stdout
+    out = subprocess.run(
+        [FFMPEG, "-hide_banner", f"-{kind}"], check=True, capture_output=True, text=True
+    ).stdout
     return any(line.split()[1:2] == [name] for line in out.splitlines())
 
 
@@ -34,7 +35,10 @@ async def made(client, tool: str, **args) -> dict:
     """Call an edit tool, check its result shape, return the probed output."""
     r = await client.call_tool(tool, args)
     assert not r.is_error, r.content[0].text
-    assert r.structured_content["status"] == "completed" and r.structured_content["session_id"] is None
+    assert (
+        r.structured_content["status"] == "completed"
+        and r.structured_content["session_id"] is None
+    )
     f = r.structured_content["result"]
     assert Path(f["path"]).is_file() and f["size_bytes"] == Path(f["path"]).stat().st_size
     assert r.content[0].type == "resource_link" and r.content[0].uri == f["uri"]
@@ -47,27 +51,50 @@ async def test_trim_copy_and_accurate(client, clip):
     assert f["uri"] == "fmm://outputs/cut.mp4" and f["mime_type"] == "video/mp4"
     m = probe(f["path"])
     assert m["source_has_audio"] and 0.9 <= m["source_duration_sec"] <= 1.6  # keyframe cut
-    f = await made(client, "trim_video", source="basic.mp4", output="exact.mp4", start=0.5, end=1.5, accurate=True)
+    f = await made(
+        client,
+        "trim_video",
+        source="basic.mp4",
+        output="exact.mp4",
+        start=0.5,
+        end=1.5,
+        accurate=True,
+    )
     assert abs(probe(f["path"])["source_duration_sec"] - 1.0) < 0.1
 
 
 async def test_trim_rejects_bad_range(client, clip):
     clip("basic.mp4")
-    r = await client.call_tool("trim_video", {"source": "basic.mp4", "output": "x.mp4", "start": 2, "end": 1})
+    r = await client.call_tool(
+        "trim_video", {"source": "basic.mp4", "output": "x.mp4", "start": 2, "end": 1}
+    )
     assert r.is_error and "greater than start" in r.content[0].text
 
 
 async def test_video_to_gif(client, clip):
     clip("basic.mp4")
-    f = await made(client, "video_to_gif", source="basic.mp4", output="a.gif", end=1, fps=10, width=160)
+    f = await made(
+        client, "video_to_gif", source="basic.mp4", output="a.gif", end=1, fps=10, width=160
+    )
     assert Path(f["path"]).read_bytes()[:6] == b"GIF89a"
     assert probe(f["path"])["source_video_resolution"] == [160, 120]
 
 
-@pytest.mark.parametrize("pattern", ["testsrc2", "smptebars", "mandelbrot", "life", "sierpinski", "gradients"])
+@pytest.mark.parametrize(
+    "pattern", ["testsrc2", "smptebars", "mandelbrot", "life", "sierpinski", "gradients"]
+)
 async def test_generate_test_video(client, pattern):
-    f = await made(client, "generate_test_video", output=f"{pattern}.mp4", pattern=pattern, duration=1,
-                   width=320, height=240, fps=15, with_audio=pattern == "testsrc2")
+    f = await made(
+        client,
+        "generate_test_video",
+        output=f"{pattern}.mp4",
+        pattern=pattern,
+        duration=1,
+        width=320,
+        height=240,
+        fps=15,
+        with_audio=pattern == "testsrc2",
+    )
     m = probe(f["path"])
     assert m["source_video_resolution"] == [320, 240] and m["source_video_framerate"] == 15.0
     assert m["source_has_audio"] == (pattern == "testsrc2")
@@ -91,7 +118,14 @@ async def test_extract_audio_without_audio_fails_cleanly(client, clip, env):
 
 async def test_replace_audio(client, clip):
     clip("vfr.mkv"), clip("basic.mp4")
-    f = await made(client, "replace_audio", video="vfr.mkv", audio="basic.mp4", output="r.mp4", offset_sec=0.25)
+    f = await made(
+        client,
+        "replace_audio",
+        video="vfr.mkv",
+        audio="basic.mp4",
+        output="r.mp4",
+        offset_sec=0.25,
+    )
     m = probe(f["path"])
     assert m["source_has_video"] and m["source_has_audio"]
 
@@ -100,14 +134,39 @@ async def test_replace_audio(client, clip):
 def stills(media_root: Path) -> Path:
     folder = media_root / "stills"
     folder.mkdir(exist_ok=True)
-    subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
-                    "testsrc2=size=160x120:rate=10,scale=161:121", "-frames:v", "10", str(folder / "img_%03d.png")],
-                   check=True, stdin=subprocess.DEVNULL)
+    subprocess.run(
+        [
+            FFMPEG,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=160x120:rate=10,scale=161:121",
+            "-frames:v",
+            "10",
+            str(folder / "img_%03d.png"),
+        ],
+        check=True,
+        stdin=subprocess.DEVNULL,
+    )
     return folder
 
 
-@pytest.mark.parametrize("pattern", ["stills/img_%03d.png", pytest.param("stills/*.png", marks=pytest.mark.skipif(
-    os.name == "nt", reason="FFmpeg for Windows has no glob support"))])
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        "stills/img_%03d.png",
+        pytest.param(
+            "stills/*.png",
+            marks=pytest.mark.skipif(
+                os.name == "nt", reason="FFmpeg for Windows has no glob support"
+            ),
+        ),
+    ],
+)
 async def test_images_to_video_sequence(client, stills, pattern):
     f = await made(client, "images_to_video", pattern=pattern, output="seq.mp4", fps=10)
     m = probe(f["path"])
@@ -116,15 +175,24 @@ async def test_images_to_video_sequence(client, stills, pattern):
 
 
 async def test_images_to_video_single_with_filters(client, stills):
-    f = await made(client, "images_to_video", pattern="stills/img_001.png", output="still.mp4", fps=5,
-                   duration=2, filters=[{"op": "scale", "w": 80, "h": 60}, {"op": "grayscale"}])
+    f = await made(
+        client,
+        "images_to_video",
+        pattern="stills/img_001.png",
+        output="still.mp4",
+        fps=5,
+        duration=2,
+        filters=[{"op": "scale", "w": 80, "h": 60}, {"op": "grayscale"}],
+    )
     m = probe(f["path"])
     assert m["source_video_resolution"] == [80, 60] and abs(m["source_duration_sec"] - 2) < 0.3
 
 
 @pytest.mark.parametrize("pattern", ["../*.png", "*/img_%03d.png", "stills/none_*.png"])
 async def test_images_to_video_rejects(client, stills, pattern):
-    assert (await client.call_tool("images_to_video", {"pattern": pattern, "output": "x.mp4"})).is_error
+    assert (
+        await client.call_tool("images_to_video", {"pattern": pattern, "output": "x.mp4"})
+    ).is_error
 
 
 async def test_images_to_video_refuses_a_frame_linked_outside(client, media_root, tmp_path):
@@ -132,7 +200,9 @@ async def test_images_to_video_refuses_a_frame_linked_outside(client, media_root
     folder.mkdir()
     (tmp_path / "secret.png").write_bytes(b"x")
     (folder / "img_001.png").symlink_to(tmp_path / "secret.png")
-    r = await client.call_tool("images_to_video", {"pattern": "linked/img_%03d.png", "output": "x.mp4"})
+    r = await client.call_tool(
+        "images_to_video", {"pattern": "linked/img_%03d.png", "output": "x.mp4"}
+    )
     assert r.is_error and "outside the readable roots" in r.content[0].text
 
 
@@ -150,20 +220,45 @@ async def test_overwrite_and_sandbox(client, clip):
 async def test_failed_overwrite_keeps_the_old_file(client, clip):
     clip("vfr.mkv"), clip("basic.mp4")
     old = await made(client, "extract_audio", source="basic.mp4", output="keep.m4a")
-    r = await client.call_tool("extract_audio", {"source": "vfr.mkv", "output": "keep.m4a", "overwrite": True})
+    r = await client.call_tool(
+        "extract_audio", {"source": "vfr.mkv", "output": "keep.m4a", "overwrite": True}
+    )
     assert r.is_error
     assert Path(old["path"]).stat().st_size == old["size_bytes"]
-    assert [p.name for p in Path(old["path"]).parent.iterdir()] == ["keep.m4a"]  # no temporary file either
+    assert [p.name for p in Path(old["path"]).parent.iterdir()] == [
+        "keep.m4a"
+    ]  # no temporary file either
 
 
-@pytest.mark.parametrize(("args", "codec", "size"), [
-    ({"output": "a.mp4"}, "h264", [320, 240]),
-    ({"output": "a.mkv", "video_codec": "hevc", "crf": 30, "preset": "ultrafast", "audio": "copy"}, "hevc", [320, 240]),
-    ({"output": "a.webm", "video_codec": "vp9", "bitrate": "300k", "audio": "opus"}, "vp9", [320, 240]),
-    ({"output": "b.mkv", "video_codec": "av1", "audio": "drop"}, "av1", [320, 240]),
-    ({"output": "c.mkv", "video_codec": "copy"}, "h264", [320, 240]),
-    ({"output": "d.mp4", "filters": [{"op": "scale", "w": 161}, {"op": "fps", "fps": 10}]}, "h264", [162, 120]),
-])
+@pytest.mark.parametrize(
+    ("args", "codec", "size"),
+    [
+        ({"output": "a.mp4"}, "h264", [320, 240]),
+        (
+            {
+                "output": "a.mkv",
+                "video_codec": "hevc",
+                "crf": 30,
+                "preset": "ultrafast",
+                "audio": "copy",
+            },
+            "hevc",
+            [320, 240],
+        ),
+        (
+            {"output": "a.webm", "video_codec": "vp9", "bitrate": "300k", "audio": "opus"},
+            "vp9",
+            [320, 240],
+        ),
+        ({"output": "b.mkv", "video_codec": "av1", "audio": "drop"}, "av1", [320, 240]),
+        ({"output": "c.mkv", "video_codec": "copy"}, "h264", [320, 240]),
+        (
+            {"output": "d.mp4", "filters": [{"op": "scale", "w": 161}, {"op": "fps", "fps": 10}]},
+            "h264",
+            [162, 120],
+        ),
+    ],
+)
 async def test_transcode(client, clip, args, codec, size):
     if codec == "av1" and not _lists("encoders", "libsvtav1"):
         pytest.skip("FFmpeg built without libsvtav1")
@@ -172,21 +267,29 @@ async def test_transcode(client, clip, args, codec, size):
     m = probe(f["path"])
     # without a filter the decoder may be named (libdav1d, libvpx-vp9) instead of the codec
     assert codec in str(m["source_video_decoder"]) and m["source_video_resolution"] == size
-    assert m["source_has_audio"] is (args.get("audio") != "drop") and abs(m["source_duration_sec"] - 2) < 0.2
+    assert (
+        m["source_has_audio"] is (args.get("audio") != "drop")
+        and abs(m["source_duration_sec"] - 2) < 0.2
+    )
 
 
-@pytest.mark.parametrize(("args", "message"), [
-    ({"crf": 20, "bitrate": "1M"}, "not both"),
-    ({"video_codec": "copy", "filters": [{"op": "hflip"}]}, "cannot be combined"),
-    ({"video_codec": "vp9", "preset": "fast"}, "preset"),
-    ({"video_codec": "vp9", "hw": "nvenc"}, "has no vp9 encoder"),
-    ({"filters": [{"op": "trim", "end": 1}]}, "untrimmed"),
-    ({"bitrate": "1M -f null"}, "bitrate"),
-    ({"stream_index": 3}, "matches no streams"),
-])
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        ({"crf": 20, "bitrate": "1M"}, "not both"),
+        ({"video_codec": "copy", "filters": [{"op": "hflip"}]}, "cannot be combined"),
+        ({"video_codec": "vp9", "preset": "fast"}, "preset"),
+        ({"video_codec": "vp9", "hw": "nvenc"}, "has no vp9 encoder"),
+        ({"filters": [{"op": "trim", "end": 1}]}, "untrimmed"),
+        ({"bitrate": "1M -f null"}, "bitrate"),
+        ({"stream_index": 3}, "matches no streams"),
+    ],
+)
 async def test_transcode_rejects(client, clip, args, message):
     clip("basic.mp4")
-    r = await client.call_tool("transcode_video", {"source": "basic.mp4", "output": "x.mp4", **args})
+    r = await client.call_tool(
+        "transcode_video", {"source": "basic.mp4", "output": "x.mp4", **args}
+    )
     assert r.is_error and message in r.content[0].text
 
 
@@ -195,13 +298,20 @@ async def test_hardware_encoders_are_reported_as_they_behave(client, clip, hw):
     """Whatever this machine has: `ok` in system_info encodes; anything else is refused with the reason."""
     clip("basic.mp4")
     table = (await client.call_tool("system_info", {})).structured_content["video_encoders"]
-    assert {state for codec, state in table["none"].items() if codec != "av1"} == {"ok"}  # not every build has av1
+    assert {state for codec, state in table["none"].items() if codec != "av1"} == {
+        "ok"
+    }  # not every build has av1
     for codec, state in table[hw].items():
-        r = await client.call_tool("transcode_video", {
-            "source": "basic.mp4", "output": f"{codec}.mkv", "video_codec": codec, "hw": hw})
+        r = await client.call_tool(
+            "transcode_video",
+            {"source": "basic.mp4", "output": f"{codec}.mkv", "video_codec": codec, "hw": hw},
+        )
         assert r.is_error is (state != "ok"), (codec, state, r.content[0].text)
         if r.is_error:
-            assert f"Cannot encode {codec} with hw={hw}" in r.content[0].text and "hw=none" in r.content[0].text
+            assert (
+                f"Cannot encode {codec} with hw={hw}" in r.content[0].text
+                and "hw=none" in r.content[0].text
+            )
 
 
 def test_listed_encoder_that_fails_is_not_ok(monkeypatch):
@@ -214,8 +324,12 @@ def test_listed_encoder_that_fails_is_not_ok(monkeypatch):
 
 async def test_transcode_picks_stream(client, clip):
     clip("two_streams.mkv")
-    files = [await made(client, "transcode_video", source="two_streams.mkv", output=f"{i}.mp4", stream_index=i)
-             for i in (0, 1)]
+    files = [
+        await made(
+            client, "transcode_video", source="two_streams.mkv", output=f"{i}.mp4", stream_index=i
+        )
+        for i in (0, 1)
+    ]
     a, b = (cv2.VideoCapture(f["path"]).read()[1] for f in files)
     assert cv2.absdiff(a, b).mean() > 20
 
@@ -229,13 +343,20 @@ def decode(path: str) -> list[np.ndarray]:
 
 def shake(path: str) -> float:
     """Mean frame-to-frame camera movement in pixels, ignoring borders and steady motion."""
-    grays = [cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)[40:-40, 40:-40].astype(np.float32) for f in decode(path)]
+    grays = [
+        cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)[40:-40, 40:-40].astype(np.float32)
+        for f in decode(path)
+    ]
     moves = [cv2.phaseCorrelate(a, b)[0] for a, b in itertools.pairwise(grays)]
     return float(np.median(np.abs(moves)))
 
 
-VIDSTAB = pytest.param("vidstab", marks=pytest.mark.skipif(
-    not _lists("filters", "vidstabtransform"), reason="FFmpeg without libvidstab"))
+VIDSTAB = pytest.param(
+    "vidstab",
+    marks=pytest.mark.skipif(
+        not _lists("filters", "vidstabtransform"), reason="FFmpeg without libvidstab"
+    ),
+)
 
 
 @pytest.mark.parametrize("mode", ["asw", "kalman", VIDSTAB])
@@ -250,8 +371,12 @@ async def test_stabilize_reduces_shake(client, clip, mode):
 
 def beep_and_flash(path: str) -> tuple[float, float]:
     """When the sound starts and when the picture turns white, in seconds."""
-    raw = subprocess.run([FFMPEG, "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
-                         capture_output=True, check=True, stdin=subprocess.DEVNULL).stdout
+    raw = subprocess.run(
+        [FFMPEG, "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+        capture_output=True,
+        check=True,
+        stdin=subprocess.DEVNULL,
+    ).stdout
     beep = int(np.argmax(np.abs(np.frombuffer(raw, np.int16).astype(int)) > 3000)) / 8000
     return beep, next(i for i, f in enumerate(decode(path)) if f.mean() > 200) / 30
 
@@ -260,40 +385,84 @@ def beep_and_flash(path: str) -> tuple[float, float]:
 async def test_stabilize_keeps_audio_in_sync(client, media_root, mode):
     """A beep and a white flash both start at 1 s, and still coincide after stabilizing."""
     src = media_root / "sync.mp4"
-    subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=2",
-                    "-f", "lavfi", "-i", "sine=frequency=1000:duration=2", "-vf",
-                    "drawbox=t=fill:c=white:enable='gte(t,1)'", "-af", "volume=0:enable='lt(t,1)',volume=8",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(src)],
-                   check=True, stdin=subprocess.DEVNULL)
-    f = await made(client, "stabilize_video", source="sync.mp4", output="s.mp4", mode=mode, crop_n_zoom=True)
+    subprocess.run(
+        [
+            FFMPEG,
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=320x240:rate=30:duration=2",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=1000:duration=2",
+            "-vf",
+            "drawbox=t=fill:c=white:enable='gte(t,1)'",
+            "-af",
+            "volume=0:enable='lt(t,1)',volume=8",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            str(src),
+        ],
+        check=True,
+        stdin=subprocess.DEVNULL,
+    )
+    f = await made(
+        client, "stabilize_video", source="sync.mp4", output="s.mp4", mode=mode, crop_n_zoom=True
+    )
     beep, flash = beep_and_flash(f["path"])
     assert abs(beep - flash) < 0.04 and abs(flash - (29 if mode == "asw" else 30) / 30) < 0.001
     assert probe(f["path"])["source_video_resolution"] == [320, 240]
 
 
-@pytest.mark.parametrize(("args", "message"), [
-    ({"border_type": "wrap"}, "only border_type=black"),
-    ({"border_size": 4}, "no border_size"),
-    ({"source": "http://1.1.1.1/a.mp4"}, "needs a file"),
-    ({}, "built without libvidstab"),
-])
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        ({"border_type": "wrap"}, "only border_type=black"),
+        ({"border_size": 4}, "no border_size"),
+        ({"source": "http://1.1.1.1/a.mp4"}, "needs a file"),
+        ({}, "built without libvidstab"),
+    ],
+)
 async def test_vidstab_rejects(client, clip, monkeypatch, args, message):
     clip("shaky.mp4")
     if not args:
         monkeypatch.setattr(edit, "_capability", lambda *_: ())
-    r = await client.call_tool("stabilize_video", {"source": "shaky.mp4", "output": "s.mp4", "mode": "vidstab", **args})
+    r = await client.call_tool(
+        "stabilize_video", {"source": "shaky.mp4", "output": "s.mp4", "mode": "vidstab", **args}
+    )
     assert r.is_error and message in r.content[0].text
 
 
-@pytest.mark.parametrize(("layout", "n", "size", "duration"), [
-    ("side_by_side", 2, [640, 240], 2), ("stack", 3, [320, 720], 2), ("grid", 3, [640, 480], 2),
-    ("pip", 2, [320, 240], 2), ("crossfade", 3, [320, 240], 5),
-])
+@pytest.mark.parametrize(
+    ("layout", "n", "size", "duration"),
+    [
+        ("side_by_side", 2, [640, 240], 2),
+        ("stack", 3, [320, 720], 2),
+        ("grid", 3, [640, 480], 2),
+        ("pip", 2, [320, 240], 2),
+        ("crossfade", 3, [320, 240], 5),
+    ],
+)
 async def test_compose(client, clip, layout, n, size, duration):
     sources = ["basic.mp4", "black.mp4", "vfr.mkv"][:n]
     for s in sources:
         clip(s)
-    f = await made(client, "compose_videos", sources=sources, output=f"{layout}.mp4", layout=layout, fade_sec=0.5)
+    f = await made(
+        client,
+        "compose_videos",
+        sources=sources,
+        output=f"{layout}.mp4",
+        layout=layout,
+        fade_sec=0.5,
+    )
     m = probe(f["path"])
     assert m["source_video_resolution"] == size and abs(m["source_duration_sec"] - duration) < 0.15
     assert m["source_has_audio"] is (layout != "crossfade")  # two of those three have no sound
@@ -301,18 +470,48 @@ async def test_compose(client, clip, layout, n, size, duration):
 
 async def test_compose_crossfade_blends_audio_and_fits_sizes(client, clip, media_root):
     clip("basic.mp4")
-    subprocess.run([FFMPEG, "-v", "error", "-y", "-display_rotation", "90", "-i", str(media_root / "basic.mp4"),
-                    "-c", "copy", str(media_root / "portrait.mp4")], check=True, stdin=subprocess.DEVNULL)
-    f = await made(client, "compose_videos", sources=["portrait.mp4", "basic.mp4"], output="x.mp4", layout="crossfade")
+    subprocess.run(
+        [
+            FFMPEG,
+            "-v",
+            "error",
+            "-y",
+            "-display_rotation",
+            "90",
+            "-i",
+            str(media_root / "basic.mp4"),
+            "-c",
+            "copy",
+            str(media_root / "portrait.mp4"),
+        ],
+        check=True,
+        stdin=subprocess.DEVNULL,
+    )
+    f = await made(
+        client,
+        "compose_videos",
+        sources=["portrait.mp4", "basic.mp4"],
+        output="x.mp4",
+        layout="crossfade",
+    )
     m = probe(f["path"])
     assert m["source_has_audio"] and abs(m["source_duration_sec"] - 3) < 0.15
-    assert m["source_video_resolution"] == [240, 320]  # the rotated first video decides, as it is displayed
+    assert m["source_video_resolution"] == [
+        240,
+        320,
+    ]  # the rotated first video decides, as it is displayed
 
 
-@pytest.mark.parametrize("args", [
-    {"layout": "pip", "sources": ["basic.mp4"] * 3}, {"layout": "crossfade", "fade_sec": 5}, {"audio_from": 2},
-    {"sources": ["basic.mp4"]}, {"layout": "side_by_side", "width": 3840, "sources": ["basic.mp4"] * 3},
-])
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"layout": "pip", "sources": ["basic.mp4"] * 3},
+        {"layout": "crossfade", "fade_sec": 5},
+        {"audio_from": 2},
+        {"sources": ["basic.mp4"]},
+        {"layout": "side_by_side", "width": 3840, "sources": ["basic.mp4"] * 3},
+    ],
+)
 async def test_compose_rejects(client, clip, args):
     clip("basic.mp4")
     args = {"layout": "grid", "sources": ["basic.mp4"] * 2, "output": "x.mp4", **args}
@@ -321,47 +520,100 @@ async def test_compose_rejects(client, clip, args):
 
 async def test_watermark(client, clip, media_root):
     clip("basic.mp4")
-    cv2.imwrite(str(media_root / "logo%d.png"), np.full((50, 100, 4), 255, np.uint8))  # % must stay literal
-    f = await made(client, "add_watermark", source="basic.mp4", image="logo%d.png", output="w.mp4",
-                   position="top_left", scale=0.25, opacity=1, margin=10)
+    cv2.imwrite(
+        str(media_root / "logo%d.png"), np.full((50, 100, 4), 255, np.uint8)
+    )  # % must stay literal
+    f = await made(
+        client,
+        "add_watermark",
+        source="basic.mp4",
+        image="logo%d.png",
+        output="w.mp4",
+        position="top_left",
+        scale=0.25,
+        opacity=1,
+        margin=10,
+    )
     frames = decode(f["path"])
     for frame in (frames[0], frames[-1]):
         assert frame[12:48, 12:88].min() > 220  # 80x40 white logo at 10,10, for the whole video
         assert frame[60:100, 100:200].mean() < 240
     assert len(frames) == 60 and probe(f["path"])["source_has_audio"]
-    r = await client.call_tool("add_watermark", {"source": "basic.mp4", "image": "../x.png", "output": "y.mp4"})
+    r = await client.call_tool(
+        "add_watermark", {"source": "basic.mp4", "image": "../x.png", "output": "y.mp4"}
+    )
     assert r.is_error
 
 
-@pytest.mark.parametrize(("fmt", "segment"), [("dash", "mpegts"), ("hls", "mpegts"), ("hls", "fmp4")])
+@pytest.mark.parametrize(
+    ("fmt", "segment"), [("dash", "mpegts"), ("hls", "mpegts"), ("hls", "fmp4")]
+)
 async def test_package_adaptive_stream(client, clip, fmt, segment):
     clip("basic.mp4")
-    r = await client.call_tool("package_adaptive_stream", {
-        "source": "basic.mp4", "output_dir": "pkg", "format": fmt, "segment_type": segment,
-        "ladder": [{"resolution": "160x120", "video_bitrate": "200k"}]})
+    r = await client.call_tool(
+        "package_adaptive_stream",
+        {
+            "source": "basic.mp4",
+            "output_dir": "pkg",
+            "format": fmt,
+            "segment_type": segment,
+            "ladder": [{"resolution": "160x120", "video_bitrate": "200k"}],
+        },
+    )
     assert not r.is_error, r.content[0].text
     data = r.structured_content["result"]
     folder, manifest = Path(data["directory"]), Path(data["manifest"]["path"])
-    assert data["variants"] == ["320x240", "160x120"] and data["files"] == len(list(folder.iterdir()))
+    assert data["variants"] == ["320x240", "160x120"] and data["files"] == len(
+        list(folder.iterdir())
+    )
     assert [p.name for p in folder.parent.iterdir()] == ["pkg"]  # temporary folder gone
     text = manifest.read_text()
     playlists = [p.read_text() for p in folder.iterdir() if p.suffix in (".mpd", ".m3u8")]
-    assert not any(str(folder.parent) in p for p in playlists)  # relative, so the folder can be moved
+    assert not any(
+        str(folder.parent) in p for p in playlists
+    )  # relative, so the folder can be moved
     if fmt == "dash":
         ns = {"m": "urn:mpeg:dash:schema:mpd:2011"}
         video = ET.fromstring(text).findall(".//m:Representation[@width]", ns)
-        assert [(v.get("width"), v.get("height")) for v in video] == [("320", "240"), ("160", "120")]
+        assert [(v.get("width"), v.get("height")) for v in video] == [
+            ("320", "240"),
+            ("160", "120"),
+        ]
     else:
         assert text.startswith("#EXTM3U") and text.count("#EXT-X-STREAM-INF") == 2
-        assert all((folder / line).is_file() for line in text.splitlines() if line and line[0] != "#")
+        assert all(
+            (folder / line).is_file() for line in text.splitlines() if line and line[0] != "#"
+        )
     if fmt == "hls" or _lists("demuxers", "dash"):  # a player can read it to the end
-        out = subprocess.run([FFMPEG, "-v", "error", "-stats", "-i", str(manifest), "-map", "0:v:0", "-map", "0:a:0",
-                              "-f", "null", "-"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        out = subprocess.run(
+            [
+                FFMPEG,
+                "-v",
+                "error",
+                "-stats",
+                "-i",
+                str(manifest),
+                "-map",
+                "0:v:0",
+                "-map",
+                "0:a:0",
+                "-f",
+                "null",
+                "-",
+            ],
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+        )
         assert out.returncode == 0 and "frame=   60" in out.stderr, out.stderr
-    again = await client.call_tool("package_adaptive_stream", {"source": "basic.mp4", "output_dir": "pkg"})
+    again = await client.call_tool(
+        "package_adaptive_stream", {"source": "basic.mp4", "output_dir": "pkg"}
+    )
     assert again.is_error and "directory" in again.content[0].text
 
 
 async def test_package_rejects_urls(client):
-    r = await client.call_tool("package_adaptive_stream", {"source": "https://example.com/a.mp4", "output_dir": "p"})
+    r = await client.call_tool(
+        "package_adaptive_stream", {"source": "https://example.com/a.mp4", "output_dir": "p"}
+    )
     assert r.is_error and "Only files" in r.content[0].text

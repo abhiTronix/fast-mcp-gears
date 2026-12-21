@@ -25,11 +25,19 @@ from starlette.staticfiles import StaticFiles
 from vidgear.gears.asyncio import WebGear, WebGear_RTC
 from vidgear.gears.helper import Backend
 
-from .. import jobs, media, safety
-from ..config import settings
-from ..jobs import JobStatus
-from . import needs, secret
-from .live import Feed, OpenSession, SessionId, Source, live_source, one_of, open_session
+from fast_mcp_gears import jobs, media, safety
+from fast_mcp_gears.config import settings
+from fast_mcp_gears.jobs import JobStatus
+from fast_mcp_gears.tools import needs, secret
+from fast_mcp_gears.tools.live import (
+    Feed,
+    OpenSession,
+    SessionId,
+    Source,
+    live_source,
+    one_of,
+    open_session,
+)
 
 Port = Annotated[int, Field(ge=0, le=65535, description="0 = any free port")]
 MAX_VIEWERS = 16
@@ -74,12 +82,25 @@ def _listen(port: int) -> tuple[socket.socket, str]:
 
 
 def _run(
-    job: jobs.Job, app: Any, sock: socket.socket, data: BaseModel, stop: Callable[[], None] = lambda: None
+    job: jobs.Job,
+    app: Any,
+    sock: socket.socket,
+    data: BaseModel,
+    stop: Callable[[], None] = lambda: None,
 ) -> None:
     """Serve until the session is closed."""
-    server = uvicorn.Server(uvicorn.Config(
-        _Guard(app, job.touch), log_config=None, log_level="error", access_log=False, lifespan="on",
-        limit_concurrency=MAX_VIEWERS * 2, timeout_graceful_shutdown=2, ws="websockets-sansio"))
+    server = uvicorn.Server(
+        uvicorn.Config(
+            _Guard(app, job.touch),
+            log_config=None,
+            log_level="error",
+            access_log=False,
+            lifespan="on",
+            limit_concurrency=MAX_VIEWERS * 2,
+            timeout_graceful_shutdown=2,
+            ws="websockets-sansio",
+        )
+    )
 
     def on_stop() -> None:
         server.should_exit = True
@@ -100,7 +121,9 @@ class Served(BaseModel):
 
 
 async def serve_directory(
-    directory: Annotated[str, Field(description="A folder in the output directory, such as a DASH/HLS one")],
+    directory: Annotated[
+        str, Field(description="A folder in the output directory, such as a DASH/HLS one")
+    ],
     port: Port = 0,
 ) -> Annotated[CallToolResult, JobStatus[Served]]:
     """Serve a folder of the output directory over HTTP, so that a player can open a DASH or HLS stream.
@@ -118,11 +141,22 @@ async def serve_directory(
             # players on other sites may fetch it (CORS), so the address must not be guessable
             token = secrets.token_urlsafe(16)
             url = f"{base}/{token}/"
-            names = sorted(p.name for p in folder.iterdir() if p.suffix in (".m3u8", ".mpd") and p.name[0] != ".")
-            main = [n for n in names if not n.startswith("stream_")]  # variant playlists are found through the main one
+            names = sorted(
+                p.name
+                for p in folder.iterdir()
+                if p.suffix in (".m3u8", ".mpd") and p.name[0] != "."
+            )
+            main = [
+                n for n in names if not n.startswith("stream_")
+            ]  # variant playlists are found through the main one
             data = Served(url=url, manifests=[url + quote(n) for n in main or names])
-            files = CORSMiddleware(StaticFiles(directory=folder), allow_origins=["*"], allow_methods=["GET"],
-                                   allow_headers=["*"], expose_headers=["*"])
+            files = CORSMiddleware(
+                StaticFiles(directory=folder),
+                allow_origins=["*"],
+                allow_methods=["GET"],
+                allow_headers=["*"],
+                expose_headers=["*"],
+            )
             _run(job, Starlette(routes=[Mount(f"/{token}", files)]), sock, data)
         return data, []
 
@@ -138,10 +172,14 @@ class Preview(BaseModel):
 async def start_preview_server(
     session_id: SessionId = None,
     source: Source = None,
-    mode: Annotated[Literal["mjpeg", "h264"], Field(
-        description="h264 needs source and a current browser, and uses far less bandwidth")] = "mjpeg",
+    mode: Annotated[
+        Literal["mjpeg", "h264"],
+        Field(description="h264 needs source and a current browser, and uses far less bandwidth"),
+    ] = "mjpeg",
     quality: Annotated[int, Field(ge=10, le=95, description="JPEG quality")] = 80,
-    max_dim: Annotated[int, Field(ge=64, le=3840, description="Longest side of the picture; session_id only")] = 1280,
+    max_dim: Annotated[
+        int, Field(ge=64, le=3840, description="Longest side of the picture; session_id only")
+    ] = 1280,
     port: Port = 0,
 ) -> Annotated[CallToolResult, JobStatus[Preview]]:
     """Show a live picture on a web page (WebGear). With session_id, any number of people can watch while
@@ -167,11 +205,25 @@ async def start_preview_server(
                     await asyncio.sleep(0.005)
 
         # WebGear copies its page to a folder it can write to
-        with sock, tempfile.TemporaryDirectory(prefix="fmm-preview-", ignore_cleanup_errors=True) as folder:
-            page: dict[str, Any] = {"custom_data_location": folder, "jpeg_compression_quality": quality}
+        with (
+            sock,
+            tempfile.TemporaryDirectory(
+                prefix="fmm-preview-", ignore_cleanup_errors=True
+            ) as folder,
+        ):
+            page: dict[str, Any] = {
+                "custom_data_location": folder,
+                "jpeg_compression_quality": quality,
+            }
             if not feed_job:
-                page |= {"source": src, "api": Backend.FFGEAR, "streaming_mode": mode, "frame_size_reduction": 0,
-                         "custom_ffmpeg": settings().ffmpeg, "-ffprefixes": opts}
+                page |= {
+                    "source": src,
+                    "api": Backend.FFGEAR,
+                    "streaming_mode": mode,
+                    "frame_size_reduction": 0,
+                    "custom_ffmpeg": settings().ffmpeg,
+                    "-ffprefixes": opts,
+                }
             try:
                 web = WebGear(logging=False, **page)
             except (RuntimeError, ValueError) as e:
@@ -192,9 +244,12 @@ class IceServer(BaseModel):
     model_config = ConfigDict(extra="forbid")
     url: str = Field(
         pattern=r"^(stun|turns?):[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?(\?transport=(udp|tcp))?$",
-        description="Such as stun:stun.example.com:3478 or turn:turn.example.com:3478")
+        description="Such as stun:stun.example.com:3478 or turn:turn.example.com:3478",
+    )
     username: str | None = None
-    credential_ref: str | None = Field(None, description="Name of the password: X for FMM_SECRET_X")
+    credential_ref: str | None = Field(
+        None, description="Name of the password: X for FMM_SECRET_X"
+    )
 
 
 class _Viewed:
@@ -217,11 +272,20 @@ class WebRTC(BaseModel):
 
 async def start_webrtc_server(
     session_id: OpenSession,
-    codec: Annotated[Literal["auto", "vp8", "h264"], Field(description="auto lets browser and server agree")] = "auto",
-    size_reduction: Annotated[int, Field(ge=0, lt=90, description="Make the picture smaller by this percentage")] = 0,
-    ice_servers: Annotated[list[IceServer], Field(
-        max_length=4, description="STUN/TURN servers, only needed for viewers outside this network. Everyone who "
-        "opens the page gets to see them, password included")] = [],  # noqa: B006 (pydantic copies it)
+    codec: Annotated[
+        Literal["auto", "vp8", "h264"], Field(description="auto lets browser and server agree")
+    ] = "auto",
+    size_reduction: Annotated[
+        int, Field(ge=0, lt=90, description="Make the picture smaller by this percentage")
+    ] = 0,
+    ice_servers: Annotated[
+        list[IceServer],
+        Field(
+            max_length=4,
+            description="STUN/TURN servers, only needed for viewers outside this network. Everyone who "
+            "opens the page gets to see them, password included",
+        ),
+    ] = [],  # noqa: B006 (pydantic copies it)
     port: Port = 0,
 ) -> Annotated[CallToolResult, JobStatus[WebRTC]]:
     """Show an open_source session on a web page over WebRTC: less delay and far less bandwidth than
@@ -233,22 +297,39 @@ async def start_webrtc_server(
     ice = []
     for s in ice_servers:
         host, _, number = s.url.split(":", 1)[1].partition("?")[0].partition(":")
-        await asyncio.to_thread(safety.check_host, host, int(number or 3478), settings().allow_private_urls)
-        ice.append({"urls": s.url} | ({"username": s.username} if s.username else {})
-                   | ({"credential": secret(s.credential_ref)} if s.credential_ref else {}))
+        await asyncio.to_thread(
+            safety.check_host, host, int(number or 3478), settings().allow_private_urls
+        )
+        ice.append(
+            {"urls": s.url}
+            | ({"username": s.username} if s.username else {})
+            | ({"credential": secret(s.credential_ref)} if s.credential_ref else {})
+        )
 
     def work(job: jobs.Job):
         sock, base = _listen(port)
         data = WebRTC(url=f"{base}/")
-        with sock, tempfile.TemporaryDirectory(prefix="fmm-webrtc-", ignore_cleanup_errors=True) as folder:
+        with (
+            sock,
+            tempfile.TemporaryDirectory(
+                prefix="fmm-webrtc-", ignore_cleanup_errors=True
+            ) as folder,
+        ):
             web = WebGear_RTC(
-                logging=False, custom_stream=_Viewed(job, feed), custom_data_location=folder,
-                frame_size_reduction=size_reduction, ice_servers=ice, **({} if codec == "auto" else {"codec": codec}))
+                logging=False,
+                custom_stream=_Viewed(job, feed),
+                custom_data_location=folder,
+                frame_size_reduction=size_reduction,
+                ice_servers=ice,
+                **({} if codec == "auto" else {"codec": codec}),
+            )
             _run(job, web(), sock, data)
         return data, []
 
     return await jobs.run_live("start_webrtc_server", work)
 
 
-SERVES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True)
+SERVES = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+)
 TOOLS = [(serve_directory, SERVES), (start_preview_server, SERVES), (start_webrtc_server, SERVES)]

@@ -13,8 +13,7 @@ from pydantic import ValidationError
 from vidgear.gears.helper import run_ffmpeg
 
 from fast_mcp_gears import safety
-
-from .conftest import FFMPEG
+from tests.conftest import FFMPEG
 
 # --------------------------------------------------------------------------- paths
 
@@ -35,7 +34,9 @@ def test_input_path_inside_root(sandbox):
     assert safety.input_path(str(root / "ok.mp4"), [root]) == root / "ok.mp4"
 
 
-@pytest.mark.parametrize("path", ["../outside/secret.txt", "sub/../../outside/secret.txt", "/etc/passwd"])
+@pytest.mark.parametrize(
+    "path", ["../outside/secret.txt", "sub/../../outside/secret.txt", "/etc/passwd"]
+)
 def test_input_path_traversal_rejected(sandbox, path):
     root, _, _ = sandbox
     with pytest.raises(ToolError, match="outside the allowed roots"):
@@ -134,22 +135,36 @@ def test_public_urls_allowed():
 
 def test_check_source_file_and_url(sandbox):
     root, _, _ = sandbox
-    assert safety.check_source("ok.mp4", [root]) == (str(root / "ok.mp4"), ["-protocol_whitelist", "file"])
+    assert safety.check_source("ok.mp4", [root]) == (
+        str(root / "ok.mp4"),
+        ["-protocol_whitelist", "file"],
+    )
     url, opts = safety.check_source("rtsp://10.0.0.5/cam", [root], allow_private=True)
-    assert url == "rtsp://10.0.0.5/cam" and opts == ["-protocol_whitelist", "rtsp,rtp,srtp,udp,tcp,tls"]
+    assert url == "rtsp://10.0.0.5/cam" and opts == [
+        "-protocol_whitelist",
+        "rtsp,rtp,srtp,udp,tcp,tls",
+    ]
     with pytest.raises(ToolError, match="not a file"):
         safety.check_source(".", [root])
     with pytest.raises(ToolError, match="non-public"):
         safety.check_source("http://127.0.0.1/x.m3u8", [root])
 
 
-@pytest.mark.parametrize("head", [
-    b"#EXTM3U\nfile:///etc/passwd\n", b"\xef\xbb\xbf\n#EXTM3U\n", b"ffconcat version 1.0\n",
-    b"ID3\x04\0\0\0\0\0\0#EXTM3U\n",  # FFmpeg skips an ID3 tag before probing
-    b"<?xml version='1.0'?><MPD profiles='urn:mpeg:dash:profile:isoff-live:2011'/>",
-    b"<!--" + b"x" * 5000 + b"--><mpd profiles='urn:mpeg:DASH:profile:full:2011'>",  # found anywhere in 1 MiB
-    b"<MPD profiles='urn:3GPP:PSS:profile:DASH10'>",
-    b"\0" * 100 + b"<CompositionPlaylist><ContentTitle>x</ContentTitle>"])
+@pytest.mark.parametrize(
+    "head",
+    [
+        b"#EXTM3U\nfile:///etc/passwd\n",
+        b"\xef\xbb\xbf\n#EXTM3U\n",
+        b"ffconcat version 1.0\n",
+        b"ID3\x04\0\0\0\0\0\0#EXTM3U\n",  # FFmpeg skips an ID3 tag before probing
+        b"<?xml version='1.0'?><MPD profiles='urn:mpeg:dash:profile:isoff-live:2011'/>",
+        b"<!--"
+        + b"x" * 5000
+        + b"--><mpd profiles='urn:mpeg:DASH:profile:full:2011'>",  # found anywhere in 1 MiB
+        b"<MPD profiles='urn:3GPP:PSS:profile:DASH10'>",
+        b"\0" * 100 + b"<CompositionPlaylist><ContentTitle>x</ContentTitle>",
+    ],
+)
 def test_local_playlists_rejected(sandbox, head):
     """A playlist or concat list under a root could name files outside it, whatever its extension."""
     root, _, _ = sandbox
@@ -167,19 +182,41 @@ def test_url_whitelist_plays_remote_hls_but_not_local_segments(tmp_path):
     import threading
 
     seg = tmp_path / "seg.ts"
-    subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=duration=1",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(seg)], check=True, stdin=subprocess.DEVNULL)
+    subprocess.run(
+        [
+            FFMPEG,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=duration=1",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            str(seg),
+        ],
+        check=True,
+        stdin=subprocess.DEVNULL,
+    )
     for name, entry in (("ok.m3u8", "seg.ts"), ("evil.m3u8", f"file://{seg}")):
-        (tmp_path / name).write_text(f"#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\n{entry}\n#EXT-X-ENDLIST\n")
+        (tmp_path / name).write_text(
+            f"#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\n{entry}\n#EXT-X-ENDLIST\n"
+        )
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     handler.log_message = lambda *a: None
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{httpd.server_address[1]}"
     try:
+
         def decode(playlist: str) -> int:
             url, opts = safety.check_source(f"{base}/{playlist}", [tmp_path], allow_private=True)
-            return run_ffmpeg([FFMPEG, "-hide_banner", *opts, "-i", url, "-f", "null", "-"], timeout=30).returncode
+            return run_ffmpeg(
+                [FFMPEG, "-hide_banner", *opts, "-i", url, "-f", "null", "-"], timeout=30
+            ).returncode
 
         assert decode("ok.m3u8") == 0
         assert decode("evil.m3u8") != 0
@@ -210,18 +247,37 @@ ALL_OPS = [
 
 
 def _has_filter(name: str) -> bool:
-    out = subprocess.run([FFMPEG, "-hide_banner", "-filters"], check=False, capture_output=True, text=True).stdout
+    out = subprocess.run(
+        [FFMPEG, "-hide_banner", "-filters"], check=False, capture_output=True, text=True
+    ).stdout
     return any(line.split()[1:2] == [name] for line in out.splitlines())
 
 
 def _render(vf: str) -> subprocess.CompletedProcess:
     """Run the chain on a 1 s lavfi clip; a broken or injected graph fails."""
-    cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
-           "testsrc2=size=320x240:rate=10:duration=1", "-vf", vf, "-f", "null", "-"]
-    return subprocess.run(cmd, check=False, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+    cmd = [
+        FFMPEG,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=10:duration=1",
+        "-vf",
+        vf,
+        "-f",
+        "null",
+        "-",
+    ]
+    return subprocess.run(
+        cmd, check=False, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60
+    )
 
 
-@pytest.mark.parametrize("op", ALL_OPS, ids=lambda o: o["op"] + ("-" + o["name"] if "name" in o else ""))
+@pytest.mark.parametrize(
+    "op", ALL_OPS, ids=lambda o: o["op"] + ("-" + o["name"] if "name" in o else "")
+)
 def test_every_op_compiles_to_a_working_filter(op):
     vf = safety.compile_filters(safety.FilterOps.validate_python([op]))
     r = _render(vf)
@@ -229,7 +285,9 @@ def test_every_op_compiles_to_a_working_filter(op):
 
 
 def test_chain_compiles_in_order():
-    ops = safety.FilterOps.validate_python([{"op": "scale", "w": 640}, {"op": "hflip"}, {"op": "grayscale"}])
+    ops = safety.FilterOps.validate_python(
+        [{"op": "scale", "w": 640}, {"op": "hflip"}, {"op": "grayscale"}]
+    )
     assert safety.compile_filters(ops) == "scale=w=640:h=-2,hflip,hue=s=0"
     assert safety.compile_filters([]) == ""
 
@@ -262,9 +320,13 @@ def test_escape_matches_ffmpeg_docs_example():
 @pytest.mark.skipif(not _has_filter("drawtext"), reason="FFmpeg built without drawtext")
 def test_text_op_cannot_inject_filters():
     hostile = "x':text=y,movie=/etc/passwd[a];[a]null,%{pts}\\"
-    vf = safety.compile_filters(safety.FilterOps.validate_python([{"op": "text", "text": hostile}]))
+    vf = safety.compile_filters(
+        safety.FilterOps.validate_python([{"op": "text", "text": hostile}])
+    )
     r = _render(vf)
-    assert r.returncode == 0, f"{vf}: {r.stderr}"  # a parsed `movie=` would fail on the missing input
+    assert r.returncode == 0, (
+        f"{vf}: {r.stderr}"
+    )  # a parsed `movie=` would fail on the missing input
 
 
 # --------------------------------------------------------------------------- secrets
@@ -272,8 +334,19 @@ def test_text_op_cannot_inject_filters():
 
 def test_stream_key_redacted_from_ffmpeg_stderr_tail():
     key = "sk_live_TOPSECRET42"
-    cmd = [FFMPEG, "-hide_banner", "-f", "lavfi", "-i", "testsrc2=duration=1", "-c:v", "libx264",
-           "-f", "flv", f"rtmp://user:pass@127.0.0.1:1/live/{key}"]
+    cmd = [
+        FFMPEG,
+        "-hide_banner",
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=duration=1",
+        "-c:v",
+        "libx264",
+        "-f",
+        "flv",
+        f"rtmp://user:pass@127.0.0.1:1/live/{key}",
+    ]
     tail = run_ffmpeg(cmd, timeout=30).stderr
     assert key in tail  # FFmpeg prints the output URL; otherwise this test proves nothing
     clean = safety.redact(tail, [key])
@@ -294,35 +367,89 @@ def test_redact_variants_and_structures():
 # --------------------------------------------------------------------------- raw FFmpeg options
 
 
-@pytest.mark.parametrize("args", [
-    [],
-    ["-ss", "5", "-t", "2.5"],
-    ["-vf", "scale=640:-2,drawbox=x=10:y=10,format=yuv420p", "-c:v", "libx264", "-crf", "23", "-an"],
-    ["-filter_complex", "[0:v]hflip[a];[a][1:v]overlay=x='if(gte(t,1),10,20)'[v]", "-map", "[v]", "-map", "-0:a"],
-    ["-af", "volumedetect", "-itsoffset", "-0.5"],
-    ["-metadata", "title=A movie: the model", "-shortest"],
-    ["-nostats", "-af", "astats=metadata=1", "-x265-params", "profile=main10:keyint=60"],
-    ["-metadata", "filename=holiday.mp4", "-metadata:s:v", "model=iPhone 15", "-noshortest"],
-])
+@pytest.mark.parametrize(
+    "args",
+    [
+        [],
+        ["-ss", "5", "-t", "2.5"],
+        [
+            "-vf",
+            "scale=640:-2,drawbox=x=10:y=10,format=yuv420p",
+            "-c:v",
+            "libx264",
+            "-crf",
+            "23",
+            "-an",
+        ],
+        [
+            "-filter_complex",
+            "[0:v]hflip[a];[a][1:v]overlay=x='if(gte(t,1),10,20)'[v]",
+            "-map",
+            "[v]",
+            "-map",
+            "-0:a",
+        ],
+        ["-af", "volumedetect", "-itsoffset", "-0.5"],
+        ["-metadata", "title=A movie: the model", "-shortest"],
+        ["-nostats", "-af", "astats=metadata=1", "-x265-params", "profile=main10:keyint=60"],
+        ["-metadata", "filename=holiday.mp4", "-metadata:s:v", "model=iPhone 15", "-noshortest"],
+    ],
+)
 def test_raw_options_allowed(args):
     assert safety.check_raw(args) == args
 
 
-@pytest.mark.parametrize("args", [
-    ["out.mp4"], ["-an", "out.mp4"], ["-crf", "23", "out.mp4"],  # more outputs
-    ["-metadata", "-vf", "out.mp4"], ["-f", "matroska", "-ss"],  # an option that swallows the next one
-    ["-i", "x"], ["-I", "x"], ["-y"], ["-/vf", "x"], ["-", "x"], ["-attach", "x"], ["-progress", "x"],
-    ["-protocol_whitelist", "file,http"], ["-dump_attachment:t", "x"], ["-passlogfile", "x"],
-    ["-f", "concat"], ["-f", "tee"], ["-f", "Lavfi"], ["-f", "h\\ls"],
-    ["-vf", "movie=x.mp4"], ["-vf", "null, mo\\vie = x.mp4"], ["-vf", "'amovie'=x"], ["-vf", "movie@a=x"],
-    ["-vf", "drawtext=textfile=x"], ["-vf", "metadata=print:file=x"], ["-vf", "subtitles=x.srt"],
-    ["-vf", "drawtext=text=/etc/passwd"], ["-x", "../x"], ["-x", "~/x"], ["-x", "C:\\x"], ["-x", "http://h/"],
-    ["-x", "file:x"], ["-af", "azmq"], ["-filter:v", "frei0r=x"],
-    ["-nostats", "x.mkv"], ["-pass", "1"], ["-stats_enc_pre:v", "x.txt"], ["-enable_drefs", "1"],  # write or read files
-    ["-x264-params", "keyint=60:stats=x.log"], ["-x265-params", "csv=x.csv"], ["-x264opts", "pass=1"],
-    ["-x264-params", "dump_yuv=d.yuv"], ["-formatprobesize", "5000000"], ["-vpre", "x"],
-    ["-noshortest", "x.mp4"], ["-psnr", "x.mp4"],
-])
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["out.mp4"],
+        ["-an", "out.mp4"],
+        ["-crf", "23", "out.mp4"],  # more outputs
+        ["-metadata", "-vf", "out.mp4"],
+        ["-f", "matroska", "-ss"],  # an option that swallows the next one
+        ["-i", "x"],
+        ["-I", "x"],
+        ["-y"],
+        ["-/vf", "x"],
+        ["-", "x"],
+        ["-attach", "x"],
+        ["-progress", "x"],
+        ["-protocol_whitelist", "file,http"],
+        ["-dump_attachment:t", "x"],
+        ["-passlogfile", "x"],
+        ["-f", "concat"],
+        ["-f", "tee"],
+        ["-f", "Lavfi"],
+        ["-f", "h\\ls"],
+        ["-vf", "movie=x.mp4"],
+        ["-vf", "null, mo\\vie = x.mp4"],
+        ["-vf", "'amovie'=x"],
+        ["-vf", "movie@a=x"],
+        ["-vf", "drawtext=textfile=x"],
+        ["-vf", "metadata=print:file=x"],
+        ["-vf", "subtitles=x.srt"],
+        ["-vf", "drawtext=text=/etc/passwd"],
+        ["-x", "../x"],
+        ["-x", "~/x"],
+        ["-x", "C:\\x"],
+        ["-x", "http://h/"],
+        ["-x", "file:x"],
+        ["-af", "azmq"],
+        ["-filter:v", "frei0r=x"],
+        ["-nostats", "x.mkv"],
+        ["-pass", "1"],
+        ["-stats_enc_pre:v", "x.txt"],
+        ["-enable_drefs", "1"],  # write or read files
+        ["-x264-params", "keyint=60:stats=x.log"],
+        ["-x265-params", "csv=x.csv"],
+        ["-x264opts", "pass=1"],
+        ["-x264-params", "dump_yuv=d.yuv"],
+        ["-formatprobesize", "5000000"],
+        ["-vpre", "x"],
+        ["-noshortest", "x.mp4"],
+        ["-psnr", "x.mp4"],
+    ],
+)
 def test_raw_options_refused(args):
     with pytest.raises(ToolError):
         safety.check_raw(args)

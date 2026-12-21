@@ -18,20 +18,25 @@ from mcp import Client, MCPError
 from mcp.client.streamable_http import streamable_http_client
 
 from fast_mcp_gears import config
-
-from .test_jobs import LONG, ffmpegs, until
-from .test_live import PATTERN, call, close, duration, fails, free_port
+from tests.test_jobs import LONG, ffmpegs, until
+from tests.test_live import PATTERN, call, close, duration, fails, free_port
 
 pytestmark = [pytest.mark.anyio, pytest.mark.skipif(os.name == "nt", reason="POSIX signals")]
 
 # some seconds of encoding
-SLOW = {"source": "long.mp4", "filters": [{"op": "scale", "w": 1920, "h": 1440}], "background": True}
+SLOW = {
+    "source": "long.mp4",
+    "filters": [{"op": "scale", "w": 1920, "h": 1440}],
+    "background": True,
+}
 ALICE, BOB = "alice-0123456789abcdef", "bob-0123456789abcdef"
 
 
 def status(url: str, **headers: str) -> int:
     """Of a POST that no MCP server accepts: 400 and 406 mean that it got past the guards."""
-    request = urllib.request.Request(url, data=b"{}", headers={"content-type": "application/json", **headers})
+    request = urllib.request.Request(
+        url, data=b"{}", headers={"content-type": "application/json", **headers}
+    )
     try:
         with urllib.request.urlopen(request, timeout=10) as r:
             return r.status
@@ -45,9 +50,17 @@ class Server:
         self.url, self.out = f"http://127.0.0.1:{port}/mcp", out
         clean = {k: v for k, v in os.environ.items() if not k.startswith("FMM_")}
         self.process = subprocess.Popen(
-            [sys.executable, "-m", "fast_mcp_gears"], stdin=subprocess.DEVNULL,
-            env={**clean, "FMM_ROOTS": str(media), "FMM_OUTPUT_DIR": str(out), "FMM_HTTP_PORT": str(port),
-                 "FMM_TOOLSETS": "edit,live", **env})
+            [sys.executable, "-m", "fast_mcp_gears"],
+            stdin=subprocess.DEVNULL,
+            env={
+                **clean,
+                "FMM_ROOTS": str(media),
+                "FMM_OUTPUT_DIR": str(out),
+                "FMM_HTTP_PORT": str(port),
+                "FMM_TOOLSETS": "edit,live",
+                **env,
+            },
+        )
         end = time.monotonic() + 90
         while True:
             try:
@@ -64,7 +77,9 @@ class Server:
         return self.process.wait(15)
 
     def client(self, token: str = "", mode: str = "auto") -> Client:
-        http = httpx2.AsyncClient(headers={"authorization": f"Bearer {token}"} if token else {}, timeout=60)
+        http = httpx2.AsyncClient(
+            headers={"authorization": f"Bearer {token}"} if token else {}, timeout=60
+        )
         return Client(streamable_http_client(self.url, http_client=http), mode=mode)
 
 
@@ -118,9 +133,13 @@ async def test_job_outlives_its_connection(http, clip, mode):
         with pytest.raises(MCPError):
             await c.read_resource(f"fmm://sessions/{s['session_id']}")
     async with http.client(ALICE, mode) as c:
-        assert s["session_id"] in [x["session_id"] for x in (await call(c, "list_sessions"))["sessions"]]
+        assert s["session_id"] in [
+            x["session_id"] for x in (await call(c, "list_sessions"))["sessions"]
+        ]
         end = time.monotonic() + 60
-        while (done := await call(c, "get_session", session_id=s["session_id"]))["status"] != "completed":
+        while (done := await call(c, "get_session", session_id=s["session_id"]))[
+            "status"
+        ] != "completed":
             assert time.monotonic() < end and done["status"] in ("queued", "running")
             await asyncio.sleep(0.2)
         await close(c, s)
