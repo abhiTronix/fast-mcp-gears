@@ -277,8 +277,8 @@ async def start_netgear_sender(
             for frame in newest(job, feed, max_duration):
                 start = time.monotonic()
                 gear.send(frame)
-                # an unanswered frame returns too, but only after the timeout
-                if not job.ready.is_set() and time.monotonic() - start < REPLY_TIMEOUT:
+                # an unanswered frame returns too, after the timeout, which Windows can measure a little short
+                if not job.ready.is_set() and time.monotonic() - start < REPLY_TIMEOUT / 2:
                     job.publish(data)
         if not job.ready.is_set() and not job.cancel.is_set():
             raise ToolError("No receiver answered.")

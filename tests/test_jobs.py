@@ -16,6 +16,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
 from fast_mcp_gears import config, jobs, server
+from fast_mcp_gears.tools import edit
 
 pytestmark = pytest.mark.anyio
 
@@ -136,6 +137,8 @@ async def test_close_stops_frame_and_streamgear_jobs(client, tool):
     args = {"source": await _long_source(out), "background": True}
     after = 0  # seconds of progress before closing; vidstab's second pass reports from 120 on
     if tool.startswith("vidstab"):
+        if "vidstabtransform" not in edit._filters(config.settings().ffmpeg):
+            pytest.skip("FFmpeg without libvidstab")
         args |= {"output": "s.mp4", "mode": "vidstab"}
         after = 120 if tool.endswith("transform") else 0
         tool = "stabilize_video"
