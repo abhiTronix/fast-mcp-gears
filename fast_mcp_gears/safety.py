@@ -60,9 +60,17 @@ INPUT_SCHEMES = frozenset({"http", "https", "rtsp", "rtsps", "rtmp", "rtmps", "s
 PUSH_SCHEMES = frozenset({"rtmp", "rtmps", "rtsp", "rtsps", "srt", "udp"})
 
 
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
 def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.is_site_local:  # deprecated fec0::/10, which `is_global` still counts as global
+            return False
+        # IPv4-compatible (::/96), IPv4-mapped (::ffff:0:0/96), SIIT (::ffff:0:0:0/96) and NAT64 addresses
+        # reach an IPv4 address
+        if int(ip) >> 32 in (0, 0xFFFF, 0xFFFF0000) or ip in _NAT64:
+            ip = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
     # `is_global` excludes private, loopback, link-local (incl. 169.254.169.254 metadata),
     # CGNAT/100.64.0.0/10, reserved and unspecified ranges.
     return ip.is_global and not ip.is_multicast
@@ -136,8 +144,11 @@ _RTMP = "rtmp,rtmps,tcp,tls"
 _WHITELIST = {
     "http": _HTTP, "https": _HTTP, "rtsp": _RTSP, "rtsps": _RTSP, "rtmp": _RTMP, "rtmps": _RTMP, "srt": "srt,udp",
 }
-# Text formats FFmpeg demuxes by content that point at other files: HLS, ffconcat, DASH/XML.
-_REFERENCE_MAGIC = (b"#EXTM3U", b"ffconcat", b"<?xml", b"<MPD")
+# Text formats FFmpeg demuxes by content that name other files: HLS, ffconcat, DASH, IMF. FFmpeg probes up to
+# 1 MiB (`formatprobesize`), skips an ID3 tag first, and the DASH and IMF probes look anywhere in it, so
+# search all of it. Each marker is one FFmpeg's probe needs.
+_PROBE_SIZE = 1 << 20
+_REFERENCE_MAGIC = re.compile(rb"#extm3u|ffconcat|(dash|pss):profile|<compositionplaylist", re.I)
 
 
 def check_source(value: str, roots: Sequence[Path], allow_private: bool = False) -> tuple[str, list[str]]:
@@ -152,8 +163,8 @@ def check_source(value: str, roots: Sequence[Path], allow_private: bool = False)
     if not path.is_file():
         raise ToolError(f"Source {value!r} is not a file.")
     with path.open("rb") as f:
-        head = f.read(64).lstrip(b"\xef\xbb\xbf \t\r\n")
-    if head.startswith(_REFERENCE_MAGIC):
+        head = f.read(_PROBE_SIZE)
+    if _REFERENCE_MAGIC.search(head):
         raise ToolError(f"Source {value!r} is a playlist or concat list; pass a media file or URL instead.")
     return str(path), ["-protocol_whitelist", "file"]
 
@@ -368,13 +379,15 @@ _RAW_OPTIONS = {
     "i", "y", "n", "attach", "dump_attachment", "filter_script", "filter_complex_script", "report", "progress",
     "vstats", "vstats_file", "passlogfile", "stats_file", "sdp_file", "protocol_whitelist", "protocol_blacklist",
     "safe", "init_hw_device", "opencl_options", "hls_segment_filename", "hls_key_info_file",
-    "hls_fmp4_init_filename", "segment_list",
+    "hls_fmp4_init_filename", "segment_list", "pass", "stats_enc_pre", "stats_enc_post", "stats_mux_pre",
+    "enable_drefs", "formatprobesize", "pre", "fpre", "vpre", "apre", "spre",
 }
-# Options without a value: a word after one would be taken for another output file.
+# Options without a value, each also with a `no` prefix: a word after one would be taken for another output file.
 _RAW_FLAGS = {
-    "an", "vn", "sn", "dn", "shortest", "re", "copyts", "start_at_zero", "autorotate", "noautorotate",
-    "accurate_seek", "noaccurate_seek", "bitexact", "ignore_unknown", "copy_unknown",
-    "autoscale", "noautoscale", "fix_sub_duration",
+    "an", "vn", "sn", "dn", "shortest", "re", "copyts", "start_at_zero", "autorotate", "accurate_seek", "bitexact",
+    "ignore_unknown", "copy_unknown", "autoscale", "fix_sub_duration", "fix_sub_duration_heartbeat", "stats",
+    "stdin", "hide_banner", "benchmark", "benchmark_all", "xerror", "copyinkf", "debug_ts", "recast_media", "dump",
+    "hex", "psnr", "qphist", "force_fps", "auto_conversion_filters",
 }
 # Formats that read or write files named inside their input or options.
 _RAW_FORMATS = {
@@ -386,7 +399,10 @@ _RAW_FILTERS = re.compile(
     r"(?<![\w.])(a?movie|subtitles|ass|lut1d|lut3d|a?sendcmd|a?zmq|frei0r(_src)?|ladspa|lv2|arnndn|whisper|ocr|sofalizer"
     r"|removelogo|find_rect|cover_rect|program_opencl|openclsrc|coreimage(src)?|signature|libvmaf|vidstab\w+|dnn_\w+|sr"
     r"|derain|nnedi|deshake|tonemapx)\s*(@\w+\s*)?(=|,|;|\[|$)", re.I)
-_RAW_FILE_ARGS = re.compile(r"\b(\w*file(name)?|log_path|result|custom_shader_path|datapath|model)\s*=", re.I)
+# Option keys that name or write a file, in filters and in encoder parameters (`-x264-params stats=x.log`).
+_RAW_FILE_ARGS = re.compile(
+    r"\b(\w*(?<!pro)file(name)?|log_path|result|custom_shader_path|datapath|model|stats|csv|pass|dump[-_]yuv"
+    r"|analysis[-_](save|load))\s*=", re.I)
 _RAW_PATHS = re.compile(
     r"(^|[=:,;|\[\]])(~|/|\.\.|[a-z]:/|[a-z][a-z0-9+.-]*://|(file|concat|subfile|data|pipe|fd|cache|async|crypto|unix):)",
     re.I)
@@ -396,24 +412,29 @@ def check_raw(args: Sequence[str]) -> list[str]:
     """Refuse raw FFmpeg options that would read or write files past the checked input and output. These are
     guard rails for mistakes and for misled callers, not a sandbox: FFmpeg has too many ways to open a file.
     """
+    def flag(option: str | None) -> bool:
+        return option is not None and (option in _RAW_FLAGS or option.removeprefix("no") in _RAW_FLAGS)
+
     option = None
     for arg in [*args, "-end"]:
         if re.match(r"-(?![\d.])", arg):
-            if option and option not in _RAW_FLAGS:  # it would swallow the next one, and free that one's value
+            if option and not flag(option):  # it would swallow the next one, and free that one's value
                 raise ToolError(f"Option -{option} needs a value.")
             option = arg[1:].split(":")[0].lower()
             if not option or option in _RAW_OPTIONS or option.startswith("/"):
                 raise ToolError(f"Option {arg!r} is not allowed here; pass files as inputs and output.")
             continue
-        if option is None or option in _RAW_FLAGS:
+        if option is None or flag(option):
             raise ToolError(f"{arg!r} does not belong to an option; pass files as inputs and output.")
         # as FFmpeg's filter parser sees it: quotes and escapes gone, no space around separators
         flat = re.sub(r"\s*([=:,;|\[\]])\s*", r"\1", re.sub(r"[\\']", "", arg)).strip()
         if option == "f" and flat.lower() in _RAW_FORMATS:
             raise ToolError(f"Format {arg!r} is not allowed here: it opens files of its own.")
         found = _RAW_PATHS.search(flat) or re.match(r"[A-Za-z]:\\|\\\\", arg)  # C:\x, \\server
+        if option != "metadata":  # free text, never opened
+            found = found or _RAW_FILE_ARGS.search(flat)
         if option in ("vf", "af", "filter", "filter_complex", "lavfi", "bsf"):
-            found = found or _RAW_FILTERS.search(flat) or _RAW_FILE_ARGS.search(flat)
+            found = found or _RAW_FILTERS.search(flat)
         if found:
             what = found[0].strip("=:,;|[]")
             raise ToolError(f"{what!r} in {option!r} is not allowed here: it opens a file or address.")

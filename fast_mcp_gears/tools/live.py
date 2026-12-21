@@ -534,6 +534,8 @@ def _monitor(job: jobs.Job, src: str, opts: list[str], duration: float, stall: f
             errors.append(str(e)[-300:])
         job.cancel.wait(0 if finished else 1)
         job.check()
+    if frame is None:
+        raise ToolError(f"No frame arrived in {duration:g} s." + (f" Last error: {errors[-1]}" if errors else ""))
     end = min(time.monotonic() - start, duration)
     times, black = np.array(at), np.array(dark)
     edges = np.append(times, max(end, times[-1]))

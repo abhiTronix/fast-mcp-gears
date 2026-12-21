@@ -205,6 +205,26 @@ async def test_monitor_sees_stall_and_reconnect(c):
     assert h["reconnects"] >= 1 and h["stalls"] and not h["healthy"], h
 
 
+def test_monitor_without_frames_fails_cleanly(monkeypatch):
+    """A source that opens but ends before its first frame is a clear error, not an IndexError."""
+
+    class Empty:
+        framerate, metadata = 25.0, {"source_duration_sec": 1.0}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, timeout=None):
+            return None
+
+    monkeypatch.setattr(live, "decoder", lambda *a, **k: Empty())
+    with pytest.raises(ToolError, match="No frame arrived in 1 s"):
+        live._monitor(jobs.Job("monitor_stream", lambda job: None), "empty", [], 1, 1)
+
+
 async def test_live_hls_is_served_and_playable(c):
     s = await call(c, "open_source", source=PATTERN)
     hls = await call(c, "start_live_adaptive_stream", output_dir="hls", session_id=s["session_id"], segment_sec=1,

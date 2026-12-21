@@ -109,6 +109,10 @@ def test_url_scheme_and_shape_rejected(url):
         "http://[::1]/",
         "http://[::ffff:127.0.0.1]/",  # IPv4-mapped loopback
         "http://[fd00:ec2::254]/",  # AWS IPv6 metadata (ULA)
+        "http://[64:ff9b::a00:1]/",  # 10.0.0.1 through a NAT64 gateway
+        "http://[::127.0.0.1]/",  # IPv4-compatible loopback
+        "http://[fec0::1]/",  # deprecated site-local
+        "http://[::ffff:0:a00:1]/",  # 10.0.0.1 through SIIT
         "srt://224.0.0.1:9000",  # multicast
         "https://user:pw@127.0.0.1/",
     ],
@@ -141,7 +145,11 @@ def test_check_source_file_and_url(sandbox):
 
 @pytest.mark.parametrize("head", [
     b"#EXTM3U\nfile:///etc/passwd\n", b"\xef\xbb\xbf\n#EXTM3U\n", b"ffconcat version 1.0\n",
-    b"<?xml version='1.0'?><MPD/>", b"<MPD>"])
+    b"ID3\x04\0\0\0\0\0\0#EXTM3U\n",  # FFmpeg skips an ID3 tag before probing
+    b"<?xml version='1.0'?><MPD profiles='urn:mpeg:dash:profile:isoff-live:2011'/>",
+    b"<!--" + b"x" * 5000 + b"--><mpd profiles='urn:mpeg:DASH:profile:full:2011'>",  # found anywhere in 1 MiB
+    b"<MPD profiles='urn:3GPP:PSS:profile:DASH10'>",
+    b"\0" * 100 + b"<CompositionPlaylist><ContentTitle>x</ContentTitle>"])
 def test_local_playlists_rejected(sandbox, head):
     """A playlist or concat list under a root could name files outside it, whatever its extension."""
     root, _, _ = sandbox
@@ -293,6 +301,8 @@ def test_redact_variants_and_structures():
     ["-filter_complex", "[0:v]hflip[a];[a][1:v]overlay=x='if(gte(t,1),10,20)'[v]", "-map", "[v]", "-map", "-0:a"],
     ["-af", "volumedetect", "-itsoffset", "-0.5"],
     ["-metadata", "title=A movie: the model", "-shortest"],
+    ["-nostats", "-af", "astats=metadata=1", "-x265-params", "profile=main10:keyint=60"],
+    ["-metadata", "filename=holiday.mp4", "-metadata:s:v", "model=iPhone 15", "-noshortest"],
 ])
 def test_raw_options_allowed(args):
     assert safety.check_raw(args) == args
@@ -308,6 +318,10 @@ def test_raw_options_allowed(args):
     ["-vf", "drawtext=textfile=x"], ["-vf", "metadata=print:file=x"], ["-vf", "subtitles=x.srt"],
     ["-vf", "drawtext=text=/etc/passwd"], ["-x", "../x"], ["-x", "~/x"], ["-x", "C:\\x"], ["-x", "http://h/"],
     ["-x", "file:x"], ["-af", "azmq"], ["-filter:v", "frei0r=x"],
+    ["-nostats", "x.mkv"], ["-pass", "1"], ["-stats_enc_pre:v", "x.txt"], ["-enable_drefs", "1"],  # write or read files
+    ["-x264-params", "keyint=60:stats=x.log"], ["-x265-params", "csv=x.csv"], ["-x264opts", "pass=1"],
+    ["-x264-params", "dump_yuv=d.yuv"], ["-formatprobesize", "5000000"], ["-vpre", "x"],
+    ["-noshortest", "x.mp4"], ["-psnr", "x.mp4"],
 ])
 def test_raw_options_refused(args):
     with pytest.raises(ToolError):

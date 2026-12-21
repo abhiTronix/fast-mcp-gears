@@ -400,9 +400,9 @@ All settings come from environment variables.
 
 ## Safety
 
-- **Paths:** inputs must resolve (symlinks followed) inside `FMM_ROOTS`; outputs go only under `FMM_OUTPUT_DIR` and never overwrite unless asked. The `network` group also keeps its keys and sockets in `~/.fast-mcp-gears`, readable by your user only; secret keys are never returned.
+- **Paths:** inputs, and every file an image pattern matches, must resolve (symlinks followed) inside `FMM_ROOTS`; outputs go only under `FMM_OUTPUT_DIR` and never overwrite unless asked. The `network` group also keeps its keys and sockets in `~/.fast-mcp-gears`, readable by your user only; secret keys are never returned.
 - **URLs:** only `http(s)`, `rtsp(s)`, `rtmp(s)` and `srt` sources. Hosts that resolve to private, loopback, link-local or cloud-metadata addresses are refused unless `FMM_ALLOW_PRIVATE_URLS=1`. Pseudo-protocols such as `file:`, `concat:` and `data:` are blocked, and FFmpeg gets a per-scheme protocol whitelist, so a remote playlist cannot read local files.
-- **Local playlists:** HLS, DASH and concat files under the roots are refused as sources, because their entries could point outside the roots.
+- **Local playlists:** HLS, DASH, IMF and concat files under the roots are refused as sources, whatever their name, because their entries could point outside the roots.
 - **Broadcasts:** `start_restream` sends the picture to the address it is given, stream key included. Let your client ask before it runs, as the tool is marked destructive and open-world.
 - **HTTP transport:** it needs a token on any address that other machines can reach, and refuses requests from web pages of other sites. Session handles belong to the token that made them.
 - **NetGear:** a sender sends the picture to the address it is given and is marked destructive and open-world, like a broadcast. Use `secure`, and `allowed_ips` on the receiver, on networks you do not trust.

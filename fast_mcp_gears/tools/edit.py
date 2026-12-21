@@ -192,18 +192,17 @@ async def images_to_video(
     if not folder.is_dir():
         raise ToolError(f"{str(p.parent)!r} is not a folder.")
     rate = ["-framerate", f"{fps:g}"]
-    if any(c in name for c in "*?["):
-        if os.name == "nt":
+    glob = any(c in name for c in "*?[")
+    if glob or _SEQ.search(name):
+        if glob and os.name == "nt":
             raise ToolError("Glob patterns need FFmpeg's glob support, which Windows builds lack; use %03d.")
-        matches = [m.resolve() for m in folder.glob(name)]
+        # every file the pattern can name is checked: a symlinked frame could point outside the roots
+        matches = [m.resolve() for m in folder.glob(_SEQ.sub("*", name))]
         if not matches:
             raise ToolError(f"No files match {pattern!r}.")
         if not all(any(m.is_relative_to(r) for r in cfg.roots) for m in matches):
             raise ToolError(f"Some files matching {pattern!r} link outside the readable roots.")
-        inp = ["-pattern_type", "glob", *rate, "-i", str(folder / name)]
-    elif _SEQ.search(name):
-        # ponytail: numbered files are not resolved one by one, so a symlinked frame can point outside the roots.
-        inp = [*rate, "-i", str(folder / name)]
+        inp = [*(["-pattern_type", "glob"] if glob else []), *rate, "-i", str(folder / name)]
     else:
         image, _ = safety.check_source(str(folder / name), cfg.roots)
         inp = ["-loop", "1", *rate, "-i", image, "-t", f"{duration:.3f}"]

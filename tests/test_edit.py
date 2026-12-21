@@ -127,6 +127,15 @@ async def test_images_to_video_rejects(client, stills, pattern):
     assert (await client.call_tool("images_to_video", {"pattern": pattern, "output": "x.mp4"})).is_error
 
 
+async def test_images_to_video_refuses_a_frame_linked_outside(client, media_root, tmp_path):
+    folder = media_root / "linked"
+    folder.mkdir()
+    (tmp_path / "secret.png").write_bytes(b"x")
+    (folder / "img_001.png").symlink_to(tmp_path / "secret.png")
+    r = await client.call_tool("images_to_video", {"pattern": "linked/img_%03d.png", "output": "x.mp4"})
+    assert r.is_error and "outside the readable roots" in r.content[0].text
+
+
 async def test_overwrite_and_sandbox(client, clip):
     clip("basic.mp4")
     args = {"source": "basic.mp4", "output": "o.m4a"}
