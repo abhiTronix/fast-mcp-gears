@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 import re
 import sys
@@ -80,7 +81,8 @@ async def test_toolsets_gate_registration(env):
         assert {p.name for p in (await c.list_prompts()).prompts} == set()  # each needs inspect too
 
 
-async def test_errors_are_redacted(env):
+async def test_errors_are_redacted(env, caplog):
+    caplog.set_level(logging.INFO)
     key = "sk_live_TOPSECRET42"
     env.setenv("FMM_SECRET_YOUTUBE", key)
     config.settings.cache_clear()
@@ -101,8 +103,11 @@ async def test_errors_are_redacted(env):
         assert r.is_error
         text = r.content[0].text
         assert key not in text and "u:p@" not in text and "***" in text
+        assert "leaky" in caplog.text and key not in caplog.text  # the SDK logs the error too
         r = await c.call_tool("echo", {})
         assert key not in str(r.content) and key not in str(r.structured_content)
+    broken = logging.LogRecord("x", logging.INFO, "", 0, "one %s two %s", ("x",), None)
+    assert server._REDACT_LOGS.filter(broken)  # a malformed log call is left for logging to report
 
 
 async def test_resources(client, env):

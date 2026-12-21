@@ -85,6 +85,11 @@ def test_settings(tmp_path):
         load(FMM_HTTP_PORT="8000", FMM_HTTP_TOKEN="short")
     cfg = load(FMM_HTTP_PORT="8000", FMM_BIND_HOST="0.0.0.0", FMM_HTTP_TOKEN=f"{ALICE}, {BOB}")
     assert cfg.http_tokens == (ALICE, BOB) and ALICE not in repr(cfg)
+    with pytest.raises(ValueError, match="<= 65535"):
+        load(FMM_HTTP_PORT="80800")
+    with pytest.raises(ValueError, match="FMM_SECRET_USER must be at least 8"):
+        load(FMM_SECRET_USER="admin")
+    assert load(FMM_ROOTS=f"{tmp_path}{os.pathsep} {tmp_path}").roots == (tmp_path.resolve(),) * 2
 
 
 def test_token_and_origin(http):

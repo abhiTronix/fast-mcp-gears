@@ -10,6 +10,7 @@ import asyncio
 import contextlib
 import importlib
 import importlib.metadata
+import logging
 import os
 import signal
 import sys
@@ -45,6 +46,26 @@ async def redact_results(ctx: ServerRequestContext[Any, Any], call_next: CallNex
         result = result.model_dump(by_alias=True, mode="json", exclude_none=True)
     cfg = config.settings()
     return safety.redact_obj(result, [*cfg.secrets.values(), *cfg.http_tokens])
+
+
+class _RedactLogs(logging.Filter):
+    """The SDK logs a failed tool or resource with its error text before `redact_results` runs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            text = record.getMessage()
+        except Exception:  # a malformed call: logging reports it itself
+            return True
+        if record.exc_info:
+            text += "\n" + logging.Formatter().formatException(record.exc_info)
+        cfg = config.settings()
+        clean = safety.redact(text, [*cfg.secrets.values(), *cfg.http_tokens])
+        if clean != text:  # else the record keeps its arguments and traceback for the handler to format
+            record.msg, record.args, record.exc_info, record.exc_text = clean, (), None, None
+        return True
+
+
+_REDACT_LOGS = _RedactLogs()
 
 
 async def _announce(bus: InMemorySubscriptionBus) -> None:
@@ -99,6 +120,8 @@ def build() -> MCPServer:
         middleware=[redact_results],
         **http.auth(cfg),
     )
+    for handler in logging.getLogger().handlers:  # the SDK's stderr handler (it sets it up), or the host's
+        handler.addFilter(_REDACT_LOGS)
     for group in GROUPS:
         if group in cfg.toolsets:
             tools = importlib.import_module(f".tools.{group}", __package__)

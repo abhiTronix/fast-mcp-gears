@@ -396,7 +396,7 @@ All settings come from environment variables.
 | `FMM_MAX_SESSIONS` | `8` | Live sessions and queued and running jobs together; more are refused |
 | `FMM_SESSION_TTL` | `600` | Seconds a finished job's result is kept after the last look, and an unused live session stays open |
 | `FMM_MAX_LIVE_SECONDS` | `7200` | Longest life of a live session; raise it for longer broadcasts or recordings |
-| `FMM_SECRET_<NAME>` | – | Stream keys and passwords. Tools take a reference (`<NAME>`), never the raw secret. |
+| `FMM_SECRET_<NAME>` | – | Stream keys and passwords, at least 8 characters. Tools take a reference (`<NAME>`), never the raw secret. |
 
 ## Safety
 
@@ -410,7 +410,7 @@ All settings come from environment variables.
 - **Web servers:** they listen on `127.0.0.1` unless `FMM_BIND_HOST` says otherwise. With another address, anyone who can reach it can open a preview page; there is no password. Served folders have an unguessable address, and requests from foreign host names or other sites' pages are refused. WebRTC pictures go over UDP on all network interfaces, but only to viewers who could open the page. Everyone who opens it can read its TURN password.
 - **Devices:** cameras, screens and microphones work only with `FMM_ALLOW_DEVICES=1`.
 - **Filters:** tools take a typed list of filter operations (scale, crop, rotate, text, …), validated and escaped by one compiler. Only the `expert` group takes raw FFmpeg options.
-- **Secrets:** every `FMM_SECRET_*` value, every `FMM_HTTP_TOKEN` and any `user:pass@` in a URL is replaced with `***` in all tool results and errors, including FFmpeg output.
+- **Secrets:** every `FMM_SECRET_*` value, every `FMM_HTTP_TOKEN` and any `user:pass@` in a URL is replaced with `***` in all tool results and errors, including FFmpeg output, and in the server's log.
 
 See [PRIVACY.md](PRIVACY.md) for what the server reads, keeps and sends.
 

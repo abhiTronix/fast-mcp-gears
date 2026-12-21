@@ -143,7 +143,7 @@ class Job:
             self.check()
             self._data, self._blocks = self.work(self)
             self._finish("completed", self._limit)
-        except Exception as e:
+        except BaseException as e:  # even SystemExit from a library: the job must not stay running
             if self._limit:
                 self._finish("failed", self._limit)
             elif self.cancel.is_set():  # whatever the work raised, stopping it was the cause

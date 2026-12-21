@@ -201,6 +201,16 @@ async def test_second_shutdown_waits_too(env):
     await first
 
 
+async def test_system_exit_in_work_fails_the_job(env):
+    def bail(job: jobs.Job):
+        sys.exit("a library gave up")
+
+    job = jobs.start("a", bail)
+    await until(lambda: job.done)
+    assert job.status == "failed" and "SystemExit: a library gave up" in job.error
+    jobs.forget(job)
+
+
 async def test_deadline_fails_the_job(env, monkeypatch):
     limits(env)
     monkeypatch.setattr(jobs, "DEADLINE", 0.2)

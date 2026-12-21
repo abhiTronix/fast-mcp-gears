@@ -724,6 +724,8 @@ async def start_live_adaptive_stream(
                 job.on_stop = gear.close
                 if not job.cancel.is_set():
                     gear.transcode_source()
+        except ToolError:
+            raise
         except (RuntimeError, ValueError, OSError) as e:
             raise ToolError(f"Streaming failed: {str(e)[-1500:]}") from None
         except Exception as e:  # CalledProcessError: FFmpeg's own words are in `stderr`

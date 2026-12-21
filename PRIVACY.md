@@ -14,7 +14,7 @@ fast-mcp-gears runs on your own machine. Its authors run no service for it, and 
 - **Addresses you or the model choose:** the server connects to the URLs it is given as sources, and the broadcast, NetGear and WebRTC tools send pictures (some also sound) to the destinations or viewers they are given. The STUN and TURN servers you name for WebRTC see the network addresses of both sides.
 - **Package downloads:** installing the package, the plugin or the Docker image contacts their hosts, such as PyPI. The Claude Code plugin does this on its first start and after updates.
 
-Stream keys and passwords set as `FMM_SECRET_<NAME>` are replaced with `***` in everything the server returns.
+Stream keys and passwords set as `FMM_SECRET_<NAME>` are replaced with `***` in everything the server returns and logs.
 
 ## Questions
 
