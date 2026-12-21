@@ -67,6 +67,9 @@ class Guard:
         if scope["type"] == "http":
             headers = Headers(scope=scope)
             origin = headers.get("origin")
+            # ponytail: any localhost port counts as this server, so
+            # without a token another local web app's page passes; a
+            # token closes that
             try:
                 local = origin is None or urlsplit(origin).hostname in (
                     "localhost",

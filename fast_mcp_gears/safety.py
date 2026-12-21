@@ -116,6 +116,8 @@ def check_host(host: str, port: int | None = None, allow_private: bool = False) 
     # ponytail: check-then-use; FFmpeg resolves the host again, so DNS
     # rebinding can still swap in a private address. Closing that needs
     # pinning the resolved IP into the FFmpeg input (breaks TLS SNI).
+    # Same for redirects: FFmpeg's http protocol follows a 3xx to any
+    # host, and 6.1 has no option to stop it.
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except (socket.gaierror, UnicodeError):
