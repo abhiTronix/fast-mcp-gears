@@ -280,7 +280,7 @@ async def test_stabilize_keeps_audio_in_sync(client, media_root, mode):
 async def test_vidstab_rejects(client, clip, monkeypatch, args, message):
     clip("shaky.mp4")
     if not args:
-        monkeypatch.setattr(edit, "_filters", lambda _: set())
+        monkeypatch.setattr(edit, "_capability", lambda *_: ())
     r = await client.call_tool("stabilize_video", {"source": "shaky.mp4", "output": "s.mp4", "mode": "vidstab", **args})
     assert r.is_error and message in r.content[0].text
 

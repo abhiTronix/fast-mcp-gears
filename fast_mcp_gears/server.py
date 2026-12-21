@@ -27,8 +27,6 @@ from . import config, http, jobs, media, safety
 from .prompts import PROMPTS
 from .tools import inspect, sessions
 
-# Groups are imported only when enabled: `serve` pulls in a web stack.
-GROUPS = ("inspect", "frames", "edit", "live", "serve", "network", "expert")
 MAX_RESOURCE_BYTES = 64 * 1024 * 1024
 
 # Methods whose results can carry text from FFmpeg, URLs or errors.
@@ -122,7 +120,7 @@ def build() -> MCPServer:
     )
     for handler in logging.getLogger().handlers:  # the SDK's stderr handler (it sets it up), or the host's
         handler.addFilter(_REDACT_LOGS)
-    for group in GROUPS:
+    for group in config.TOOLSETS:  # imported only when enabled: `serve` pulls in a web stack
         if group in cfg.toolsets:
             tools = importlib.import_module(f".tools.{group}", __package__)
             for fn, ann in [*tools.TOOLS, *(getattr(tools, "DEVICE_TOOLS", ()) if cfg.allow_devices else ())]:
@@ -134,9 +132,9 @@ def build() -> MCPServer:
             mcp.prompt()(fn)
 
     @mcp.resource("fmm://system", mime_type="application/json")
-    async def system() -> str:
+    def system() -> str:
         """Same as the system_info tool."""
-        return (await inspect.system_info()).model_dump_json()
+        return inspect.system_info().model_dump_json()
 
     @mcp.resource("fmm://sessions", mime_type="application/json")
     async def session_list() -> str:

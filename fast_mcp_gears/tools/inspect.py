@@ -134,7 +134,12 @@ class SystemInfo(BaseModel):
     limits: dict[str, int]
 
 
-def _system_info() -> SystemInfo:
+def system_info() -> SystemInfo:
+    """Report versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and its build flags, which
+    video encoders really work here (hardware and driver included), optional backends, display
+    availability, enabled toolsets, readable roots, the output directory and limits. Call this first
+    to learn what this server can do here.
+    """
     cfg = settings()
     version, configuration = _ffmpeg_build(cfg.ffmpeg)
     return SystemInfo(
@@ -168,15 +173,6 @@ def _system_info() -> SystemInfo:
     )
 
 
-async def system_info() -> SystemInfo:
-    """Report versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and its build flags, which
-    video encoders really work here (hardware and driver included), optional backends, display
-    availability, enabled toolsets, readable roots, the output directory and limits. Call this first
-    to learn what this server can do here.
-    """
-    return await asyncio.to_thread(_system_info)
-
-
 class Capabilities(BaseModel):
     kind: str
     count: int
@@ -184,7 +180,12 @@ class Capabilities(BaseModel):
     bits_per_pixel: dict[str, int] | None = Field(None, description="Only for kind=pixfmts")
 
 
-def _list_capabilities(kind: str, filter: str | None) -> Capabilities:
+def list_ffmpeg_capabilities(kind: CapabilityKind, filter: str | None = None) -> Capabilities:
+    """List what this FFmpeg build supports: video `encoders`, video `decoders`, `demuxers`,
+    `pixfmts` (with bits per pixel), `protocols`, `hwaccels` or `filters`. `filter` keeps
+    names containing that substring (case-insensitive). Listed means built in, not that the
+    hardware or driver is there: see `video_encoders` in system_info.
+    """
     ffmpeg = settings().ffmpeg
     items = [i for i in _capability(ffmpeg, kind) if not filter or filter.lower() in i.lower()]
     bpp = None
@@ -192,15 +193,6 @@ def _list_capabilities(kind: str, filter: str | None) -> Capabilities:
         table = get_supported_pixfmts(ffmpeg)
         bpp = {i: table[i] for i in items}
     return Capabilities(kind=kind, count=len(items), items=items, bits_per_pixel=bpp)
-
-
-async def list_ffmpeg_capabilities(kind: CapabilityKind, filter: str | None = None) -> Capabilities:
-    """List what this FFmpeg build supports: video `encoders`, video `decoders`, `demuxers`,
-    `pixfmts` (with bits per pixel), `protocols`, `hwaccels` or `filters`. `filter` keeps
-    names containing that substring (case-insensitive). Listed means built in, not that the
-    hardware or driver is there: see `video_encoders` in system_info.
-    """
-    return await asyncio.to_thread(_list_capabilities, kind, filter)
 
 
 class ProbeResult(BaseModel):
@@ -296,19 +288,15 @@ def _monitors() -> list[Monitor]:
         return []
 
 
-def _devices(kind: str) -> CaptureDevices:
+def list_capture_devices(kind: Literal["cameras", "monitors", "all"] = "all") -> CaptureDevices:
+    """List cameras (with the index to capture from) and monitors (index 0 = all monitors).
+    Capturing needs FMM_ALLOW_DEVICES=1 (`devices_allowed`).
+    """
     return CaptureDevices(
         cameras=_cameras() if kind in ("cameras", "all") else [],
         monitors=_monitors() if kind in ("monitors", "all") else [],
         devices_allowed=settings().allow_devices,
     )
-
-
-async def list_capture_devices(kind: Literal["cameras", "monitors", "all"] = "all") -> CaptureDevices:
-    """List cameras (with the index to capture from) and monitors (index 0 = all monitors).
-    Capturing needs FMM_ALLOW_DEVICES=1 (`devices_allowed`).
-    """
-    return await asyncio.to_thread(_devices, kind)
 
 
 TOOLS = [

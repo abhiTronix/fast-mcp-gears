@@ -122,22 +122,18 @@ class Keys(BaseModel):
     fingerprints: dict[str, str] = Field(description="Of the public keys; they must be equal on both machines")
 
 
-async def generate_netgear_keys(
+def generate_netgear_keys(
     overwrite: Annotated[bool, Field(
         description="Replace existing keys. Machines with the old ones can no longer connect")] = False,
 ) -> Keys:
     """Make the key pairs for NetGear's secure modes, or show which ones this machine has. Both ends need the
     same folder, so it must be copied once over a safe channel. Secret keys are never returned.
     """
-
-    def work() -> Keys:
-        existed = (_home() / ".vidgear/keys/private_keys").is_dir() and not overwrite
-        folder, _, public = generate_auth_certificates(str(_home()), overwrite=overwrite)
-        prints = {name: hashlib.sha256(zmq.auth.load_certificate(Path(public) / f"{name}.key")[0]).hexdigest()[:16]
-                  for name in ("server", "client")}
-        return Keys(directory=folder, created=not existed, fingerprints=prints)
-
-    return await asyncio.to_thread(work)
+    existed = (_home() / ".vidgear/keys/private_keys").is_dir() and not overwrite
+    folder, _, public = generate_auth_certificates(str(_home()), overwrite=overwrite)
+    prints = {name: hashlib.sha256(zmq.auth.load_certificate(Path(public) / f"{name}.key")[0]).hexdigest()[:16]
+              for name in ("server", "client")}
+    return Keys(directory=folder, created=not existed, fingerprints=prints)
 
 
 # --------------------------------------------------------------------------- pictures

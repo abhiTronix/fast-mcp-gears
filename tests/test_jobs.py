@@ -130,7 +130,7 @@ async def test_close_stops_frame_and_streamgear_jobs(client, clip, tool):
     args = {"source": clip("long120.mp4").name, "background": True}
     after = 0  # seconds of progress before closing; vidstab's second pass reports from 120 on
     if tool.startswith("vidstab"):
-        if "vidstabtransform" not in edit._filters(config.settings().ffmpeg):
+        if "vidstabtransform" not in edit._capability(config.settings().ffmpeg, "filters"):
             pytest.skip("FFmpeg without libvidstab")
         args |= {"output": "s.mp4", "mode": "vidstab"}
         after = 120 if tool.endswith("transform") else 0

@@ -23,7 +23,6 @@ class Settings:
     toolsets: frozenset[str]
     allow_private_urls: bool
     allow_devices: bool
-    allow_raw_ffmpeg: bool
     bind_host: str
     max_sessions: int
     session_ttl: int
@@ -95,8 +94,7 @@ def load(env: dict[str, str] | None = None) -> Settings:
     )
     if unknown := toolsets - set(TOOLSETS):
         raise ValueError(f"FMM_TOOLSETS has unknown groups {sorted(unknown)}; valid: {TOOLSETS}")
-    allow_raw = _flag(env, "FMM_ALLOW_RAW_FFMPEG")
-    if not allow_raw:
+    if not _flag(env, "FMM_ALLOW_RAW_FFMPEG"):
         toolsets -= {"expert"}
 
     secrets = {k.removeprefix(SECRET_PREFIX): v for k, v in env.items() if k.startswith(SECRET_PREFIX) and v}
@@ -113,7 +111,6 @@ def load(env: dict[str, str] | None = None) -> Settings:
         toolsets=toolsets,
         allow_private_urls=_flag(env, "FMM_ALLOW_PRIVATE_URLS"),
         allow_devices=_flag(env, "FMM_ALLOW_DEVICES"),
-        allow_raw_ffmpeg=allow_raw,
         bind_host=bind_host,
         max_sessions=_int(env, "FMM_MAX_SESSIONS", 8),
         session_ttl=_int(env, "FMM_SESSION_TTL", 600),

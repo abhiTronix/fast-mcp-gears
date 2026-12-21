@@ -6,7 +6,6 @@ except `stabilize_video` (frames pass through Python, or two FFmpeg passes for v
 from __future__ import annotations
 
 import asyncio
-import functools
 import os
 import re
 import secrets
@@ -48,6 +47,7 @@ from . import (
 )
 from . import output as _output
 from . import source as _source
+from .inspect import _capability
 
 Source = Annotated[str, Field(description=SOURCE_DOC)]
 Output = Annotated[str, Field(description=OUTPUT_DOC)]
@@ -306,13 +306,6 @@ def _stabilize(
     return f, [link(f)]
 
 
-@functools.cache
-def _filters(ffmpeg_bin: str) -> set[str]:
-    out = subprocess.run([ffmpeg_bin, "-hide_banner", "-filters"], capture_output=True, text=True,
-                         stdin=subprocess.DEVNULL).stdout
-    return {line.split()[1] for line in out.splitlines() if len(line.split()) > 2}
-
-
 def _vidstab(job: jobs.Job, src: str, opts: list[str], out: Path, detect: str, transform: str):
     """vid.stab's two passes: measure the shake of the whole clip into a .trf file, then correct it."""
     video = [*opts, "-i", src, "-map", "0:V:0", "-vf"]
@@ -362,7 +355,8 @@ async def stabilize_video(
             raise ToolError("mode=vidstab reads the video twice, so it needs a file; use asw or kalman for a URL.")
         if border_size is not None or border_type != "black":
             raise ToolError("mode=vidstab takes no border_size, and only border_type=black.")
-        if not {"vidstabdetect", "vidstabtransform"} <= await asyncio.to_thread(_filters, settings().ffmpeg):
+        if not {"vidstabdetect", "vidstabtransform"}.issubset(
+                await asyncio.to_thread(_capability, settings().ffmpeg, "filters")):
             raise ToolError("This FFmpeg has no vidstabdetect/vidstabtransform filters (built without libvidstab); "
                             "use mode=asw or kalman.")
         detect = f"shakiness={shakiness}"

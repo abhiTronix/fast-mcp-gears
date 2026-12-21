@@ -34,7 +34,6 @@ from . import (
     output_file,
     probe,
     result,
-    source,
 )
 from . import source as _source  # tools below have a parameter named `source`
 
@@ -76,17 +75,7 @@ class FrameResult(BaseModel):
     saved: OutputFile | None = None
 
 
-def _grab_frame(value: str, at_sec: float, max_dim: int, save_as: str | None, overwrite: bool) -> CallToolResult:
-    src, opts = source(value)
-    out = output(save_as, overwrite) if save_as else None
-    frame = _grab(src, opts, at_sec)
-    saved = _save(frame, out) if out else None
-    h, w = frame.shape[:2]
-    data = FrameResult(at_sec=at_sec, width=w, height=h, saved=saved)
-    return result(data, media.to_image(frame, max_dim).to_image_content())
-
-
-async def grab_frame(
+def grab_frame(
     source: Annotated[str, Field(description=SOURCE_DOC)],
     at_sec: Annotated[float, Field(ge=0)] = 0,
     max_dim: MaxDim = 768,
@@ -94,7 +83,13 @@ async def grab_frame(
     overwrite: bool = False,
 ) -> Annotated[CallToolResult, FrameResult]:
     """See one frame of a video at `at_sec` seconds, as an image."""
-    return await asyncio.to_thread(_grab_frame, source, at_sec, max_dim, save_as, overwrite)
+    src, opts = _source(source)
+    out = output(save_as, overwrite) if save_as else None
+    frame = _grab(src, opts, at_sec)
+    saved = _save(frame, out) if out else None
+    h, w = frame.shape[:2]
+    data = FrameResult(at_sec=at_sec, width=w, height=h, saved=saved)
+    return result(data, media.to_image(frame, max_dim).to_image_content())
 
 
 class FramesResult(BaseModel):
@@ -131,21 +126,7 @@ def _deliver(
     return result(data, media.to_image(sheet, max_dim).to_image_content())
 
 
-def _extract(
-    value: str, timestamps: list[float] | None, every_sec: float | None, count: int, return_as: str,
-    max_dim: int, save_dir: str | None, overwrite: bool,
-) -> CallToolResult:
-    src, opts = source(value)
-    ts = sorted(set(timestamps)) if timestamps else _timestamps(src, opts, every_sec, count)
-    if return_as == "images" and len(ts) > MAX_IMAGES:
-        raise ToolError(f"{len(ts)} frames as separate images is too many (max {MAX_IMAGES}); use a contact sheet.")
-    # ponytail: one seek + decode per timestamp; a single fps/select pass wins past ~50 frames.
-    frames = [_grab(src, opts, t) for t in ts]
-    folder = save_dir or f"{Path(value).stem or 'frames'}_frames"
-    return _deliver(frames, ts, return_as, max_dim, folder, overwrite)
-
-
-async def extract_frames(
+def extract_frames(
     source: Annotated[str, Field(description=SOURCE_DOC)],
     timestamps: Annotated[list[Annotated[float, Field(ge=0)]] | None, Field(max_length=MAX_FRAMES)] = None,
     every_sec: Annotated[float | None, Field(gt=0)] = None,
@@ -160,9 +141,14 @@ async def extract_frames(
     seconds, or `count` evenly spaced (default 9). Returned as one labelled contact sheet (default,
     cheapest), separate `images`, or JPEG `files` in the output directory (`return_as`).
     """
-    return await asyncio.to_thread(
-        _extract, source, timestamps, every_sec, count, return_as, max_dim, save_dir, overwrite
-    )
+    src, opts = _source(source)
+    ts = sorted(set(timestamps)) if timestamps else _timestamps(src, opts, every_sec, count)
+    if return_as == "images" and len(ts) > MAX_IMAGES:
+        raise ToolError(f"{len(ts)} frames as separate images is too many (max {MAX_IMAGES}); use a contact sheet.")
+    # ponytail: one seek + decode per timestamp; a single fps/select pass wins past ~50 frames.
+    frames = [_grab(src, opts, t) for t in ts]
+    folder = save_dir or f"{Path(source).stem or 'frames'}_frames"
+    return _deliver(frames, ts, return_as, max_dim, folder, overwrite)
 
 
 # --------------------------------------------------------------------------- per-frame metadata
@@ -170,24 +156,7 @@ async def extract_frames(
 _METADATA = {"-extract_metadata": True}
 
 
-def _extract_keyframes(
-    value: str, start: float, limit: int, return_as: str, max_dim: int, save_dir: str | None, overwrite: bool
-) -> CallToolResult:
-    src, opts = source(value)
-    if return_as == "images" and limit > MAX_IMAGES:
-        raise ToolError(f"At most {MAX_IMAGES} separate images; lower limit or use a contact sheet.")
-    frames, ts = [], []
-    with decoder(src, ["-skip_frame", "nokey", "-ss", f"{start:.3f}", *opts], **_METADATA) as gear:
-        for frame, meta in frames_of(gear):
-            frames.append(frame)
-            ts.append(round(start + (meta or {}).get("pts_time", 0.0), 3))
-            if len(frames) == limit:
-                break
-    folder = save_dir or f"{Path(value).stem or 'frames'}_keyframes"
-    return _deliver(frames, ts, return_as, max_dim, folder, overwrite)
-
-
-async def extract_keyframes(
+def extract_keyframes(
     source: Annotated[str, Field(description=SOURCE_DOC)],
     start: Annotated[float, Field(ge=0, description="Skip to this second, to read on after a previous call")] = 0,
     limit: Annotated[int, Field(ge=1, le=MAX_FRAMES)] = 16,
@@ -201,9 +170,18 @@ async def extract_keyframes(
     nothing else is decoded; keyframes are also the points where trim_video can cut without
     re-encoding.
     """
-    return await asyncio.to_thread(
-        _extract_keyframes, source, start, limit, return_as, max_dim, save_dir, overwrite
-    )
+    src, opts = _source(source)
+    if return_as == "images" and limit > MAX_IMAGES:
+        raise ToolError(f"At most {MAX_IMAGES} separate images; lower limit or use a contact sheet.")
+    frames, ts = [], []
+    with decoder(src, ["-skip_frame", "nokey", "-ss", f"{start:.3f}", *opts], **_METADATA) as gear:
+        for frame, meta in frames_of(gear):
+            frames.append(frame)
+            ts.append(round(start + (meta or {}).get("pts_time", 0.0), 3))
+            if len(frames) == limit:
+                break
+    folder = save_dir or f"{Path(source).stem or 'frames'}_keyframes"
+    return _deliver(frames, ts, return_as, max_dim, folder, overwrite)
 
 
 class FrameInfo(BaseModel):
@@ -218,8 +196,18 @@ class Timeline(BaseModel):
     next_start: float | None = Field(description="Pass as `start` for the next page; null at the end")
 
 
-def _timeline(value: str, start: float, end: float | None, limit: int) -> Timeline:
-    src, opts = source(value)
+def frame_timeline(
+    source: Annotated[str, Field(description=SOURCE_DOC)],
+    start: Annotated[float, Field(ge=0)] = 0,
+    end: Annotated[float | None, Field(gt=0)] = None,
+    limit: Annotated[int, Field(ge=1, le=1000)] = 120,
+) -> Timeline:
+    """List single frames with timestamp, type (I/P/B) and keyframe flag, one page at a time. For a
+    summary of a whole video use analyze_video.
+    """
+    if end is not None and end <= start:
+        raise ToolError("end must be greater than start.")
+    src, opts = _source(source)
     infos: list[FrameInfo] = []
     following = None
     # the picture itself is not needed: decode to a tiny gray one
@@ -235,20 +223,6 @@ def _timeline(value: str, start: float, end: float | None, limit: int) -> Timeli
                 break
             infos.append(FrameInfo(**{**meta, "pts_time": round(at, 6)}))
     return Timeline(frames=infos, next_start=following)
-
-
-async def frame_timeline(
-    source: Annotated[str, Field(description=SOURCE_DOC)],
-    start: Annotated[float, Field(ge=0)] = 0,
-    end: Annotated[float | None, Field(gt=0)] = None,
-    limit: Annotated[int, Field(ge=1, le=1000)] = 120,
-) -> Timeline:
-    """List single frames with timestamp, type (I/P/B) and keyframe flag, one page at a time. For a
-    summary of a whole video use analyze_video.
-    """
-    if end is not None and end <= start:
-        raise ToolError("end must be greater than start.")
-    return await asyncio.to_thread(_timeline, source, start, end, limit)
 
 
 # --------------------------------------------------------------------------- analysis
@@ -330,12 +304,9 @@ class _Scan:
         edges = [float(self.pts[0]), *cuts, self.end]
         return [_span(a, b) for a, b in itertools.pairwise(edges)]
 
-    def spans(self, mask: np.ndarray, min_sec: float, lead: int = 0) -> list[Span]:
-        """Runs of True lasting `min_sec`. `lead`: frames before the run that belong to it."""
-        return spans(self.pts, self.end, mask, min_sec, lead)
-
 
 def spans(pts: np.ndarray, end: float, mask: np.ndarray, min_sec: float, lead: int = 0) -> list[Span]:
+    """Runs of True lasting `min_sec`. `lead`: frames before the run that belong to it."""
     steps = np.flatnonzero(np.diff(np.concatenate(([0], mask.astype(np.int8), [0]))))
     times = np.append(pts, end)
     runs = [(times[max(a - lead, 0)], times[b]) for a, b in zip(steps[::2], steps[1::2], strict=True)]
@@ -359,11 +330,11 @@ def _analyze(
         scenes = scan.scenes(threshold)
         data.scene_count, data.scenes = len(scenes), scenes[:MAX_LISTED]
     if "black" in checks:
-        data.black = scan.spans(scan.black, min_range_sec)[:MAX_LISTED]
+        data.black = spans(scan.pts, scan.end, scan.black, min_range_sec)[:MAX_LISTED]
     if "frozen" in checks:
         same = (scan.diff < _FROZEN_DIFF) & ~scan.black
         same[0] = False
-        data.frozen = scan.spans(same, min_range_sec, lead=1)[:MAX_LISTED]
+        data.frozen = spans(scan.pts, scan.end, same, min_range_sec, lead=1)[:MAX_LISTED]
     if "vfr" in checks and len(scan.gaps):
         median = float(np.median(scan.gaps))
         uneven = np.abs(scan.gaps - median).max() > max(0.002, 0.1 * median)  # containers round to 1 ms
@@ -481,9 +452,22 @@ class CaptureResult(BaseModel):
     height: int
 
 
-def _screenshot(monitor: int | None, region: dict[str, int] | None, max_dim: int) -> CallToolResult:
+class Region(BaseModel):
+    left: int = Field(ge=0)
+    top: int = Field(ge=0)
+    width: int = Field(ge=1)
+    height: int = Field(ge=1)
+
+
+def capture_screenshot(
+    monitor: Annotated[int | None, Field(
+        ge=0, description="Monitor index from list_capture_devices; 0 = all, default primary")] = None,
+    region: Region | None = None,
+    max_dim: MaxDim = 1024,
+) -> Annotated[CallToolResult, CaptureResult]:
+    """Take a screenshot of a monitor, or a region of it, as an image."""
     try:
-        gear = ScreenGear(monitor=monitor, logging=False, **(region or {})).start()
+        gear = ScreenGear(monitor=monitor, logging=False, **(region.model_dump() if region else {})).start()
     except (RuntimeError, ValueError, OSError) as e:
         raise ToolError(f"Screen capture failed (is a display available?): {e}") from None
     try:
@@ -496,24 +480,12 @@ def _screenshot(monitor: int | None, region: dict[str, int] | None, max_dim: int
     return result(CaptureResult(width=w, height=h), media.to_image(frame, max_dim).to_image_content())
 
 
-class Region(BaseModel):
-    left: int = Field(ge=0)
-    top: int = Field(ge=0)
-    width: int = Field(ge=1)
-    height: int = Field(ge=1)
-
-
-async def capture_screenshot(
-    monitor: Annotated[int | None, Field(
-        ge=0, description="Monitor index from list_capture_devices; 0 = all, default primary")] = None,
-    region: Region | None = None,
-    max_dim: MaxDim = 1024,
+def capture_camera_snapshot(
+    device: Annotated[int, Field(ge=0, description="Camera index from list_capture_devices")] = 0,
+    warmup_frames: Annotated[int, Field(ge=0, le=60)] = 5,
+    max_dim: MaxDim = 768,
 ) -> Annotated[CallToolResult, CaptureResult]:
-    """Take a screenshot of a monitor, or a region of it, as an image."""
-    return await asyncio.to_thread(_screenshot, monitor, region.model_dump() if region else None, max_dim)
-
-
-def _snapshot(device: int, warmup_frames: int, max_dim: int) -> CallToolResult:
+    """Take one picture with a camera."""
     try:
         gear = CamGear(source=device, logging=False, **CAMERA).start()
     except (RuntimeError, ValueError) as e:
@@ -528,15 +500,6 @@ def _snapshot(device: int, warmup_frames: int, max_dim: int) -> CallToolResult:
         raise ToolError(f"Camera {device} returned no frame.")
     h, w = frame.shape[:2]
     return result(CaptureResult(width=w, height=h), media.to_image(frame, max_dim).to_image_content())
-
-
-async def capture_camera_snapshot(
-    device: Annotated[int, Field(ge=0, description="Camera index from list_capture_devices")] = 0,
-    warmup_frames: Annotated[int, Field(ge=0, le=60)] = 5,
-    max_dim: MaxDim = 768,
-) -> Annotated[CallToolResult, CaptureResult]:
-    """Take one picture with a camera."""
-    return await asyncio.to_thread(_snapshot, device, warmup_frames, max_dim)
 
 
 TOOLS = [
