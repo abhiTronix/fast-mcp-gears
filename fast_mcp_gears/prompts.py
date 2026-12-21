@@ -15,15 +15,16 @@ you have not heard the audio."""
 
 
 def fix_shaky_footage(source: str) -> str:
-    """Stabilize a shaky video, choosing the better of two methods on a short sample."""
+    """Stabilize a shaky video, choosing the best method on a short sample."""
     return f"""Remove the camera shake from {source!r}.
 
 1. Call probe_media, then storyboard, and pick about 5 seconds that represent the footage.
 2. Cut them out with trim_video (accurate=true).
-3. Run stabilize_video on that sample twice: mode="asw" and mode="kalman", both with crop_n_zoom=true. \
+3. Run stabilize_video on that sample with mode="asw", "kalman" and "vidstab", all with crop_n_zoom=true. \
+vidstab needs an FFmpeg with libvidstab; if the tool says it is missing, compare the other two. \
 The sample is in the output directory; pass its absolute path as source. If that directory is not under the \
 readable roots (see system_info), skip the sample and use mode="asw" on the whole video.
-4. Put both results next to each other with compose_videos (layout="side_by_side") and compare them with \
+4. Put the results next to each other with compose_videos (layout="side_by_side") and compare them with \
 extract_frames: how much the picture still jumps, how much is cropped, and any warping.
 5. Run stabilize_video on the whole video with the better mode and background=true, and follow it with get_session.
 6. Tell me which mode you chose and why, and where the result is."""

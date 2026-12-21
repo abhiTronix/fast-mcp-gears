@@ -129,19 +129,27 @@ async def _long_source(out: Path) -> str:
     return src.name
 
 
-@pytest.mark.parametrize("tool", ["stabilize_video", "package_adaptive_stream", "analyze_video"])
+@pytest.mark.parametrize("tool", ["stabilize_video", "package_adaptive_stream", "analyze_video",
+                                  "vidstab detect", "vidstab transform"])
 async def test_close_stops_frame_and_streamgear_jobs(client, tool):
     out = config.settings().output_dir
     args = {"source": await _long_source(out), "background": True}
-    if tool == "stabilize_video":
+    after = 0  # seconds of progress before closing; vidstab's second pass reports from 120 on
+    if tool.startswith("vidstab"):
+        args |= {"output": "s.mp4", "mode": "vidstab"}
+        after = 120 if tool.endswith("transform") else 0
+        tool = "stabilize_video"
+    elif tool == "stabilize_video":
         args["output"] = "s.mp4"
     elif tool == "package_adaptive_stream":
         args |= {"output_dir": "pkg", "ladder": [{"resolution": "3840x2880", "video_bitrate": "9M"}]}
-    sid = (await client.call_tool(tool, args)).structured_content["session_id"]
-    await until(lambda: jobs.get(sid).snapshot().processed_sec > 0)
+    r = await client.call_tool(tool, args)
+    assert not r.is_error, r.content[0].text
+    sid = r.structured_content["session_id"]
+    await until(lambda: jobs.get(sid).snapshot().processed_sec > after, timeout=60)
     r = await client.call_tool("close_session", {"session_id": sid})
     assert r.structured_content["status"] == "cancelled", r.structured_content
-    assert not ffmpegs(out) and not list(out.iterdir())
+    assert not ffmpegs(config.settings().roots[0]) and not ffmpegs(out) and not list(out.iterdir())
 
 
 async def test_limits_queue_and_expiry(env):

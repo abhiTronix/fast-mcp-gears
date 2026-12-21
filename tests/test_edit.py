@@ -14,6 +14,7 @@ import pytest
 from deffcode import Sourcer
 
 from fast_mcp_gears import config, encoders
+from fast_mcp_gears.tools import edit
 
 from .conftest import FFMPEG
 
@@ -224,7 +225,11 @@ def shake(path: str) -> float:
     return float(np.median(np.abs(moves)))
 
 
-@pytest.mark.parametrize("mode", ["asw", "kalman"])
+VIDSTAB = pytest.param("vidstab", marks=pytest.mark.skipif(
+    not _lists("filters", "vidstabtransform"), reason="FFmpeg without libvidstab"))
+
+
+@pytest.mark.parametrize("mode", ["asw", "kalman", VIDSTAB])
 async def test_stabilize_reduces_shake(client, clip, mode):
     before = shake(str(clip("shaky.mp4")))
     f = await made(client, "stabilize_video", source="shaky.mp4", output="s.mp4", mode=mode)
@@ -242,7 +247,7 @@ def beep_and_flash(path: str) -> tuple[float, float]:
     return beep, next(i for i, f in enumerate(decode(path)) if f.mean() > 200) / 30
 
 
-@pytest.mark.parametrize("mode", ["asw", "kalman"])
+@pytest.mark.parametrize("mode", ["asw", "kalman", VIDSTAB])
 async def test_stabilize_keeps_audio_in_sync(client, media_root, mode):
     """A beep and a white flash both start at 1 s, and still coincide after stabilizing."""
     src = media_root / "sync.mp4"
@@ -255,6 +260,20 @@ async def test_stabilize_keeps_audio_in_sync(client, media_root, mode):
     beep, flash = beep_and_flash(f["path"])
     assert abs(beep - flash) < 0.04 and abs(flash - (29 if mode == "asw" else 30) / 30) < 0.001
     assert probe(f["path"])["source_video_resolution"] == [320, 240]
+
+
+@pytest.mark.parametrize(("args", "message"), [
+    ({"border_type": "wrap"}, "only border_type=black"),
+    ({"border_size": 4}, "no border_size"),
+    ({"source": "http://1.1.1.1/a.mp4"}, "needs a file"),
+    ({}, "built without libvidstab"),
+])
+async def test_vidstab_rejects(client, clip, monkeypatch, args, message):
+    clip("shaky.mp4")
+    if not args:
+        monkeypatch.setattr(edit, "_filters", lambda _: set())
+    r = await client.call_tool("stabilize_video", {"source": "shaky.mp4", "output": "s.mp4", "mode": "vidstab", **args})
+    assert r.is_error and message in r.content[0].text
 
 
 @pytest.mark.parametrize(("layout", "n", "size", "duration"), [

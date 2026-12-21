@@ -1,15 +1,18 @@
 """Edit, convert and package (group `edit`). Every tool is a job: one FFmpeg process,
-except `stabilize_video` (frames pass through Python) and `package_adaptive_stream` (StreamGear).
+except `stabilize_video` (frames pass through Python, or two FFmpeg passes for vid.stab) and
+`package_adaptive_stream` (StreamGear).
 """
 
 from __future__ import annotations
 
 import asyncio
+import functools
 import os
 import re
 import secrets
 import shutil
 import subprocess
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -40,6 +43,7 @@ from . import (
     link,
     output_file,
     probe,
+    run,
     staged,
 )
 from . import output as _output
@@ -303,20 +307,49 @@ def _stabilize(
     return f, [link(f)]
 
 
+@functools.cache
+def _filters(ffmpeg_bin: str) -> set[str]:
+    out = subprocess.run([ffmpeg_bin, "-hide_banner", "-filters"], capture_output=True, text=True,
+                         stdin=subprocess.DEVNULL).stdout
+    return {line.split()[1] for line in out.splitlines() if len(line.split()) > 2}
+
+
+def _vidstab(job: jobs.Job, src: str, opts: list[str], out: Path, detect: str, transform: str):
+    """vid.stab's two passes: measure the shake of the whole clip into a .trf file, then correct it."""
+    video = [*opts, "-i", src, "-map", "0:V:0", "-vf"]
+    planar = f"{EVEN},format=yuv420p"  # packed RGB can crash vid.stab
+    with tempfile.TemporaryDirectory(prefix="fmm-vidstab-", ignore_cleanup_errors=True) as folder:
+        trf = safety.escape_filter_value(str(Path(folder) / "shake.trf"))  # drive letters and \ on Windows
+        run([*video, f"{planar},vidstabdetect={detect}:result={trf}", "-f", "null", "-"],
+            lambda done, total: job.report(done, 2 * total), job.cancel)
+        job.check()
+        with staged(out) as tmp:
+            run([*video, f"{planar},vidstabtransform={transform}:input={trf}", "-map", "0:a?", *H264,
+                 "-c:a", "aac", "-y", str(tmp)], lambda done, total: job.report(total + done, 2 * total), job.cancel)
+            job.check()
+    f = output_file(out)
+    return f, [link(f)]
+
+
 async def stabilize_video(
     ctx: Context,
     source: Source,
     output: Output,
-    mode: Annotated[Literal["asw", "kalman"], Field(
-        description="asw = smoothest, looks ahead; kalman = reacts at once, better for fast pans")] = "asw",
-    smoothing_radius: Annotated[int, Field(ge=3, le=120, description="asw: frames to average over")] = 25,
+    mode: Annotated[Literal["asw", "kalman", "vidstab"], Field(
+        description="asw = smoothest, looks ahead; kalman = reacts at once, better for fast pans; "
+                    "vidstab = FFmpeg's vid.stab, measures the whole clip first (files only, needs libvidstab)",
+    )] = "asw",
+    smoothing_radius: Annotated[int, Field(
+        ge=3, le=120, description="asw and vidstab: frames to average over")] = 25,
     process_noise: Annotated[float, Field(gt=0, le=10, description="kalman: higher follows motion faster")] = 4e-3,
     measurement_noise: Annotated[float, Field(gt=0, le=100, description="kalman: higher smooths more")] = 0.25,
+    shakiness: Annotated[int, Field(ge=1, le=10, description="vidstab: how shaky the video is, 10 = very")] = 5,
     crop_n_zoom: Annotated[bool, Field(description="Hide the moving black edges by zooming in")] = False,
     border_size: Annotated[int | None, Field(
-        ge=0, le=1000, description="Pixels to crop (crop_n_zoom, default 5%) or to add around the frame")] = None,
+        ge=0, le=1000, description="asw and kalman: pixels to crop (crop_n_zoom, default 5%) or to add around "
+                                   "the frame")] = None,
     border_type: Annotated[Literal["black", "reflect", "reflect_101", "replicate", "wrap"], Field(
-        description="What fills the edges without crop_n_zoom")] = "black",
+        description="What fills the edges without crop_n_zoom; vidstab: black only")] = "black",
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
@@ -325,6 +358,19 @@ async def stabilize_video(
     """
     src, opts = await asyncio.to_thread(_source, source)
     out = _output(output, overwrite)
+    if mode == "vidstab":
+        if "://" in src:
+            raise ToolError("mode=vidstab reads the video twice, so it needs a file; use asw or kalman for a URL.")
+        if border_size is not None or border_type != "black":
+            raise ToolError("mode=vidstab takes no border_size, and only border_type=black.")
+        if not {"vidstabdetect", "vidstabtransform"} <= await asyncio.to_thread(_filters, settings().ffmpeg):
+            raise ToolError("This FFmpeg has no vidstabdetect/vidstabtransform filters (built without libvidstab); "
+                            "use mode=asw or kalman.")
+        detect = f"shakiness={shakiness}"
+        # vid.stab averages over 2*smoothing+1 frames
+        transform = f"smoothing={smoothing_radius // 2}:" + ("optzoom=1" if crop_n_zoom else "optzoom=0:crop=black")
+        return await jobs.run(
+            ctx, "stabilize_video", lambda job: _vidstab(job, src, opts, out, detect, transform), background)
     if mode == "asw":
         stab = {"mode": StabilizerMode.ASW, "smoothing_radius": smoothing_radius}
     else:

@@ -274,7 +274,7 @@ Each tool is a [job](#long-jobs) and returns its file as a resource link.
 | `replace_audio` | Swap a video's audio for another track, with an optional offset. |
 | `images_to_video` | An image sequence (`img_%03d.png` or a glob) or a single still, with optional typed filters. |
 | `transcode_video` | Convert codec (H.264, HEVC, AV1, VP9 or copy), quality or bitrate, container and audio, with typed filters and optional hardware encoding (`nvenc`, `vaapi`, `qsv`). `nvenc` also decodes on the GPU where it can. |
-| `stabilize_video` | Remove camera shake with VidGear's ASW or Kalman stabilizer, keeping audio in sync. |
+| `stabilize_video` | Remove camera shake with VidGear's ASW or Kalman stabilizer, or FFmpeg's vid.stab (files only, needs an FFmpeg built with libvidstab), keeping audio in sync. |
 | `compose_videos` | Side by side, stacked, grid, picture-in-picture, or joined with crossfades. |
 | `add_watermark` | A logo over the whole video, with position, size and opacity. |
 | `package_adaptive_stream` | A DASH or HLS folder (manifest and segments) from a video file, in one or more resolutions. |
@@ -359,7 +359,7 @@ A session also ends by itself when its source ends, after `max_duration` if you 
 | Prompt | What it does |
 |---|---|
 | `watch_video` | Probe, storyboard, look closer, summarise. |
-| `fix_shaky_footage` | Compare both stabilizers on a short sample, then run the better one on the whole video. |
+| `fix_shaky_footage` | Compare the stabilizers on a short sample, then run the best one on the whole video. |
 | `make_streamable` | Choose a format and renditions, then package the video for DASH or HLS. |
 | `go_live` | Check a source, show what viewers will see, ask for confirmation, then broadcast it. Needs the `live` group. |
 
@@ -421,7 +421,7 @@ Measured on 2026-12-16 with a 30-second 1080p test clip on a laptop CPU (Core i7
 | Transcode to H.264 (`veryfast`) | Frames per second | Used by |
 |---|---|---|
 | One FFmpeg process | 250 | `transcode_video` and most `edit` tools |
-| Through Python as BGR frames | 146 | `stabilize_video`, before its own work |
+| Through Python as BGR frames | 146 | `stabilize_video` with ASW or Kalman, before its own work |
 | Through Python as YUV frames | 213 | No tool yet, for comparison |
 
 `grab_frame` takes about 0.3 seconds, at the start or the end of the clip.
