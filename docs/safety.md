@@ -43,7 +43,7 @@ Cameras, screens and microphones work only with `FMM_ALLOW_DEVICES=1`.
 
 ## Filters
 
-Tools take a typed list of [filter operations](tools/index.md#filters) (scale, crop, rotate, text, …), validated and escaped by one compiler. Only the `expert` group takes raw FFmpeg options.
+Tools take a typed list of [filter operations](tools/basics.md#filters) (scale, crop, rotate, text, …), validated and escaped by one compiler. Only the `expert` group takes raw FFmpeg options.
 
 ## Secrets
 

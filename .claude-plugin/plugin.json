@@ -1,6 +1,6 @@
 {
   "name": "gears",
-  "description": "Probe, view, edit, record and stream video and audio with FFmpeg and VidGear: metadata, contact sheets, trims, transcoding, live sources, restreaming, DASH and HLS.",
+  "description": "Probe, view, edit, record and stream video and audio from your agent: metadata, contact sheets, trims, transcoding, live sources, restreaming, DASH and HLS.",
   "author": {
     "name": "abhiTronix",
     "url": "https://github.com/abhiTronix"
@@ -8,6 +8,7 @@
   "homepage": "https://github.com/abhiTronix/fast-mcp-gears",
   "repository": "https://github.com/abhiTronix/fast-mcp-gears",
   "license": "Apache-2.0",
+  "icon": "./.claude-plugin/icon.png",
   "keywords": [
     "mcp",
     "video",

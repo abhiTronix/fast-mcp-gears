@@ -1,13 +1,13 @@
 [project]
-site_name = "fast-mcp-gears"
-site_description = "An MCP server that lets an AI agent watch, edit, package and stream video, built on VidGear and FFmpeg."
+site_name = "Fast MCP Gears"
+site_description = "Video tools for AI agents: watch, edit, package and stream video from any MCP client. Fast, local, no cloud."
 site_url = "https://abhitronix.github.io/fast-mcp-gears/"
 copyright = "Apache-2.0"
 exclude_docs = "*.py"
 extra_css = ["stylesheets/extra.css"]
 nav = [
   { "Home" = "index.md" },
-  { "Install" = [
+  { "Get started" = [
     "install/index.md",
     "install/claude-code.md",
     "install/clients.md",
@@ -16,6 +16,7 @@ nav = [
   ] },
   { "Tools" = [
     "tools/index.md",
+    "tools/basics.md",
     "tools/inspect.md",
     "tools/frames.md",
     "tools/edit.md",
@@ -23,45 +24,52 @@ nav = [
     "tools/serve.md",
     "tools/network.md",
     "tools/expert.md",
+    "prompts.md",
   ] },
-  { "Prompts" = "prompts.md" },
-  { "Resources" = "resources.md" },
-  { "Configuration" = "configuration.md" },
-  { "Safety" = "safety.md" },
-  { "Performance" = "performance.md" },
-  { "Troubleshooting" = "troubleshooting.md" },
-  { "Contributing" = "contributing.md" },
-  { "Privacy" = "privacy.md" },
+  { "Configure" = ["configuration.md", "safety.md", "performance.md"] },
+  { "Help" = ["troubleshooting.md", "contributing.md", "privacy.md"] },
 ]
 
 [project.theme]
 language = "en"
+custom_dir = "overrides"  # main.html: the announcement bar
+logo = "assets/icon.png"
+favicon = "assets/icon.png"
 features = [
+  "announce.dismiss",
   "content.code.copy",
   "content.tabs.link",
   "navigation.footer",
   "navigation.indexes",
   "navigation.instant",
   "navigation.path",
-  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
   "navigation.top",
   "search.highlight",
 ]
 
+# The colours of the VidGear docs.
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"
+primary = "purple"
+accent = "deep-purple"
 toggle.icon = "lucide/sun-moon"
 toggle.name = "Switch to light mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "purple"
+accent = "deep-purple"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "deep-orange"
+accent = "orange"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
@@ -78,7 +86,7 @@ link = "https://github.com/abhiTronix/fast-mcp-gears"
 # llms.txt and llms-full.txt, so that agents can read the docs.
 [project.plugins.llmstxt]
 full_output = "llms-full.txt"
-sections."Start" = [
+sections."Get started" = [
   "index.md",
   "install/index.md",
   "install/claude-code.md",
@@ -86,8 +94,9 @@ sections."Start" = [
   "install/http.md",
   "install/docker.md",
 ]
-sections."Reference" = [
+sections."Tools" = [
   "tools/index.md",
+  "tools/basics.md",
   "tools/inspect.md",
   "tools/frames.md",
   "tools/edit.md",
@@ -96,11 +105,9 @@ sections."Reference" = [
   "tools/network.md",
   "tools/expert.md",
   "prompts.md",
-  "resources.md",
-  "configuration.md",
 ]
-sections."Running it" = ["safety.md", "performance.md", "troubleshooting.md", "privacy.md"]
-sections."Contributing" = ["contributing.md"]
+sections."Configure" = ["configuration.md", "safety.md", "performance.md"]
+sections."Help" = ["troubleshooting.md", "contributing.md", "privacy.md"]
 
 [project.markdown_extensions]
 admonition = {}
@@ -109,6 +116,8 @@ md_in_html = {}
 tables = {}
 toc.permalink = true
 pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
 pymdownx.highlight.anchor_linenums = true
 pymdownx.inlinehilite = {}
 pymdownx.keys = {}

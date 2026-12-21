@@ -2,7 +2,7 @@
 
 Small web servers on this machine. Off by default: add `serve` to `FMM_TOOLSETS`.
 
-They listen on `FMM_BIND_HOST` (`127.0.0.1` by default). Current Chrome and Safari play an HLS manifest URL directly; VLC and FFmpeg play both HLS and DASH. `start_webrtc_server` needs the [`live` extra](../install/index.md#the-live-extra).
+They listen on `FMM_BIND_HOST` (`127.0.0.1` by default). Current Chrome and Safari play an HLS manifest URL directly; VLC and FFmpeg play both HLS and DASH. `start_webrtc_server` needs the [`live` extra](../install/clients.md#the-live-extra).
 
 A page that is neither on this machine nor on HTTPS cannot fetch from `localhost`; that is a browser rule.
 

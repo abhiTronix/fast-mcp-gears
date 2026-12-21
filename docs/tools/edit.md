@@ -1,6 +1,6 @@
 # `edit`
 
-One FFmpeg process per edit, except the ASW and Kalman stabilizers, which pass the frames through Python. Each tool is a [job](index.md#long-jobs) and returns its file as a resource link. On by default.
+One FFmpeg process per edit, except the ASW and Kalman stabilizers, which pass the frames through Python. Each tool is a [job](basics.md#long-jobs) and returns its file as a resource link. On by default.
 
 ## Hardware encoding
 
@@ -110,7 +110,7 @@ frame.
 | `output` | string | required | Output file path, relative to the output directory. |
 | `fps` | number, > 0, ≤ 120 | `25` |  |
 | `duration` | number, > 0, ≤ 3600 | `5` | Only for a single image |
-| `filters` | list of [filter op](index.md#filters) | `null` |  |
+| `filters` | list of [filter op](basics.md#filters) | `null` |  |
 | `overwrite` | boolean | `false` |  |
 
 ### `transcode_video`
@@ -129,7 +129,7 @@ progress; a long run returns a session_id.
 | `crf` | integer, ≥ 0, ≤ 63 | `null` | Quality, lower is better; default suits the codec. Not with bitrate |
 | `bitrate` | string, matching `^\d+(\.\d+)?[kM]$` | `null` | Such as 2500k or 4M |
 | `preset` | `"ultrafast"`, `"superfast"`, `"veryfast"`, `"faster"`, `"fast"`, `"medium"`, `"slow"`, `"slower"`, `"veryslow"` | `null` | h264/hevc speed against size; default veryfast |
-| `filters` | list of [filter op](index.md#filters) | `null` | Applied to the video in order |
+| `filters` | list of [filter op](basics.md#filters) | `null` | Applied to the video in order |
 | `audio` | `"copy"`, `"aac"`, `"opus"`, `"drop"` | `"aac"` | .webm needs opus |
 | `hw` | `"none"`, `"nvenc"`, `"vaapi"`, `"qsv"` | `"none"` | Hardware encoder; video_encoders in system_info says which ones work here |
 | `stream_index` | integer, ≥ 0 | `0` | Which video stream, if there are several |

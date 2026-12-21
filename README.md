@@ -1,8 +1,10 @@
-# fast-mcp-gears
+<img src="docs/assets/banner.webp" alt="Fast MCP Gears: video tools for AI agents">
+
+# Fast MCP Gears
 
 <!-- mcp-name: io.github.abhiTronix/fast-mcp-gears -->
 
-A high-performance Model Context Protocol (MCP) server for real-time video and audio processing, powered by the [VidGear](https://github.com/abhiTronix/vidgear) Python framework and [DeFFcode](https://github.com/abhiTronix/deffcode).
+**Video tools for AI agents.** Watch, edit, package and stream video from any Model Context Protocol (MCP) client. Fast, local, no cloud.
 
 > [!NOTE]
 > **Early development.** An agent can probe, watch, analyse, edit and package local files, and read public URLs (HLS included). With the `live` and `serve` groups on, it can also open cameras, screens and streams, record and broadcast them, and show them in a browser. The `network` group sends pictures between machines, and the server can also run over [HTTP](#over-http) on your own machine or network.
@@ -470,4 +472,4 @@ uv run --group docs zensical build --strict  # what CI runs
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](LICENSE). Built on [VidGear](https://github.com/abhiTronix/vidgear), [DeFFcode](https://github.com/abhiTronix/deffcode), FFmpeg and the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk).

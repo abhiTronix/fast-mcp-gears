@@ -55,7 +55,7 @@ uv run --group docs zensical serve          # preview at http://localhost:8000
 uv run --group docs zensical build --strict  # what CI runs
 ```
 
-The parameter tables on the tool pages and the prompt table are made from the server's own schemas. After changing a tool, its docstring or its parameters, run this on Linux and commit the pages it changes:
+The tool catalog, the parameter tables on the tool pages and the prompt table are made from the server's own schemas. After changing a tool, its docstring or its parameters, run this on Linux and commit the pages it changes:
 
 ```sh
 uv run python docs/gen_tools.py

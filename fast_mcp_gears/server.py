@@ -9,6 +9,7 @@ and C libraries cannot corrupt the wire.
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import importlib
 import importlib.metadata
@@ -17,12 +18,14 @@ import os
 import signal
 import sys
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.server.subscriptions import InMemorySubscriptionBus, ResourceUpdated
+from mcp.types import Icon
 from pydantic import BaseModel
 
 from fast_mcp_gears import config, http, jobs, media, safety
@@ -30,6 +33,12 @@ from fast_mcp_gears.prompts import PROMPTS
 from fast_mcp_gears.tools import inspect, sessions
 
 MAX_RESOURCE_BYTES = 64 * 1024 * 1024
+_ICON = Icon(
+    src="data:image/png;base64,"
+    + base64.b64encode(Path(__file__).with_name("icon.png").read_bytes()).decode(),
+    mime_type="image/png",
+    sizes=["64x64"],
+)
 
 # Methods whose results can carry text from FFmpeg, URLs or errors.
 _REDACTED_METHODS = frozenset({"tools/call", "resources/read", "prompts/get"})
@@ -118,7 +127,10 @@ def build() -> MCPServer:
 
     mcp = MCPServer(
         "fast-mcp-gears",
+        title="Fast MCP Gears",
         version=importlib.metadata.version("fast-mcp-gears"),
+        website_url="https://github.com/abhiTronix/fast-mcp-gears",
+        icons=[_ICON],
         instructions=(
             "Video and audio tools built on VidGear and FFmpeg. Call system_info first: it "
             "lists the readable roots, the output directory, the FFmpeg build and the enabled "

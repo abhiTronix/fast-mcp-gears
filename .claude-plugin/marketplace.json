@@ -1,12 +1,12 @@
 {
   "name": "fast-mcp-gears",
   "owner": { "name": "abhiTronix", "url": "https://github.com/abhiTronix" },
-  "description": "fast-mcp-gears MCP server for video and audio.",
+  "description": "Fast MCP Gears: video tools for AI agents.",
   "plugins": [
     {
       "name": "gears",
       "source": "./",
-      "description": "Probe, view and edit video and audio with FFmpeg and VidGear."
+      "description": "Watch, edit, package and stream video from your agent. Fast, local, no cloud."
     }
   ]
 }

@@ -10,7 +10,7 @@ For `secure`, call `generate_netgear_keys` on one machine and copy the folder it
 
 `ssh_tunnel` uses your `ssh` command and only logs in with keys that work without a question (an agent or `~/.ssh/config`). It is not available on Windows.
 
-`start_netgear_async` talks to programs that use VidGear's `NetGear_Async` (0.3.8 or newer) and needs the [`live` extra](../install/index.md#the-live-extra).
+`start_netgear_async` talks to programs that use VidGear's `NetGear_Async` (0.3.8 or newer) and needs the [`live` extra](../install/clients.md#the-live-extra).
 
 ## Reference
 

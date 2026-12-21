@@ -1,6 +1,39 @@
 # Other MCP clients
 
-The server speaks MCP over stdio, or [over HTTP](http.md). [Install it](index.md#install-from-the-repository) first, then use the command that matches how you installed it.
+The server speaks MCP over stdio, or [over HTTP](http.md). Install it first, then use the command that matches how you installed it.
+
+## Install
+
+1. Clone it:
+
+    ```sh
+    git clone https://github.com/abhiTronix/fast-mcp-gears.git
+    cd fast-mcp-gears
+    ```
+
+2. Install it with **one** of these tools:
+
+    === "uv (recommended)"
+
+        ```sh
+        uv sync
+        ```
+
+        It creates `.venv` and installs the exact versions pinned in `uv.lock`, plus the `dev` group.
+
+    === "pip"
+
+        ```sh
+        pip install .
+        ```
+
+        Run it inside a virtual environment. It installs the newest versions that `pyproject.toml` allows.
+
+3. Connect your client with one of the commands below.
+
+### The `live` extra
+
+`start_webrtc_server` and `start_netgear_async` also need the `live` extra, about 145 MB on disk: `uv sync --extra live` or `pip install ".[live]"`. The Claude Code plugin includes it.
 
 ## Claude Code without the plugin
 

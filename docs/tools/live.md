@@ -1,6 +1,6 @@
 # `live`
 
-Live sources and broadcasts. Off by default: add `live` to `FMM_TOOLSETS`. Every tool except `read_frames` and `monitor_stream` starts a [live session](index.md#live-sessions).
+Live sources and broadcasts. Off by default: add `live` to `FMM_TOOLSETS`. Every tool except `read_frames` and `monitor_stream` starts a [live session](basics.md#live-sessions).
 
 `open_source` has no sound, so anything made from its session is silent: a broadcast gets silence, a recording can add a microphone. With a `source` instead of a `session_id`, the sound is kept.
 

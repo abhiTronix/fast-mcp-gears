@@ -1,5 +1,6 @@
-"""Write the tool and prompt reference into the docs pages, from the
-schemas the server sends in `tools/list` and `prompts/list`.
+"""Write the tool catalog and the tool and prompt reference into the
+docs pages, from the schemas the server sends in `tools/list` and
+`prompts/list`.
 
 Each page keeps its hand-written text; only the part between the two
 markers below is replaced. Run it after changing a tool:
@@ -51,7 +52,7 @@ def _type(s: dict[str, Any], used: set[str]) -> str:
         used.add(name)
         return f"[{name}](#{name.lower()})"
     if "discriminator" in s:  # only the typed filter list is one today
-        return "[filter op](index.md#filters)"
+        return "[filter op](basics.md#filters)"
     if alts := s.get("anyOf") or s.get("oneOf"):
         return " or ".join(_type(a, used) for a in alts if a.get("type") != "null")
     if "const" in s:
@@ -119,13 +120,13 @@ def _objects(used: set[str], defs: dict[str, Any], done: set[str]) -> list[str]:
     return out
 
 
-def _hints(ann: ToolAnnotations | None) -> str:
-    """The annotations, with the defaults of the MCP spec for a hint
-    that is not set.
+def _hints(ann: ToolAnnotations | None) -> list[str]:
+    """The annotations as words, with the defaults of the MCP spec for a
+    hint that is not set.
     """
     ann = ann or ToolAnnotations()
     read_only = ann.read_only_hint is True
-    words = [
+    return [
         word
         for flag, word in (
             (read_only, "read-only"),
@@ -135,7 +136,12 @@ def _hints(ann: ToolAnnotations | None) -> str:
         )
         if flag
     ]
-    return f"*Hints: {', '.join(words)}.*" if words else ""
+
+
+def _summary(description: str) -> str:
+    """The first sentence of a description, for a card."""
+    para = " ".join(inspect.cleandoc(description).split("\n\n")[0].split())
+    return re.split(r"(?<=[.!?]) (?=[A-Z`])", para, maxsplit=1)[0]
 
 
 def _tool(tool: Any, done: set[str]) -> list[str]:
@@ -146,7 +152,7 @@ def _tool(tool: Any, done: set[str]) -> list[str]:
     # Python 3.13+ strips docstring indents, older ones send them as is
     out = [f"### `{tool.name}`", "", inspect.cleandoc(tool.description or ""), ""]
     if hints := _hints(tool.annotations):
-        out += [hints, ""]
+        out += [f"*Hints: {', '.join(hints)}.*", ""]
     out += _table(tool.input_schema, used)
     return [*out, *_objects(used, tool.input_schema.get("$defs", {}), done)]
 
@@ -164,17 +170,59 @@ def _filters(tools: list[Any]) -> list[str]:
     raise LookupError("no tool takes filter ops")
 
 
+def _catalog(tools: list[Any], group: dict[str, str], devices: set[str]) -> list[str]:
+    """One tab of cards per group, each card linking to the tool's
+    section on its group's page.
+    """
+    default = config.load({k: v for k, v in os.environ.items() if k != "FMM_TOOLSETS"}).toolsets
+    out: list[str] = []
+    for page in (*config.TOOLSETS, "basics"):
+        members = [t for t in tools if group[t.name] == page]
+        label = "sessions" if page == "basics" else page
+        if page == "basics":
+            state = "Always on"
+        else:
+            state = "On by default" if page in default else "Off by default"
+        out += [
+            "",
+            f'=== "{label} ({len(members)})"',
+            "",
+            f"    {state}. [Details and parameters]({page}.md)",
+            "",
+            '    <div class="grid cards" markdown>',
+        ]
+        for tool in members:
+            tags = _hints(tool.annotations)
+            if tool.name in devices:
+                tags.append("needs devices")
+            out += [
+                "",
+                f"    -   [`{tool.name}`]({page}.md#{tool.name})",
+                "",
+                "        ---",
+                "",
+                f"        {_summary(tool.description or '')}",
+            ]
+            if tags:
+                out += ["", f"        *{' · '.join(tags)}*"]
+        out += ["", "    </div>"]
+    return out
+
+
 async def pages() -> dict[str, str]:
     """Generated part of each page, by path under `docs/`."""
     mcp = server.build()
     tools = await mcp.list_tools()
     prompts = await mcp.list_prompts()
 
-    group = {}
+    group, devices = {}, set()
     for name in (*config.TOOLSETS, "sessions"):
         module = importlib.import_module(f"fast_mcp_gears.tools.{name}")
-        for fn, _ in [*module.TOOLS, *getattr(module, "DEVICE_TOOLS", ())]:
-            group[fn.__name__] = "index" if name == "sessions" else name
+        for fn, _ in module.TOOLS:
+            group[fn.__name__] = "basics" if name == "sessions" else name
+        for fn, _ in getattr(module, "DEVICE_TOOLS", ()):
+            group[fn.__name__] = name
+            devices.add(fn.__name__)
     if missing := {t.name for t in tools} - group.keys():
         raise LookupError(f"tools in no group: {sorted(missing)}")
 
@@ -183,7 +231,8 @@ async def pages() -> dict[str, str]:
     for tool in tools:
         page = f"tools/{group[tool.name]}.md"
         out[page] += ["", *_tool(tool, done[page])]
-    out["tools/index.md"] += ["", "### Filters", "", *_filters(tools)]
+    out["tools/basics.md"] += ["", "### Filters", "", *_filters(tools)]
+    out["tools/index.md"] = _catalog(tools, group, devices)
 
     needs = {fn.__name__: groups for fn, groups in PROMPTS}
     rows = ["| Prompt | Arguments | Needs the groups | What it does |", "|---|---|---|---|"]
@@ -191,7 +240,7 @@ async def pages() -> dict[str, str]:
         args = ", ".join(f"`{a.name}`" for a in p.arguments or ())
         groups = ", ".join(f"`{g}`" for g in sorted(needs[p.name]))
         rows.append(f"| `{p.name}` | {args} | {groups} | {_cell(p.description or '')} |")
-    out["prompts.md"] = ["", *rows]
+    out["prompts.md"] = out["index.md"] = ["", *rows]
     return {path: "\n".join([*lines, "", ""]) for path, lines in out.items()}
 
 
