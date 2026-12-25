@@ -1,0 +1,42 @@
+name: Bug report
+description: Something fails or gives a wrong result
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Look at [Troubleshooting](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/troubleshooting.md) first. Report security problems [privately](https://github.com/abhiTronix/fast-mcp-gears/blob/main/SECURITY.md), not here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: call
+    attributes:
+      label: Tool call and result
+      description: The tool name, its arguments and the full result or error text. If the server does not start, paste its output.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and operating system
+      placeholder: Claude Code 2.1 on Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: Output of `system_info`
+      description: Ask your agent to call `system_info` and paste the result; remove folder names you want to keep private. If the server does not start, give its version or commit, the Python version and the first line of `ffmpeg -version`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Source file or stream
+      description: If it only happens with some videos, paste the result of `probe_media`, or an `ffmpeg` command that makes such a clip.

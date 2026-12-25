@@ -89,7 +89,7 @@ The `expert` group also needs `FMM_ALLOW_RAW_FFMPEG=1`. [Prompts](docs/prompts.m
 - **Off by default:** cameras, screens and microphones (`FMM_ALLOW_DEVICES`); the `live`, `serve`, `network` and `expert` groups.
 - **Secrets:** a tool call names a stream key, never contains it. Keys, HTTP tokens and URL passwords are replaced with `***` in every result, error and log line.
 
-Read [Safety](docs/safety.md) for the limits, and [PRIVACY.md](PRIVACY.md) for what the server reads, keeps and sends.
+Read [Safety](docs/safety.md) for the limits, and [PRIVACY.md](PRIVACY.md) for what the server reads, keeps and sends. Report a vulnerability as [SECURITY.md](SECURITY.md) says, not in a public issue.
 
 ## Documentation
 

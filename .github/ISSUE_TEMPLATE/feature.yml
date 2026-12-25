@@ -1,0 +1,21 @@
+name: Feature request
+description: A new tool, option or behaviour
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+      description: The job, and what you would ask your agent in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What happens today?
+      description: The tools you tried and where they fall short.
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Optional. A tool, a parameter, or the FFmpeg command that does it.
