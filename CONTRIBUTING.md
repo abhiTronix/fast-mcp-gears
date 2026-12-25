@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports, ideas and pull requests are welcome.
+Bug reports, ideas and pull requests are welcome. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 - **Bugs and ideas:** [open an issue](https://github.com/abhiTronix/fast-mcp-gears/issues/new/choose). Check [Troubleshooting](docs/troubleshooting.md) first.
 - **Security problems:** do not open an issue; see [SECURITY.md](SECURITY.md).

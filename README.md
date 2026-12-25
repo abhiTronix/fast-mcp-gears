@@ -97,7 +97,7 @@ The [`docs/`](docs/) folder holds the full guide: [installation](docs/install/in
 
 ## Contributing
 
-Bug reports and pull requests are welcome. [Contributing](docs/contributing.md) covers the setup with uv, the tests, the code style and how the tool reference is generated.
+Bug reports and pull requests are welcome. [Contributing](docs/contributing.md) covers the setup with uv, the tests, the code style and how the tool reference is generated. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

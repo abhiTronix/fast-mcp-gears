@@ -27,7 +27,7 @@ nav = [
     "prompts.md",
   ] },
   { "Configure" = ["configuration.md", "safety.md", "performance.md"] },
-  { "Help" = ["troubleshooting.md", "contributing.md", "privacy.md"] },
+  { "Help" = ["troubleshooting.md", "contributing.md", "changelog.md", "privacy.md"] },
 ]
 
 [project.theme]
@@ -107,7 +107,7 @@ sections."Tools" = [
   "prompts.md",
 ]
 sections."Configure" = ["configuration.md", "safety.md", "performance.md"]
-sections."Help" = ["troubleshooting.md", "contributing.md", "privacy.md"]
+sections."Help" = ["troubleshooting.md", "contributing.md", "changelog.md", "privacy.md"]
 
 [project.markdown_extensions]
 admonition = {}
