@@ -204,7 +204,7 @@ async def test_public_hls_url(client):
     r = await call(client, "grab_frame", source=HLS, at_sec=5, max_dim=320)
     assert image(r.content[0]).shape[1] == 320
     r = await call(client, "trim_video", source=HLS, output="hls_cut.mp4", start=2, end=4)
-    assert r.structured_content["size_bytes"] > 0
+    assert r.structured_content["result"]["size_bytes"] > 0
 
 
 async def test_extract_keyframes(client, clip, env):
