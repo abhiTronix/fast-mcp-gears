@@ -28,6 +28,40 @@ hide:
 
 </div>
 
+<p class="fmg-eyebrow">See it work</p>
+
+## A real session, real output.
+
+<img src="assets/session.gif" alt="A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system_info, probe_media, storyboard, stabilize_video and extract_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped" loading="lazy" width="983" height="694">
+
+<div class="grid cards fmg-two" markdown>
+
+-   **Watch a video**
+
+    <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/demo-watch.webp" src="assets/demo-watch.mp4" aria-label="An 18-second test video, then the storyboard the server makes of it: six scenes in one image, with their times"></video>
+
+    An 18-second test video, then the storyboard the server makes of it: six scenes in one image, with their times.
+
+-   **Fix shaky footage**
+
+    <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/demo-stabilize.webp" src="assets/demo-stabilize.mp4" aria-label="A shaky clip next to the results of the asw, kalman and vidstab stabilizers"></video>
+
+    A shaky clip next to the results of the asw, kalman and vidstab stabilizers.
+
+-   **Make it streamable**
+
+    <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/demo-stream.webp" src="assets/demo-stream.mp4" aria-label="A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p"></video>
+
+    A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p.
+
+-   **Watch it live**
+
+    <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/demo-live.webp" src="assets/demo-live.mp4" aria-label="The same source on a live web page over MJPEG, then over WebRTC"></video>
+
+    The same source on a live web page over MJPEG, then over WebRTC.
+
+</div>
+
 <p class="fmg-eyebrow">01 · Prompts</p>
 
 ## One prompt per job. The tools chain themselves.

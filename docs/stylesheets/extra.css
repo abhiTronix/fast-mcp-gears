@@ -37,3 +37,4 @@
 @media screen and (max-width: 44.9375em) { .fmg-hero h1 { font-size: 2.2rem; } }
 .md-typeset .grid.cards .twemoji { color: var(--md-primary-fg-color); }
 .fmg-hero .headerlink { display: none; }  /* background-clip would paint it */
+.md-typeset .grid.cards video { display: block; width: 100%; height: auto; }

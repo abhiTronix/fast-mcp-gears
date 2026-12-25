@@ -15,6 +15,10 @@
 
 An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it can call. This one lets the agent look at a video, cut and convert it, remove camera shake, package it for streaming, and record or broadcast a camera, a screen or a stream. Everything runs on your machine with FFmpeg, on the folders you allow.
 
+<img src="docs/assets/session.gif" alt="A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system_info, probe_media, storyboard, stabilize_video and extract_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped">
+
+*A real Claude Code session with this server on a generated test clip. Only the waits are shortened.*
+
 <img src="docs/assets/storyboard.webp" alt="A contact sheet of twelve frames in a 4 by 3 grid, two from each of six scenes, each labelled with its scene number and time: a test pattern, a Mandelbrot fractal, a Sierpinski carpet, SMPTE colour bars, a blue gradient and a cellular automaton">
 
 *What the agent sees when it watches a video: one `storyboard` call on an 18-second test clip returns six scenes as one image, plus their start and end times. Real server output.*
@@ -27,6 +31,13 @@ An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it 
 - "Make it streamable." DASH or HLS in several resolutions; with the `serve` group on, played in a browser on your machine.
 - "Record my screen for a minute" or "broadcast the camera to my RTMP server." Off until you allow devices and live tools.
 - "Send the camera's picture to the machine in the next room," with VidGear's NetGear. Also off by default.
+
+Four short videos, made from real server output (click to play):
+
+| | |
+|---|---|
+| [<img src="docs/assets/demo-watch.webp" alt="Watch a video: a storyboard of six scenes in one image">](docs/assets/demo-watch.mp4) | [<img src="docs/assets/demo-stabilize.webp" alt="Fix shaky footage: the original next to three stabilized versions">](docs/assets/demo-stabilize.mp4) |
+| [<img src="docs/assets/demo-stream.webp" alt="Make it streamable: an HLS stream playing in a browser">](docs/assets/demo-stream.mp4) | [<img src="docs/assets/demo-live.webp" alt="Watch it live: a source on a web page over WebRTC">](docs/assets/demo-live.mp4) |
 
 ## Quick start
 
