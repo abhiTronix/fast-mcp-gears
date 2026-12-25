@@ -9,6 +9,24 @@ description = "Video tools for AI agents: watch, edit, package and stream video 
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
+keywords = [
+    "mcp", "mcp-server", "model-context-protocol", "ai-agents", "video", "ffmpeg", "opencv",
+    "vidgear", "deffcode", "streaming", "webrtc", "rtsp", "hls",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "mcp>=2.3,<3",
     "vidgear[core]>=0.4.1",
@@ -26,6 +44,11 @@ dev = [
     "ruff>=0.17.7",
 ]
 docs = ["zensical==0.1.7"]  # 0.1.x: pinned exactly, a minor release may change the config
+
+[project.urls]
+Homepage = "https://github.com/abhiTronix/fast-mcp-gears"
+Documentation = "https://abhitronix.github.io/fast-mcp-gears/"
+Issues = "https://github.com/abhiTronix/fast-mcp-gears/issues"
 
 [project.scripts]
 fast-mcp-gears = "fast_mcp_gears.server:main"
