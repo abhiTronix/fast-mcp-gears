@@ -10,6 +10,8 @@ import logging
 import os
 import re
 import sys
+import tomllib
+from pathlib import Path
 
 import pytest
 from mcp import Client, MCPError
@@ -172,6 +174,15 @@ async def test_prompts(client):
             w for w in re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", text) if w.split("_")[0] in VERBS
         }
         assert named and named <= tools, name
+
+
+def test_versions_agree():
+    root = Path(__file__).parents[1]
+    version = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    plugin = json.loads((root / ".claude-plugin/plugin.json").read_text("utf-8"))
+    changelog = (root / "CHANGELOG.md").read_text("utf-8")
+    assert plugin["version"] == version
+    assert re.search(r"^## \[(.+?)\]", changelog, re.M)[1] == version
 
 
 async def test_stdio_round_trip(env):

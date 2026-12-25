@@ -66,3 +66,9 @@ A test fails while a page is out of date. Text outside the generated part of a p
 ## Commits
 
 One change per commit, with a message in the form `<gitmoji> type(scope): subject`, for example `🐛 fix(safety): refuse IPv6 site-local addresses`. Look at `git log` for more.
+
+A change that users notice also gets a line in `CHANGELOG.md`, under the coming version.
+
+## Versions
+
+`pyproject.toml`, `.claude-plugin/plugin.json` and the top entry of `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.

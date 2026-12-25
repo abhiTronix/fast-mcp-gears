@@ -4,10 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fast-mcp-gears"
-version = "0.0.1"
+version = "0.1.0"
 description = "Video tools for AI agents: watch, edit, package and stream video from any MCP client. Fast, local, no cloud."
 readme = "README.md"
 license = "Apache-2.0"
+authors = [{ name = "abhiTronix", email = "abhi.una12@gmail.com" }]
 requires-python = ">=3.11"
 keywords = [
     "mcp", "mcp-server", "model-context-protocol", "ai-agents", "video", "ffmpeg", "opencv",
@@ -49,6 +50,7 @@ docs = ["zensical==0.1.7"]  # 0.1.x: pinned exactly, a minor release may change 
 Homepage = "https://github.com/abhiTronix/fast-mcp-gears"
 Documentation = "https://abhitronix.github.io/fast-mcp-gears/"
 Issues = "https://github.com/abhiTronix/fast-mcp-gears/issues"
+Changelog = "https://github.com/abhiTronix/fast-mcp-gears/blob/main/CHANGELOG.md"
 
 [project.scripts]
 fast-mcp-gears = "fast_mcp_gears.server:main"
