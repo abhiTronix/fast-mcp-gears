@@ -6,7 +6,7 @@ The image holds Python, FFmpeg and the server, for work that should go on withou
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 
-Without a tag you get the latest release. Add one, such as `:0.2.0`, to stay on a version.
+Without a tag you get the latest release. Add one, such as `:0.2.1`, to stay on a version.
 
 Media is mounted read-only at `/media` and results go to `/output`. With `--user`, the files belong to you. Create the output folder first, or Docker makes it as root.
 
