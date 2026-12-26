@@ -182,7 +182,11 @@ def test_versions_agree():
     plugin = json.loads((root / ".claude-plugin/plugin.json").read_text("utf-8"))
     changelog = (root / "CHANGELOG.md").read_text("utf-8")
     assert plugin["version"] == version
-    assert re.search(r"^## \[(.+?)\]", changelog, re.M)[1] == version
+    registry = json.loads((root / "server.json").read_text("utf-8"))
+    pypi, image = registry["packages"]
+    assert registry["version"] == pypi["version"] == version
+    assert image["identifier"].endswith(f":{version}")
+    assert re.search(r"^## \[(\d.*?)\]", changelog, re.M)[1] == version
 
 
 async def test_stdio_round_trip(env):

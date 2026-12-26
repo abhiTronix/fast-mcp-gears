@@ -8,6 +8,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/fast-mcp-gears)](https://pypi.org/project/fast-mcp-gears/)
 [![Python versions](https://img.shields.io/pypi/pyversions/fast-mcp-gears)](https://pypi.org/project/fast-mcp-gears/)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-blue)](https://registry.modelcontextprotocol.io/?q=fast-mcp-gears)
 [![CI](https://github.com/abhiTronix/fast-mcp-gears/actions/workflows/ci.yml/badge.svg?branch=dev&event=pull_request)](https://github.com/abhiTronix/fast-mcp-gears/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-website-blue)](https://abhitronix.github.io/fast-mcp-gears/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE)
@@ -60,6 +61,8 @@ Run `uvx fast-mcp-gears` once in a terminal, so that the download (about 325 MB)
 ```
 
 This works in VS Code, Cursor, Copilot CLI and Claude Desktop. [Clients](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/) names the file for each one and has the command for Codex and the ChatGPT desktop app.
+
+If your client installs servers from the [MCP Registry](https://registry.modelcontextprotocol.io/?q=fast-mcp-gears), look for `io.github.abhiTronix/fast-mcp-gears`.
 
 ### pip
 

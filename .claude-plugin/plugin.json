@@ -1,5 +1,6 @@
 {
   "name": "gears",
+  "displayName": "Fast MCP Gears",
   "version": "0.1.0",
   "description": "Probe, view, edit, record and stream video and audio from your agent: metadata, contact sheets, trims, transcoding, live sources, restreaming, DASH and HLS.",
   "author": {
@@ -8,6 +9,9 @@
   },
   "homepage": "https://github.com/abhiTronix/fast-mcp-gears",
   "repository": "https://github.com/abhiTronix/fast-mcp-gears",
+  "documentationUrl": "https://abhitronix.github.io/fast-mcp-gears/",
+  "supportUrl": "https://github.com/abhiTronix/fast-mcp-gears/issues",
+  "privacyPolicyUrl": "https://abhitronix.github.io/fast-mcp-gears/latest/privacy/",
   "license": "Apache-2.0",
   "icon": "./.claude-plugin/icon.png",
   "keywords": [
