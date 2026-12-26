@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
+### Added
+
+- A skill, `watch-video`: an agent that supports skills follows its steps when you ask about a video, without picking a prompt. It comes with the plugin; `npx skills add abhiTronix/fast-mcp-gears` adds it to other agents.
+
+### Changed
+
+- The `watch_video` prompt looks at every second of a video of up to a minute, and the description of `storyboard` says that it can miss a scene of a second or two.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
@@ -38,6 +48,7 @@ The first release.
 - Ways to run it: a Claude Code plugin, any MCP client over stdio, HTTP with tokens, and a Docker image.
 - Python 3.11 to 3.14 on Linux, macOS and Windows.
 
-[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...main
+[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...main
+[0.2.1]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/abhiTronix/fast-mcp-gears/releases/tag/v0.1.0

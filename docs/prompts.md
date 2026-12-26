@@ -15,6 +15,18 @@ Prompts are short recipes that chain the tools. Clients show them as commands or
 
 <!-- end of generated part -->
 
+## Skill
+
+`watch-video` holds the steps of the `watch_video` prompt as an [agent skill](https://agentskills.io). A prompt runs when you pick it; the agent loads a skill by itself when you ask something like *"What happens in demo.mp4?"*.
+
+The [plugin](install/clients.md#install-as-a-plugin) brings the skill with it. If you added only the server, add the skill to your agent with:
+
+```bash
+npx skills add abhiTronix/fast-mcp-gears
+```
+
+The skill uses the tools of this server, so it does nothing without it.
+
 ## Resources
 
 | URI | Content |
