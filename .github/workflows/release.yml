@@ -1,8 +1,9 @@
 name: Release
 
+# Publish a GitHub release with the tag v<version> to start it.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -14,17 +15,19 @@ jobs:
   pypi:
     needs: test
     runs-on: ubuntu-latest
-    environment: pypi
+    environment:
+      name: pypi
+      url: https://pypi.org/p/fast-mcp-gears
     permissions:
       contents: read
-      id-token: write # PyPI trusted publishing, no stored token
+      id-token: write # PyPI trusted publishing and attestations, no stored token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: The tag matches the version in pyproject.toml
         run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
       - run: uv build
-      - run: uv publish
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   docker:
     needs: pypi
@@ -56,7 +59,8 @@ jobs:
     needs: pypi
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Needs Settings > Pages > Source set to "GitHub Actions".
+    # Needs Settings > Pages > Source set to "GitHub Actions", and
+    # the tags v* allowed in the github-pages environment.
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
