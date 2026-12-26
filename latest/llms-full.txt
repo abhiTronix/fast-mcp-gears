@@ -2031,22 +2031,35 @@ New work goes to the `dev` branch and reaches `main` through a pull request. CI 
 
 One change per commit, with a message in the form `<gitmoji> type(scope): subject`, for example `🐛 fix(safety): refuse IPv6 site-local addresses`. Look at `git log` for more.
 
-A change that users notice also gets a line in `CHANGELOG.md`, under the coming version.
+A change that users notice also gets a line in `CHANGELOG.md`, under `[Unreleased]`.
 
 ## Versions
 
-`pyproject.toml`, `.claude-plugin/plugin.json` and the top entry of `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
+`pyproject.toml`, `.claude-plugin/plugin.json`, `server.json` (three places) and the newest version in `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
 
 ## Releases
 
-1. On `dev`, set the version as above, put the date in `CHANGELOG.md`, and open a pull request to `main`.
+1. On `dev`, set the version as above, turn `[Unreleased]` in `CHANGELOG.md` into that version with its date, and open a pull request to `main`.
 2. When CI is green, merge it and publish a GitHub release with the tag `v<version>` on `main`.
 
-That starts `.github/workflows/release.yml`: it runs the tests, uploads the package to PyPI, attaches the same files to the release, then publishes the Docker image. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.
+That starts `.github/workflows/release.yml`: it runs the tests, uploads the package to PyPI, attaches the same files to the release, publishes the Docker image, then updates the entry in the [MCP registry](<https://registry.modelcontextprotocol.io>) from `server.json`. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.
 
 # Changelog
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
+
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...main>)
+
+### Added
+
+- Docs: a page on installing FFmpeg on Linux, macOS and Windows, and on using a specific build.
+- Docs: the site keeps the pages of every release, next to `latest` and `dev`.
+- The server is listed in the [MCP Registry](<https://registry.modelcontextprotocol.io>) as `io.github.abhiTronix/fast-mcp-gears`.
+
+### Changed
+
+- Docs: the Docker pages use the published image, `ghcr.io/abhitronix/fast-mcp-gears`, instead of building it.
+- README: a quick start for each kind of client.
 
 ## [0.1.0](<https://github.com/abhiTronix/fast-mcp-gears/releases/tag/v0.1.0>) - 2026-12-26
 
