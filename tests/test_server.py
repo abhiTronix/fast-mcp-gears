@@ -182,6 +182,11 @@ def test_versions_agree():
     plugin = json.loads((root / ".claude-plugin/plugin.json").read_text("utf-8"))
     changelog = (root / "CHANGELOG.md").read_text("utf-8")
     assert plugin["version"] == version
+    for client in (".codex-plugin", ".cursor-plugin", ".plugin"):
+        other = json.loads((root / client / "plugin.json").read_text("utf-8"))
+        server = other["mcpServers"]["gears"]
+        assert other["version"] == version and server["args"] == [f"fast-mcp-gears=={version}"]
+        assert server["env"] == {"FMM_REQUIRE_ROOTS": "1"}  # never fall back to the cwd
     registry = json.loads((root / "server.json").read_text("utf-8"))
     pypi, image = registry["packages"]
     assert registry["version"] == pypi["version"] == version

@@ -90,6 +90,12 @@ def resolve_ffmpeg(custom: str = "") -> str:
 
 def load(env: dict[str, str] | None = None) -> Settings:
     env = dict(os.environ if env is None else env)
+    if _flag(env, "FMM_REQUIRE_ROOTS") and not env.get("FMM_ROOTS"):
+        # the plugin manifests set this: some clients start the server
+        # in the home folder
+        raise ValueError(
+            "Set the environment variable FMM_ROOTS to your media folder, then restart this app"
+        )
     roots = tuple(
         Path(p.strip()).expanduser().resolve(strict=True)
         for p in (env.get("FMM_ROOTS") or os.getcwd()).split(os.pathsep)

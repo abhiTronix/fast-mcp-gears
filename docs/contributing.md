@@ -73,7 +73,7 @@ A change that users notice also gets a line in `CHANGELOG.md`, under `[Unrelease
 
 ## Versions
 
-`pyproject.toml`, `.claude-plugin/plugin.json`, `server.json` (three places) and the newest version in `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
+`pyproject.toml`, `.claude-plugin/plugin.json`, the `plugin.json` in `.codex-plugin/`, `.cursor-plugin/` and `.plugin/` (VS Code and Copilot; two places each), `server.json` (three places) and the newest version in `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
 
 ## Releases
 
