@@ -6,16 +6,38 @@
 
 Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. **Fast, local, no cloud.**
 
+Install the plugin
+
 ```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
 
+It asks for your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/claude-code/index.md>)
+
+```sh
+codex plugin marketplace add abhiTronix/fast-mcp-gears
+codex plugin add gears@fast-mcp-gears
+```
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
+[Install in VS Code](<https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears>)
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
+```sh
+git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
+  ~/.cursor/plugins/local/gears
+```
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
 [Browse the tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/index.md>)
 
-Works with any MCP client
+Also works with any MCP client
 
-Claude Code · Codex · Cursor · VS Code · Copilot CLI · Claude Desktop · ChatGPT desktop
+Copilot CLI · Claude Desktop · ChatGPT desktop · and more
 
 See it work
 
@@ -126,10 +148,5 @@ Every call is checked before FFmpeg runs, and results come back as files and ima
   Frames and storyboards come back as images, so the agent can look at what it made before it says it is done.
 
 ## Give your agent eyes for video.
-
-```text
-/plugin marketplace add abhiTronix/fast-mcp-gears
-/plugin install gears@fast-mcp-gears
-```
 
 fast-mcp-gears is licensed under [Apache-2.0](<https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE>). It builds on [VidGear](<https://github.com/abhiTronix/vidgear>), [DeFFcode](<https://github.com/abhiTronix/deffcode>), FFmpeg and the [MCP Python SDK](<https://github.com/modelcontextprotocol/python-sdk>): see [what powers the tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#what-powers-the-tools>).
