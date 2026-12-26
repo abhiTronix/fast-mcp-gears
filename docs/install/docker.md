@@ -1,10 +1,12 @@
 # Docker
 
-The image holds Python, FFmpeg and the server, for work that should go on without you: a script, a scheduled task or an agent starts a job, and anyone with the token collects it later. Build it from a clone of the repository:
+The image holds Python, FFmpeg and the server, for work that should go on without you: a script, a scheduled task or an agent starts a job, and anyone with the token collects it later. It is published for amd64 and arm64:
 
 ```sh
-docker build -t fast-mcp-gears .
+docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
+
+Without a tag you get the latest release. Add one, such as `:0.1.0`, to stay on a version.
 
 Media is mounted read-only at `/media` and results go to `/output`. With `--user`, the files belong to you. Create the output folder first, or Docker makes it as root.
 
@@ -15,7 +17,8 @@ export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
 docker run -d --name fast-mcp-gears --init --restart unless-stopped \
   --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 \
   -v /path/to/media:/media:ro -v /path/to/output:/output \
-  -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN fast-mcp-gears
+  -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN \
+  ghcr.io/abhitronix/fast-mcp-gears
 ```
 
 Connect a client to `http://127.0.0.1:8765/mcp` with the token, as in [Over HTTP](http.md), and start jobs with `background=true`. `docker stop` ends running jobs without leaving partial files, but jobs and results live in memory: after a restart only the finished files are there.
@@ -29,7 +32,7 @@ Use `docker` as the command. The container and its jobs end with the client.
   "mcpServers": {
     "fast-mcp-gears": {
       "command": "docker",
-      "args": ["run", "-i", "--rm", "--init", "-v", "/path/to/media:/media:ro", "-v", "/path/to/output:/output", "fast-mcp-gears"]
+      "args": ["run", "-i", "--rm", "--init", "-v", "/path/to/media:/media:ro", "-v", "/path/to/output:/output", "ghcr.io/abhitronix/fast-mcp-gears"]
     }
   }
 }

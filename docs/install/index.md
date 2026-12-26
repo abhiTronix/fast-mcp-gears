@@ -42,10 +42,10 @@ You need **FFmpeg 5.1 or newer** on `PATH` (or set `FMM_FFMPEG` to the binary), 
 
 === "Docker"
 
-    Build the image from a clone of the repository, then run it over HTTP or as a client's command:
+    Pull the image, then run it over HTTP or as a client's command:
 
     ```sh
-    docker build -t fast-mcp-gears .
+    docker pull ghcr.io/abhitronix/fast-mcp-gears
     ```
 
     [Full guide](docker.md)
