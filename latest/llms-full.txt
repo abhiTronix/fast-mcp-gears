@@ -10,9 +10,9 @@
 
 # Video tools for AI agents.
 
-Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. Fast, local, no cloud.
+Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. **Fast, local, no cloud.**
 
-```
+```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
@@ -133,7 +133,7 @@ Every call is checked before FFmpeg runs, and results come back as files and ima
 
 ## Give your agent eyes for video.
 
-```
+```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
@@ -150,7 +150,7 @@ You need [**FFmpeg 5.1 or newer**](<https://abhitronix.github.io/fast-mcp-gears/
 
 The repository is a Claude Code plugin; you do not clone or install anything. In a Claude Code session:
 
-```
+```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
@@ -159,7 +159,7 @@ The first start installs the dependencies and takes a few minutes; `/mcp` may sh
 
 For Codex, VS Code, Cursor, Copilot CLI, Claude Desktop or the ChatGPT desktop app, add the server as a command. uv downloads it on the first start. For example Codex:
 
-```
+```sh
 codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
   uvx fast-mcp-gears
 ```
@@ -168,7 +168,7 @@ codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
 
 Start the server yourself, so several clients can share it and jobs go on without one:
 
-```
+```sh
 export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
 FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
   uvx fast-mcp-gears
@@ -178,7 +178,7 @@ Connect a client to `http://127.0.0.1:8765/mcp` with that token. [Full guide](<h
 
 Pull the image, then run it over HTTP or as a client's command:
 
-```
+```sh
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 
@@ -228,28 +228,28 @@ Ubuntu 22.04 has FFmpeg 4.4, which is too old. Fedora's own `ffmpeg-free` has no
 
 With [Homebrew](<https://brew.sh>):
 
-```
+```sh
 brew install ffmpeg
 ```
 
 This build has no libvidstab and no libfreetype, so `stabilize_video` with `mode="vidstab"` and the `text` filter do not work. `ffmpeg-full` has both, but Homebrew does not put it on `PATH`. Install it and set `FMM_FFMPEG` to the path the second command prints:
 
-```
+```sh
 brew install ffmpeg-full
 echo "$(brew --prefix ffmpeg-full)/bin/ffmpeg"
 ```
 
 With one of these package managers:
 
-```
+```powershell
 winget install Gyan.FFmpeg
 ```
 
-```
+```powershell
 choco install ffmpeg
 ```
 
-```
+```powershell
 scoop install ffmpeg
 ```
 
@@ -257,7 +257,7 @@ Then open a new terminal and restart your MCP client, so that they see the new `
 
 ## Check it
 
-```
+```sh
 ffmpeg -version
 ```
 
@@ -267,7 +267,7 @@ The first line shows the version. Once the server runs, ask your agent to *"run 
 
 Set `FMM_FFMPEG` to the binary, or to the folder that holds it:
 
-```
+```json
 "env": {
   "FMM_ROOTS": "/path/to/media",
   "FMM_FFMPEG": "/path/to/ffmpeg/bin/ffmpeg"
@@ -285,12 +285,12 @@ The repository is also a Claude Code plugin and its own marketplace. It needs [u
 
 ## Install the plugin
 
-```
+```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
 
-```
+```sh
 claude plugin install gears --marketplace abhiTronix/fast-mcp-gears \
   --config media_roots=/path/to/media
 ```
@@ -316,7 +316,7 @@ The first session installs the server's locked dependencies (about 455 MB of dow
 >
 > Claude Code's 30-second MCP startup limit usually passes before the install ends, so `/mcp` shows the `gears` server as failed. When the plugin reports that its dependencies are installed, run:
 >
-> ```
+> ```text
 > /mcp reconnect plugin:gears:gears
 > ```
 
@@ -330,7 +330,7 @@ The server speaks MCP over stdio, or [over HTTP](<https://abhitronix.github.io/f
 
 ## Install
 
-```
+```sh
 uvx fast-mcp-gears
 ```
 
@@ -338,7 +338,7 @@ There is nothing to install: `uvx` downloads the server on its first run, about 
 
 `uvx` keeps using the version it has. Run `uvx fast-mcp-gears@latest` once to get a newer one.
 
-```
+```sh
 pip install fast-mcp-gears
 ```
 
@@ -352,12 +352,12 @@ Then connect your client with one of the commands below.
 
 ## Claude Code without the plugin
 
-```
+```sh
 claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
   uvx fast-mcp-gears
 ```
 
-```
+```sh
 claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
   /path/to/venv/bin/python -m fast_mcp_gears
 ```
@@ -366,19 +366,19 @@ claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
 
 The Codex CLI, its IDE extension and the ChatGPT desktop app share one configuration.
 
-```
+```sh
 codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
   uvx fast-mcp-gears
 ```
 
-```
+```sh
 codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
   /path/to/venv/bin/python -m fast_mcp_gears
 ```
 
 Then add two lines to its entry in `~/.codex/config.toml`. By default Codex gives a server 10 seconds to start and a tool call 60 seconds to finish, but a call here may wait for its job up to `FMM_MAX_SYNC_SECONDS` (120):
 
-```
+```toml
 [mcp_servers.fast-mcp-gears]
 # keep the command and args lines that are already here
 startup_timeout_sec = 60
@@ -395,7 +395,7 @@ Put the server into the client's file:
 | Cursor | `~/.cursor/mcp.json`, or `.cursor/mcp.json` in the project |
 | Claude Desktop | `claude_desktop_config.json`, opened from **Settings → Developer → Edit Config** |
 
-```
+```json
 {
   "mcpServers": {
     "fast-mcp-gears": {
@@ -407,7 +407,7 @@ Put the server into the client's file:
 }
 ```
 
-```
+```json
 {
   "mcpServers": {
     "fast-mcp-gears": {
@@ -427,20 +427,20 @@ Over stdio, the client starts the server and all jobs end with it. Over HTTP you
 
 1. Start the server with a port and a token.
 
-   ```
+   ```sh
    export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
    FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
      uvx fast-mcp-gears
    ```
 
-   ```
+   ```sh
    export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
    FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
      /path/to/venv/bin/python -m fast_mcp_gears
    ```
 2. Connect a client to `http://127.0.0.1:8765/mcp` with that token. For Claude Code:
 
-   ```
+   ```sh
    claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp \
      --header "Authorization: Bearer $FMM_HTTP_TOKEN"
    ```
@@ -465,7 +465,7 @@ Pages on `localhost` count as this site whatever their port, so without a token 
 
 The image holds Python, FFmpeg and the server, for work that should go on without you: a script, a scheduled task or an agent starts a job, and anyone with the token collects it later. It is published for amd64 and arm64:
 
-```
+```sh
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 
@@ -475,7 +475,7 @@ Media is mounted read-only at `/media` and results go to `/output`. With `--user
 
 ## In the background, over HTTP
 
-```
+```sh
 export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
 docker run -d --name fast-mcp-gears --init --restart unless-stopped \
   --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 \
@@ -490,7 +490,7 @@ Connect a client to `http://127.0.0.1:8765/mcp` with the token, as in [Over HTTP
 
 Use `docker` as the command. The container and its jobs end with the client.
 
-```
+```json
 {
   "mcpServers": {
     "fast-mcp-gears": {
@@ -1968,13 +1968,13 @@ Some features need FFmpeg built with a library. `list_ffmpeg_capabilities` shows
 
 ## Set up
 
-```
+```sh
 git clone https://github.com/abhiTronix/fast-mcp-gears.git
 cd fast-mcp-gears
 uv sync --extra live --group docs
 ```
 
-```
+```sh
 git clone https://github.com/abhiTronix/fast-mcp-gears.git
 cd fast-mcp-gears
 pip install -e ".[live]" --group dev --group docs
@@ -1984,7 +1984,7 @@ You need FFmpeg on `PATH`, as for using the server.
 
 ## Tests and lint
 
-```
+```sh
 uv run pytest
 uv run ruff check
 uv run ruff format --check
@@ -2004,7 +2004,7 @@ Some tests skip on purpose:
 - `FMM_TEST_NETWORK=1` also runs a test against a public HLS stream.
 - `FMM_TEST_MEDIAMTX=127.0.0.1` also broadcasts to a [MediaMTX](<https://github.com/bluenviron/mediamtx>) server on its default ports:
 
-  ```
+  ```sh
   docker run --rm -p 1935:1935 -p 8554:8554 -p 8890:8890/udp -e MTX_RTSPTRANSPORTS=tcp bluenviron/mediamtx
   ```
 
@@ -2012,14 +2012,14 @@ Some tests skip on purpose:
 
 The site is built with [Zensical](<https://zensical.org>) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to `dev` updates `dev`. [mike](<https://github.com/squidfunk/mike>) keeps all versions on the `gh-pages` branch, which GitHub Pages serves.
 
-```
+```sh
 uv run --group docs zensical serve          # preview at http://localhost:8000
 uv run --group docs zensical build --strict  # what CI runs
 ```
 
 The tool catalog, the parameter tables on the tool pages, the prompt table and the README's table of tool groups are made from the server's own schemas. After changing a tool, its docstring or its parameters, run this on Linux and commit the files it changes:
 
-```
+```sh
 uv run python docs/gen_tools.py
 ```
 

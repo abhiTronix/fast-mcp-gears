@@ -2,13 +2,13 @@
 
 ## Set up
 
-```
+```sh
 git clone https://github.com/abhiTronix/fast-mcp-gears.git
 cd fast-mcp-gears
 uv sync --extra live --group docs
 ```
 
-```
+```sh
 git clone https://github.com/abhiTronix/fast-mcp-gears.git
 cd fast-mcp-gears
 pip install -e ".[live]" --group dev --group docs
@@ -18,7 +18,7 @@ You need FFmpeg on `PATH`, as for using the server.
 
 ## Tests and lint
 
-```
+```sh
 uv run pytest
 uv run ruff check
 uv run ruff format --check
@@ -38,7 +38,7 @@ Some tests skip on purpose:
 - `FMM_TEST_NETWORK=1` also runs a test against a public HLS stream.
 - `FMM_TEST_MEDIAMTX=127.0.0.1` also broadcasts to a [MediaMTX](<https://github.com/bluenviron/mediamtx>) server on its default ports:
 
-  ```
+  ```sh
   docker run --rm -p 1935:1935 -p 8554:8554 -p 8890:8890/udp -e MTX_RTSPTRANSPORTS=tcp bluenviron/mediamtx
   ```
 
@@ -46,14 +46,14 @@ Some tests skip on purpose:
 
 The site is built with [Zensical](<https://zensical.org>) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to `dev` updates `dev`. [mike](<https://github.com/squidfunk/mike>) keeps all versions on the `gh-pages` branch, which GitHub Pages serves.
 
-```
+```sh
 uv run --group docs zensical serve          # preview at http://localhost:8000
 uv run --group docs zensical build --strict  # what CI runs
 ```
 
 The tool catalog, the parameter tables on the tool pages, the prompt table and the README's table of tool groups are made from the server's own schemas. After changing a tool, its docstring or its parameters, run this on Linux and commit the files it changes:
 
-```
+```sh
 uv run python docs/gen_tools.py
 ```
 

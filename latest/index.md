@@ -4,9 +4,9 @@
 
 # Video tools for AI agents.
 
-Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. Fast, local, no cloud.
+Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. **Fast, local, no cloud.**
 
-```
+```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
@@ -127,7 +127,7 @@ Every call is checked before FFmpeg runs, and results come back as files and ima
 
 ## Give your agent eyes for video.
 
-```
+```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```

@@ -1608,10 +1608,10 @@
 </div>
 <div class="tabbed-block">
 <p>With <a href="https://brew.sh">Homebrew</a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>brew<span class="w"> </span>install<span class="w"> </span>ffmpeg
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>brew<span class="w"> </span>install<span class="w"> </span>ffmpeg
 </code></pre></div>
 <p>This build has no libvidstab and no libfreetype, so <code>stabilize_video</code> with <code>mode="vidstab"</code> and the <code>text</code> filter do not work. <code>ffmpeg-full</code> has both, but Homebrew does not put it on <code>PATH</code>. Install it and set <code>FMM_FFMPEG</code> to the path the second command prints:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>brew<span class="w"> </span>install<span class="w"> </span>ffmpeg-full
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>brew<span class="w"> </span>install<span class="w"> </span>ffmpeg-full
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>ffmpeg-full<span class="k">)</span><span class="s2">/bin/ffmpeg"</span>
 </code></pre></div>
 </div>
@@ -1620,15 +1620,15 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">WinGet</label><label for="__tabbed_2_2">Chocolatey</label><label for="__tabbed_2_3">Scoop</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">winget</span> <span class="n">install</span> <span class="n">Gyan</span><span class="p">.</span><span class="n">FFmpeg</span>
+<div class="language-powershell highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">winget</span> <span class="n">install</span> <span class="n">Gyan</span><span class="p">.</span><span class="n">FFmpeg</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">choco</span> <span class="n">install</span> <span class="n">ffmpeg</span>
+<div class="language-powershell highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">choco</span> <span class="n">install</span> <span class="n">ffmpeg</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">scoop</span> <span class="n">install</span> <span class="n">ffmpeg</span>
+<div class="language-powershell highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">scoop</span> <span class="n">install</span> <span class="n">ffmpeg</span>
 </code></pre></div>
 </div>
 </div>
@@ -1638,12 +1638,12 @@
 </div>
 </div>
 <h2 id="check-it">Check it<a class="headerlink" href="#check-it" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ffmpeg<span class="w"> </span>-version
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ffmpeg<span class="w"> </span>-version
 </code></pre></div>
 <p>The first line shows the version. Once the server runs, ask your agent to <em>"run system_info"</em>: it reports the FFmpeg in use and the encoders that work. <code>list_ffmpeg_capabilities</code> shows which filters and codecs your build has; <a href="../../troubleshooting/#ffmpeg-builds">some tools need a library</a> that not every build includes.</p>
 <h2 id="use-a-specific-ffmpeg">Use a specific FFmpeg<a class="headerlink" href="#use-a-specific-ffmpeg" title="Permanent link">&para;</a></h2>
 <p>Set <code>FMM_FFMPEG</code> to the binary, or to the folder that holds it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"FMM_ROOTS"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/path/to/media"</span><span class="p">,</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">"FMM_FFMPEG"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/path/to/ffmpeg/bin/ffmpeg"</span>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">}</span>
@@ -1781,6 +1781,8 @@
     
       <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
       
+      
+        <script src="../../javascripts/commands.js"></script>
       
     
   </body>

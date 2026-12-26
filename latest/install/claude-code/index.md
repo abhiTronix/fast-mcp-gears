@@ -4,12 +4,12 @@ The repository is also a Claude Code plugin and its own marketplace. It needs [u
 
 ## Install the plugin
 
-```
+```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
 
-```
+```sh
 claude plugin install gears --marketplace abhiTronix/fast-mcp-gears \
   --config media_roots=/path/to/media
 ```
@@ -35,7 +35,7 @@ The first session installs the server's locked dependencies (about 455 MB of dow
 >
 > Claude Code's 30-second MCP startup limit usually passes before the install ends, so `/mcp` shows the `gears` server as failed. When the plugin reports that its dependencies are installed, run:
 >
-> ```
+> ```text
 > /mcp reconnect plugin:gears:gears
 > ```
 

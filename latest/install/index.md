@@ -8,7 +8,7 @@ You need [**FFmpeg 5.1 or newer**](<https://abhitronix.github.io/fast-mcp-gears/
 
 The repository is a Claude Code plugin; you do not clone or install anything. In a Claude Code session:
 
-```
+```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
@@ -17,7 +17,7 @@ The first start installs the dependencies and takes a few minutes; `/mcp` may sh
 
 For Codex, VS Code, Cursor, Copilot CLI, Claude Desktop or the ChatGPT desktop app, add the server as a command. uv downloads it on the first start. For example Codex:
 
-```
+```sh
 codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
   uvx fast-mcp-gears
 ```
@@ -26,7 +26,7 @@ codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
 
 Start the server yourself, so several clients can share it and jobs go on without one:
 
-```
+```sh
 export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
 FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
   uvx fast-mcp-gears
@@ -36,7 +36,7 @@ Connect a client to `http://127.0.0.1:8765/mcp` with that token. [Full guide](<h
 
 Pull the image, then run it over HTTP or as a client's command:
 
-```
+```sh
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 

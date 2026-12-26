@@ -4,7 +4,7 @@ The server speaks MCP over stdio, or [over HTTP](<https://abhitronix.github.io/f
 
 ## Install
 
-```
+```sh
 uvx fast-mcp-gears
 ```
 
@@ -12,7 +12,7 @@ There is nothing to install: `uvx` downloads the server on its first run, about 
 
 `uvx` keeps using the version it has. Run `uvx fast-mcp-gears@latest` once to get a newer one.
 
-```
+```sh
 pip install fast-mcp-gears
 ```
 
@@ -26,12 +26,12 @@ Then connect your client with one of the commands below.
 
 ## Claude Code without the plugin
 
-```
+```sh
 claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
   uvx fast-mcp-gears
 ```
 
-```
+```sh
 claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
   /path/to/venv/bin/python -m fast_mcp_gears
 ```
@@ -40,19 +40,19 @@ claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
 
 The Codex CLI, its IDE extension and the ChatGPT desktop app share one configuration.
 
-```
+```sh
 codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
   uvx fast-mcp-gears
 ```
 
-```
+```sh
 codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
   /path/to/venv/bin/python -m fast_mcp_gears
 ```
 
 Then add two lines to its entry in `~/.codex/config.toml`. By default Codex gives a server 10 seconds to start and a tool call 60 seconds to finish, but a call here may wait for its job up to `FMM_MAX_SYNC_SECONDS` (120):
 
-```
+```toml
 [mcp_servers.fast-mcp-gears]
 # keep the command and args lines that are already here
 startup_timeout_sec = 60
@@ -69,7 +69,7 @@ Put the server into the client's file:
 | Cursor | `~/.cursor/mcp.json`, or `.cursor/mcp.json` in the project |
 | Claude Desktop | `claude_desktop_config.json`, opened from **Settings → Developer → Edit Config** |
 
-```
+```json
 {
   "mcpServers": {
     "fast-mcp-gears": {
@@ -81,7 +81,7 @@ Put the server into the client's file:
 }
 ```
 
-```
+```json
 {
   "mcpServers": {
     "fast-mcp-gears": {

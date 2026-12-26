@@ -2,7 +2,7 @@
 
 The image holds Python, FFmpeg and the server, for work that should go on without you: a script, a scheduled task or an agent starts a job, and anyone with the token collects it later. It is published for amd64 and arm64:
 
-```
+```sh
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 
@@ -12,7 +12,7 @@ Media is mounted read-only at `/media` and results go to `/output`. With `--user
 
 ## In the background, over HTTP
 
-```
+```sh
 export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
 docker run -d --name fast-mcp-gears --init --restart unless-stopped \
   --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 \
@@ -27,7 +27,7 @@ Connect a client to `http://127.0.0.1:8765/mcp` with the token, as in [Over HTTP
 
 Use `docker` as the command. The container and its jobs end with the client.
 
-```
+```json
 {
   "mcpServers": {
     "fast-mcp-gears": {
