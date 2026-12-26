@@ -283,6 +283,12 @@ Do this when:
 
 The repository is also a Claude Code plugin and its own marketplace. It needs [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>); you do not clone or install anything yourself.
 
+> [!NOTE]
+>
+> **Codex, VS Code and Cursor**
+>
+> They can install the plugin too, but have no [options](<#plugin-options>) to fill in: they read the media folder from the environment. See [Install as a plugin](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>).
+
 ## Install the plugin
 
 ```text
@@ -385,6 +391,48 @@ startup_timeout_sec = 60
 tool_timeout_sec = 180
 ```
 
+## Install as a plugin
+
+Codex, VS Code and Cursor can also install this repository as a plugin. You need [uv](<https://docs.astral.sh/uv/>). The commands on the rest of this page do the same job and let you write the media folder into the client's settings, so use them if you do not want to set an environment variable.
+
+**1\. Set your media folder.** The plugin has no settings of its own; it reads the `FMM_ROOTS` environment variable and does not start without it.
+
+Add this line to your shell profile, such as `~/.bashrc` or `~/.zshrc`:
+
+```sh
+export FMM_ROOTS=/path/to/media
+```
+
+Open a new terminal and start the client from it. A client opened from the desktop may not see variables set in a shell profile.
+
+```powershell
+setx FMM_ROOTS "C:\path\to\media"
+```
+
+Then close the client and open it again.
+
+**2\. Download the server.** Run `uvx fast-mcp-gears` once, as in [Install](<#install>).
+
+**3\. Install the plugin.**
+
+```sh
+codex plugin marketplace add abhiTronix/fast-mcp-gears
+codex plugin add gears@fast-mcp-gears
+```
+
+Open [**Install in VS Code**](<https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears>). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation.
+
+The link needs a local window: it does not work in one connected to WSL, SSH or a container. To install without the link, open the Agent Customizations editor, select **Plugins**, then the **\+** next to **User**, and enter `https://github.com/abhiTronix/fast-mcp-gears`.
+
+Clone the repository into Cursor's folder for local plugins, then restart Cursor:
+
+```sh
+git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
+  ~/.cursor/plugins/local/gears
+```
+
+Other [settings](<https://abhitronix.github.io/fast-mcp-gears/latest/configuration/index.md>) work the same way. Codex passes on only `FMM_ROOTS`, `FMM_OUTPUT_DIR`, `FMM_FFMPEG`, `FMM_TOOLSETS`, `FMM_ALLOW_DEVICES` and `FMM_ALLOW_PRIVATE_URLS`. The plugin does not include [the `live` extra](<#the-live-extra>) in these clients.
+
 ## Clients configured with JSON
 
 Put the server into the client's file:
@@ -469,7 +517,7 @@ The image holds Python, FFmpeg and the server, for work that should go on withou
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 
-Without a tag you get the latest release. Add one, such as `:0.1.0`, to stay on a version.
+Without a tag you get the latest release. Add one, such as `:0.2.0`, to stay on a version.
 
 Media is mounted read-only at `/media` and results go to `/output`. With `--user`, the files belong to you. Create the output folder first, or Docker makes it as root.
 
@@ -1811,6 +1859,7 @@ All settings come from environment variables. The server reads them once at star
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `FMM_ROOTS` | current directory | Directories inputs may be read from, separated by `os.pathsep` (`:` on Linux and macOS, `;` on Windows) |
+| `FMM_REQUIRE_ROOTS` | `0` | Stop at startup when `FMM_ROOTS` is not set, instead of using the current directory. The [plugin for Codex, VS Code and Cursor](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) sets it. |
 | `FMM_OUTPUT_DIR` | `<first root>/fmm-output` | The directory the server writes files to |
 | `FMM_HTTP_PORT` | – | Serve [over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>) on this port instead of stdio |
 | `FMM_HTTP_TOKEN` | – | Bearer tokens for HTTP, at least 16 characters each, separated by commas. Required when `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address. |
@@ -1921,6 +1970,7 @@ The server checks its settings and FFmpeg at startup and exits with a message.
 | --- | --- |
 | `No working FFmpeg found` | [Install FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>) 5.1 or newer, or set `FMM_FFMPEG` to the binary |
 | `No such file or directory` | A folder in `FMM_ROOTS` does not exist |
+| `Set the environment variable FMM_ROOTS` | The plugin found no media folder: [set `FMM_ROOTS`](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) and restart the client. Codex shows only `connection closed`. |
 | `FMM_TOOLSETS has unknown groups` | Use the group names the message lists |
 | `FMM_HTTP_TOKEN needs at least 16 characters` | Make one with `openssl rand -hex 32` |
 | `FMM_HTTP_TOKEN is required` | `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address: set a token |
@@ -2035,7 +2085,7 @@ A change that users notice also gets a line in `CHANGELOG.md`, under `[Unrelease
 
 ## Versions
 
-`pyproject.toml`, `.claude-plugin/plugin.json`, `server.json` (three places) and the newest version in `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
+`pyproject.toml`, `.claude-plugin/plugin.json`, the `plugin.json` in `.codex-plugin/`, `.cursor-plugin/` and `.plugin/` (VS Code and Copilot; two places each), `server.json` (three places) and the newest version in `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
 
 ## Releases
 
@@ -2048,12 +2098,16 @@ That starts `.github/workflows/release.yml`: it runs the tests, uploads the pack
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...main>)
+
+## [0.2.0](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...v0.2.0>) - 2026-12-26
 
 ### Added
 
 - Docs: a page on installing FFmpeg on Linux, macOS and Windows, and on using a specific build.
 - Docs: the site keeps the pages of every release, next to `latest` and `dev`.
+- Codex, VS Code and Cursor can install the repository as a plugin. It reads the media folder from `FMM_ROOTS` and does not start without it.
+- `FMM_REQUIRE_ROOTS` stops the server at startup when `FMM_ROOTS` is not set.
 - The server is listed in the [MCP Registry](<https://registry.modelcontextprotocol.io>) as `io.github.abhiTronix/fast-mcp-gears`.
 
 ### Changed
