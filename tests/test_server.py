@@ -176,6 +176,17 @@ async def test_prompts(client):
         assert named and named <= tools, name
 
 
+async def test_skills(client):
+    tools = {t.name for t in (await client.list_tools()).tools}
+    skills = list((Path(__file__).parents[1] / "skills").glob("*/SKILL.md"))
+    assert skills
+    for skill in skills:
+        text = skill.read_text("utf-8")
+        assert re.search(r"^name: (.+)$", text, re.M)[1] == skill.parent.name
+        named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", text))
+        assert named and named <= tools, skill
+
+
 def test_versions_agree():
     root = Path(__file__).parents[1]
     version = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"]

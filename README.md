@@ -146,7 +146,7 @@ Three groups are on by default. Turn on others with `FMM_TOOLSETS` (the plugin's
 
 <!-- end of generated part -->
 
-The `expert` group also needs `FMM_ALLOW_RAW_FFMPEG=1`. [Prompts](https://abhitronix.github.io/fast-mcp-gears/latest/prompts/) are short recipes that chain these tools for common jobs, such as watching a video or fixing shaky footage.
+The `expert` group also needs `FMM_ALLOW_RAW_FFMPEG=1`. [Prompts](https://abhitronix.github.io/fast-mcp-gears/latest/prompts/) are short recipes that chain these tools for common jobs, such as watching a video or fixing shaky footage. The plugin also brings a [skill](https://abhitronix.github.io/fast-mcp-gears/latest/prompts/#skill), `watch-video`, that the agent uses by itself when you ask about a video. If you added only the server, `npx skills add abhiTronix/fast-mcp-gears` adds it.
 
 ## Safety
 
