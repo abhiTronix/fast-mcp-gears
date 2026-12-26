@@ -14,17 +14,47 @@ hide:
 
 <p class="fmg-lead">Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. <strong class="fmg-glow">Fast, local, no cloud.</strong></p>
 
-```text
-/plugin marketplace add abhiTronix/fast-mcp-gears
-/plugin install gears@fast-mcp-gears
-```
+<p class="fmg-eyebrow">Install the plugin</p>
+
+=== "Claude Code"
+
+    ```text
+    /plugin marketplace add abhiTronix/fast-mcp-gears
+    /plugin install gears@fast-mcp-gears
+    ```
+
+    <small>It asks for your media folder: [all steps](install/claude-code.md)</small>
+
+=== "Codex"
+
+    ```sh
+    codex plugin marketplace add abhiTronix/fast-mcp-gears
+    codex plugin add gears@fast-mcp-gears
+    ```
+
+    <small>First set `FMM_ROOTS` to your media folder: [all steps](install/clients.md#install-as-a-plugin)</small>
+
+=== "VS Code"
+
+    [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears){ .md-button }
+
+    <small>First set `FMM_ROOTS` to your media folder: [all steps](install/clients.md#install-as-a-plugin)</small>
+
+=== "Cursor"
+
+    ```sh
+    git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
+      ~/.cursor/plugins/local/gears
+    ```
+
+    <small>First set `FMM_ROOTS` to your media folder: [all steps](install/clients.md#install-as-a-plugin)</small>
 
 [Get started :lucide-arrow-right:](install/index.md){ .md-button .md-button--primary }
 [Browse the tools](tools/index.md){ .md-button }
 
-<p class="fmg-eyebrow">Works with any MCP client</p>
+<p class="fmg-eyebrow">Also works with any MCP client</p>
 
-<p class="fmg-clients">Claude Code · Codex · Cursor · VS Code · Copilot CLI · Claude Desktop · ChatGPT desktop</p>
+<p class="fmg-clients">Copilot CLI · Claude Desktop · ChatGPT desktop · and more</p>
 
 </div>
 
@@ -176,11 +206,6 @@ hide:
 <div class="fmg-hero" markdown>
 
 ## Give your agent eyes for video.
-
-```text
-/plugin marketplace add abhiTronix/fast-mcp-gears
-/plugin install gears@fast-mcp-gears
-```
 
 [Get started :lucide-arrow-right:](install/index.md){ .md-button .md-button--primary }
 

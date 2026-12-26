@@ -6,7 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
-- README and "Get started": how to install the plugin in Codex, VS Code and Cursor.
+- README, the docs home page and "Get started": how to install the plugin in Codex, VS Code and Cursor.
 
 ## [0.2.0] - 2026-12-26
 
