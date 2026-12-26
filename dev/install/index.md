@@ -15,7 +15,16 @@ The repository is a Claude Code plugin; you do not clone or install anything. In
 
 The first start installs the dependencies and takes a few minutes; `/mcp` may show the server as failed until it ends. [Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/claude-code/index.md>)
 
-For Codex, VS Code, Cursor, Copilot CLI, Claude Desktop or the ChatGPT desktop app, add the server as a command. uv downloads it on the first start. For example Codex:
+Set the environment variable `FMM_ROOTS` to your media folder and run `uvx fast-mcp-gears` once to download the server. Then install the plugin, for example in Codex:
+
+```sh
+codex plugin marketplace add abhiTronix/fast-mcp-gears
+codex plugin add gears@fast-mcp-gears
+```
+
+[Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>), with the link for VS Code and the command for Cursor.
+
+For Copilot CLI, Claude Desktop or the ChatGPT desktop app, or to use Codex, VS Code or Cursor without the plugin, add the server as a command. uv downloads it on the first start. For example Codex:
 
 ```sh
 codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
