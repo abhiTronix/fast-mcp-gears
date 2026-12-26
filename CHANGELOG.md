@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
 - Docs: a page on installing FFmpeg on Linux, macOS and Windows, and on using a specific build.
@@ -34,5 +36,6 @@ The first release.
 - Ways to run it: a Claude Code plugin, any MCP client over stdio, HTTP with tokens, and a Docker image.
 - Python 3.11 to 3.14 on Linux, macOS and Windows.
 
-[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...main
+[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...main
+[0.2.0]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/abhiTronix/fast-mcp-gears/releases/tag/v0.1.0
