@@ -1699,7 +1699,7 @@
 </li>
 </ul>
 <h2 id="docs">Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h2>
-<p>The site is built with <a href="https://zensical.org">Zensical</a> from <code>docs/</code> and <code>zensical.toml</code>. A push to <code>main</code> updates its <code>latest</code> version, a release adds one with its number, and a push to a <code>dev</code> branch updates <code>dev</code>. <a href="https://github.com/squidfunk/mike">mike</a> keeps all versions on the <code>gh-pages</code> branch.</p>
+<p>The site is built with <a href="https://zensical.org">Zensical</a> from <code>docs/</code> and <code>zensical.toml</code>. A push to <code>main</code> updates its <code>latest</code> version, a release adds one with its number, and a push to <code>dev</code> updates <code>dev</code>. <a href="https://github.com/squidfunk/mike">mike</a> keeps all versions on the <code>gh-pages</code> branch, which GitHub Pages serves.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>zensical<span class="w"> </span>serve<span class="w">          </span><span class="c1"># preview at http://localhost:8000</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">  </span><span class="c1"># what CI runs</span>
 </code></pre></div>
@@ -1708,14 +1708,15 @@
 </code></pre></div>
 <p>A test fails while a page is out of date. Text outside the generated part of a page is written by hand.</p>
 <h2 id="commits">Commits<a class="headerlink" href="#commits" title="Permanent link">&para;</a></h2>
+<p>New work goes to the <code>dev</code> branch and reaches <code>main</code> through a pull request. CI runs only on pull requests to <code>main</code>, so run the tests yourself before you push to <code>dev</code>.</p>
 <p>One change per commit, with a message in the form <code>&lt;gitmoji&gt; type(scope): subject</code>, for example <code>🐛 fix(safety): refuse IPv6 site-local addresses</code>. Look at <code>git log</code> for more.</p>
 <p>A change that users notice also gets a line in <code>CHANGELOG.md</code>, under the coming version.</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">&para;</a></h2>
 <p><code>pyproject.toml</code>, <code>.claude-plugin/plugin.json</code> and the top entry of <code>CHANGELOG.md</code> carry the same version; a test compares them. Change them together and run <code>uv lock</code>. Plugin users get an update only when the version changes.</p>
 <h2 id="releases">Releases<a class="headerlink" href="#releases" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Set the version as above, put the date in <code>CHANGELOG.md</code>, and push to <code>main</code>.</li>
-<li>When CI is green, publish a GitHub release with the tag <code>v&lt;version&gt;</code> on <code>main</code>.</li>
+<li>On <code>dev</code>, set the version as above, put the date in <code>CHANGELOG.md</code>, and open a pull request to <code>main</code>.</li>
+<li>When CI is green, merge it and publish a GitHub release with the tag <code>v&lt;version&gt;</code> on <code>main</code>.</li>
 </ol>
 <p>That starts <code>.github/workflows/release.yml</code>: it runs the tests, uploads the package to PyPI, attaches the same files to the release, then publishes the Docker image. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.</p>
 
