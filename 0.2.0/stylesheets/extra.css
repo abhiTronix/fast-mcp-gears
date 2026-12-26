@@ -1,0 +1,42 @@
+/* Keep parameter and variable names in the first column whole. */
+.md-typeset td:first-child code {
+  white-space: nowrap;
+}
+
+/* Home page: a centred hero, numbered section labels, card tags. */
+.fmg-hero { text-align: center; margin: 2rem auto 3rem; max-width: 46rem; }
+.fmg-hero h1 {
+  font-size: 3rem; font-weight: 700; line-height: 1.1; margin: 1rem 0; padding-bottom: 0.15em;
+  background: linear-gradient(90deg, var(--md-default-fg-color), var(--md-primary-fg-color));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.fmg-hero h2 { font-size: 2rem; }
+.fmg-hero pre { text-align: left; }
+.fmg-hero-icon { display: block; margin: 0 auto 1rem; border-radius: 22%; }
+.fmg-pill {
+  display: inline-block; padding: 0.2rem 0.8rem; border-radius: 1rem;
+  border: 1px solid var(--md-primary-fg-color--light);
+  font-size: 0.7rem; color: var(--md-primary-fg-color);
+}
+.fmg-lead { font-size: 0.95rem; color: var(--md-default-fg-color--light); }
+.fmg-glow { color: var(--md-primary-fg-color); text-shadow: 0 0 0.8em color-mix(in srgb, currentColor 45%, transparent); }
+.fmg-eyebrow {
+  font-family: var(--md-code-font-family); font-size: 0.65rem;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--md-primary-fg-color); margin-bottom: 0;
+}
+.fmg-eyebrow + h2 { margin-top: 0.3rem; font-size: 1.6rem; font-weight: 700; }
+.fmg-clients { color: var(--md-default-fg-color--light); margin-top: 0.3rem; }
+.fmg-tag {
+  font-family: var(--md-code-font-family); font-size: 0.6rem;
+  padding: 0.1rem 0.5rem; border-radius: 0.6rem;
+  background: var(--md-accent-fg-color--transparent); color: var(--md-accent-fg-color);
+}
+.md-typeset > .fmg-eyebrow { margin-top: 4rem; }
+.md-typeset > .fmg-lead { max-width: 42rem; }
+.md-typeset .grid.fmg-two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+@media screen and (max-width: 44.9375em) { .fmg-hero h1 { font-size: 2.2rem; } }
+.md-typeset .grid.cards .twemoji { color: var(--md-primary-fg-color); }
+.fmg-hero .headerlink { display: none; }  /* background-clip would paint it */
+.md-typeset .grid.cards video { display: block; width: 100%; height: auto; }
+.md-typeset .highlight .fmg-cmd { color: var(--md-primary-fg-color); }  /* set by commands.js */
