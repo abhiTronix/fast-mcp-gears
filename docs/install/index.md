@@ -2,7 +2,7 @@
 
 ![Fast MCP Gears: video tools for AI agents](../assets/banner.webp)
 
-You need **FFmpeg 5.1 or newer** on `PATH` (or set `FMM_FFMPEG` to the binary), and either [uv](https://docs.astral.sh/uv/) or Python 3.11 or newer. On Windows, install FFmpeg with WinGet, Chocolatey or Scoop. [Docker](docker.md) brings its own Python and FFmpeg.
+You need [**FFmpeg 5.1 or newer**](ffmpeg.md) and either [uv](https://docs.astral.sh/uv/) or Python 3.11 or newer. [Docker](docker.md) brings its own Python and FFmpeg.
 
 ## Set up your client
 

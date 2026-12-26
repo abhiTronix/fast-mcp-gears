@@ -11,6 +11,7 @@ nav = [
   { "Home" = "index.md" },
   { "Get started" = [
     "install/index.md",
+    "install/ffmpeg.md",
     "install/claude-code.md",
     "install/clients.md",
     "install/http.md",
@@ -98,6 +99,7 @@ full_output = "llms-full.txt"
 sections."Get started" = [
   "index.md",
   "install/index.md",
+  "install/ffmpeg.md",
   "install/claude-code.md",
   "install/clients.md",
   "install/http.md",

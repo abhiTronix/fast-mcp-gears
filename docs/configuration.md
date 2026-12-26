@@ -8,7 +8,7 @@ All settings come from environment variables. The server reads them once at star
 | `FMM_OUTPUT_DIR` | `<first root>/fmm-output` | The directory the server writes files to |
 | `FMM_HTTP_PORT` | – | Serve [over HTTP](install/http.md) on this port instead of stdio |
 | `FMM_HTTP_TOKEN` | – | Bearer tokens for HTTP, at least 16 characters each, separated by commas. Required when `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address. |
-| `FMM_FFMPEG` | `ffmpeg` on `PATH` | FFmpeg binary |
+| `FMM_FFMPEG` | `ffmpeg` on `PATH` | [FFmpeg](install/ffmpeg.md) binary, or its folder |
 | `FMM_TOOLSETS` | `inspect,frames,edit` | Enabled [tool groups](tools/index.md): `inspect`, `frames`, `edit`, `live`, `serve`, `network`, `expert` |
 | `FMM_ALLOW_PRIVATE_URLS` | `0` | Allow URL sources and broadcast destinations on private, loopback or link-local addresses (cameras in your own network need `1`) |
 | `FMM_ALLOW_DEVICES` | `0` | Allow cameras, screen capture and microphones |

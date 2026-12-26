@@ -6,7 +6,7 @@ The server checks its settings and FFmpeg at startup and exits with a message.
 
 | Message | Fix |
 |---|---|
-| `No working FFmpeg found` | Install FFmpeg 5.1 or newer, or set `FMM_FFMPEG` to the binary |
+| `No working FFmpeg found` | [Install FFmpeg](install/ffmpeg.md) 5.1 or newer, or set `FMM_FFMPEG` to the binary |
 | `No such file or directory` | A folder in `FMM_ROOTS` does not exist |
 | `FMM_TOOLSETS has unknown groups` | Use the group names the message lists |
 | `FMM_HTTP_TOKEN needs at least 16 characters` | Make one with `openssl rand -hex 32` |
@@ -30,7 +30,7 @@ The server checks its settings and FFmpeg at startup and exits with a message.
 
 ## FFmpeg builds
 
-Some features need FFmpeg built with a library. `list_ffmpeg_capabilities` shows what yours has.
+Some features need FFmpeg built with a library. `list_ffmpeg_capabilities` shows what yours has, and [Install FFmpeg](install/ffmpeg.md) how to get another.
 
 - **`stabilize_video` with `mode="vidstab"`** needs libvidstab (filters `vidstabdetect` and `vidstabtransform`). Without it the tool says so; `asw` and `kalman` still work.
 - **The `text` filter op** needs libfreetype (filter `drawtext`).
@@ -38,7 +38,6 @@ Some features need FFmpeg built with a library. `list_ffmpeg_capabilities` shows
 
 ## Windows
 
-- Install FFmpeg with WinGet, Chocolatey or Scoop.
 - The NetGear `ssh_tunnel` option is not available.
 - In JSON client files, double each backslash in paths: `C:\\path\\to\\venv\\Scripts\\python.exe`.
 

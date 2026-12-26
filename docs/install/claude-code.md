@@ -1,6 +1,6 @@
 # Claude Code plugin
 
-The repository is also a Claude Code plugin and its own marketplace. It needs [uv](https://docs.astral.sh/uv/) and FFmpeg on `PATH`; you do not clone or install anything yourself.
+The repository is also a Claude Code plugin and its own marketplace. It needs [uv](https://docs.astral.sh/uv/) and [FFmpeg](ffmpeg.md); you do not clone or install anything yourself.
 
 ## Install the plugin
 

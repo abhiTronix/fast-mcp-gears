@@ -27,7 +27,7 @@ An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it 
 
 ## Quick start
 
-You need FFmpeg 5.1 or newer on `PATH`, and [uv](https://docs.astral.sh/uv/). With [pip](#pip) or [Docker](#docker) you do not need uv.
+You need [FFmpeg 5.1 or newer](https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/) on `PATH`, and [uv](https://docs.astral.sh/uv/). With [pip](#pip) or [Docker](#docker) you do not need uv.
 
 ### Claude Code
 
