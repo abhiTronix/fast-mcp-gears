@@ -19,6 +19,7 @@
   font-size: 0.7rem; color: var(--md-primary-fg-color);
 }
 .fmg-lead { font-size: 0.95rem; color: var(--md-default-fg-color--light); }
+.fmg-glow { color: var(--md-primary-fg-color); text-shadow: 0 0 0.4em, 0 0 1.2em; }
 .fmg-eyebrow {
   font-family: var(--md-code-font-family); font-size: 0.65rem;
   letter-spacing: 0.1em; text-transform: uppercase;
