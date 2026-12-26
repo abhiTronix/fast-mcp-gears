@@ -12,7 +12,7 @@ hide:
 
 # Video tools for AI agents.
 
-<p class="fmg-lead">Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. Fast, local, no cloud.</p>
+<p class="fmg-lead">Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. <strong class="fmg-glow">Fast, local, no cloud.</strong></p>
 
 ```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
