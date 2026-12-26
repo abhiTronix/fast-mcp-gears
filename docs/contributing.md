@@ -69,15 +69,15 @@ New work goes to the `dev` branch and reaches `main` through a pull request. CI 
 
 One change per commit, with a message in the form `<gitmoji> type(scope): subject`, for example `🐛 fix(safety): refuse IPv6 site-local addresses`. Look at `git log` for more.
 
-A change that users notice also gets a line in `CHANGELOG.md`, under the coming version.
+A change that users notice also gets a line in `CHANGELOG.md`, under `[Unreleased]`.
 
 ## Versions
 
-`pyproject.toml`, `.claude-plugin/plugin.json` and the top entry of `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
+`pyproject.toml`, `.claude-plugin/plugin.json` and the newest version in `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
 
 ## Releases
 
-1. On `dev`, set the version as above, put the date in `CHANGELOG.md`, and open a pull request to `main`.
+1. On `dev`, set the version as above, turn `[Unreleased]` in `CHANGELOG.md` into that version with its date, and open a pull request to `main`.
 2. When CI is green, merge it and publish a GitHub release with the tag `v<version>` on `main`.
 
 That starts `.github/workflows/release.yml`: it runs the tests, uploads the package to PyPI, attaches the same files to the release, then publishes the Docker image. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.

@@ -2,6 +2,18 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0, a minor version may change tools and their parameters.
 
+## [Unreleased]
+
+### Added
+
+- Docs: a page on installing FFmpeg on Linux, macOS and Windows, and on using a specific build.
+- Docs: the site keeps the pages of every release, next to `latest` and `dev`.
+
+### Changed
+
+- Docs: the Docker pages use the published image, `ghcr.io/abhitronix/fast-mcp-gears`, instead of building it.
+- README: a quick start for each kind of client.
+
 ## [0.1.0] - 2026-12-26
 
 The first release.
@@ -19,4 +31,5 @@ The first release.
 - Ways to run it: a Claude Code plugin, any MCP client over stdio, HTTP with tokens, and a Docker image.
 - Python 3.11 to 3.14 on Linux, macOS and Windows.
 
+[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...main
 [0.1.0]: https://github.com/abhiTronix/fast-mcp-gears/releases/tag/v0.1.0
