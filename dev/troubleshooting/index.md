@@ -8,6 +8,7 @@ The server checks its settings and FFmpeg at startup and exits with a message.
 | --- | --- |
 | `No working FFmpeg found` | [Install FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>) 5.1 or newer, or set `FMM_FFMPEG` to the binary |
 | `No such file or directory` | A folder in `FMM_ROOTS` does not exist |
+| `Set the environment variable FMM_ROOTS` | The plugin found no media folder: [set `FMM_ROOTS`](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) and restart the client. Codex shows only `connection closed`. |
 | `FMM_TOOLSETS has unknown groups` | Use the group names the message lists |
 | `FMM_HTTP_TOKEN needs at least 16 characters` | Make one with `openssl rand -hex 32` |
 | `FMM_HTTP_TOKEN is required` | `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address: set a token |

@@ -1603,7 +1603,7 @@
 <p>The image holds Python, FFmpeg and the server, for work that should go on without you: a script, a scheduled task or an agent starts a job, and anyone with the token collects it later. It is published for amd64 and arm64:</p>
 <div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/abhitronix/fast-mcp-gears
 </code></pre></div>
-<p>Without a tag you get the latest release. Add one, such as <code>:0.1.0</code>, to stay on a version.</p>
+<p>Without a tag you get the latest release. Add one, such as <code>:0.2.0</code>, to stay on a version.</p>
 <p>Media is mounted read-only at <code>/media</code> and results go to <code>/output</code>. With <code>--user</code>, the files belong to you. Create the output folder first, or Docker makes it as root.</p>
 <h2 id="in-the-background-over-http">In the background, over HTTP<a class="headerlink" href="#in-the-background-over-http" title="Permanent link">&para;</a></h2>
 <div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">FMM_HTTP_TOKEN</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="k">)</span><span class="s2">"</span>

@@ -1492,6 +1492,11 @@
 <td>Directories inputs may be read from, separated by <code>os.pathsep</code> (<code>:</code> on Linux and macOS, <code>;</code> on Windows)</td>
 </tr>
 <tr>
+<td><code>FMM_REQUIRE_ROOTS</code></td>
+<td><code>0</code></td>
+<td>Stop at startup when <code>FMM_ROOTS</code> is not set, instead of using the current directory. The <a href="../install/clients/#install-as-a-plugin">plugin for Codex, VS Code and Cursor</a> sets it.</td>
+</tr>
+<tr>
 <td><code>FMM_OUTPUT_DIR</code></td>
 <td><code>&lt;first root&gt;/fmm-output</code></td>
 <td>The directory the server writes files to</td>
