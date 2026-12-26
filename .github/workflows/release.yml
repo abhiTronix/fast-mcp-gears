@@ -1,18 +1,15 @@
 name: Release
 
-# Publish a GitHub release with the tag v<version> to start it. Started
-# by hand, it only deploys the docs site.
+# Publish a GitHub release with the tag v<version> to start it.
 on:
   release:
     types: [published]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   test:
-    if: github.event_name == 'release'
     uses: ./.github/workflows/ci.yml
 
   pypi:
@@ -61,27 +58,3 @@ jobs:
           tags: |
             ghcr.io/abhitronix/fast-mcp-gears:${{ env.VERSION }}
             ghcr.io/abhitronix/fast-mcp-gears:latest
-
-  docs:
-    needs: pypi
-    if: ${{ !cancelled() && (needs.pypi.result == 'success' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Needs Settings > Pages > Source set to "GitHub Actions", and
-    # the tags v* allowed in the github-pages environment.
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv run --frozen --only-group docs zensical build --strict
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

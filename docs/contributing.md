@@ -48,7 +48,7 @@ Some tests skip on purpose:
 
 ## Docs
 
-The site is built with [Zensical](https://zensical.org) from `docs/` and `zensical.toml`.
+The site is built with [Zensical](https://zensical.org) from `docs/` and `zensical.toml`. Every push to `main` deploys it.
 
 ```sh
 uv run --group docs zensical serve          # preview at http://localhost:8000
@@ -78,6 +78,4 @@ A change that users notice also gets a line in `CHANGELOG.md`, under the coming 
 1. Set the version as above, put the date in `CHANGELOG.md`, and push to `main`.
 2. When CI is green, publish a GitHub release with the tag `v<version>` on `main`.
 
-That starts `.github/workflows/release.yml`: it runs the tests, uploads the package to PyPI, attaches the same files to the release, then publishes the Docker image and the docs site. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.
-
-To publish a docs fix between releases, run `gh workflow run release.yml`: started by hand, it only deploys the docs site from `main`.
+That starts `.github/workflows/release.yml`: it runs the tests, uploads the package to PyPI, attaches the same files to the release, then publishes the Docker image. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.
