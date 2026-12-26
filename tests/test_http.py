@@ -111,6 +111,9 @@ def test_settings(tmp_path):
     with pytest.raises(ValueError, match="FMM_SECRET_USER must be at least 8"):
         load(FMM_SECRET_USER="admin")
     assert load(FMM_ROOTS=f"{tmp_path}{os.pathsep} {tmp_path}").roots == (tmp_path.resolve(),) * 2
+    assert load(FMM_REQUIRE_ROOTS="1").roots == (tmp_path.resolve(),)
+    with pytest.raises(ValueError, match="Set the environment variable FMM_ROOTS"):
+        load(FMM_REQUIRE_ROOTS="1", FMM_ROOTS="")
 
 
 def test_token_and_origin(http):

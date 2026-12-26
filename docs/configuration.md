@@ -5,6 +5,7 @@ All settings come from environment variables. The server reads them once at star
 | Variable | Default | Meaning |
 |---|---|---|
 | `FMM_ROOTS` | current directory | Directories inputs may be read from, separated by `os.pathsep` (`:` on Linux and macOS, `;` on Windows) |
+| `FMM_REQUIRE_ROOTS` | `0` | Stop at startup when `FMM_ROOTS` is not set, instead of using the current directory. The [plugin for Codex, VS Code and Cursor](install/clients.md#install-as-a-plugin) sets it. |
 | `FMM_OUTPUT_DIR` | `<first root>/fmm-output` | The directory the server writes files to |
 | `FMM_HTTP_PORT` | – | Serve [over HTTP](install/http.md) on this port instead of stdio |
 | `FMM_HTTP_TOKEN` | – | Bearer tokens for HTTP, at least 16 characters each, separated by commas. Required when `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address. |
