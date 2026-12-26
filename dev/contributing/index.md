@@ -44,7 +44,7 @@ Some tests skip on purpose:
 
 ## Docs
 
-The site is built with [Zensical](<https://zensical.org>) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to `dev` updates `dev`. [mike](<https://github.com/squidfunk/mike>) keeps all versions on the `gh-pages` branch.
+The site is built with [Zensical](<https://zensical.org>) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to `dev` updates `dev`. [mike](<https://github.com/squidfunk/mike>) keeps all versions on the `gh-pages` branch, which GitHub Pages serves.
 
 ```
 uv run --group docs zensical serve          # preview at http://localhost:8000
