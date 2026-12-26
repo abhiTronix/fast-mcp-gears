@@ -1710,12 +1710,12 @@
 <h2 id="commits">Commits<a class="headerlink" href="#commits" title="Permanent link">&para;</a></h2>
 <p>New work goes to the <code>dev</code> branch and reaches <code>main</code> through a pull request. CI runs only on pull requests to <code>main</code>, so run the tests yourself before you push to <code>dev</code>.</p>
 <p>One change per commit, with a message in the form <code>&lt;gitmoji&gt; type(scope): subject</code>, for example <code>🐛 fix(safety): refuse IPv6 site-local addresses</code>. Look at <code>git log</code> for more.</p>
-<p>A change that users notice also gets a line in <code>CHANGELOG.md</code>, under the coming version.</p>
+<p>A change that users notice also gets a line in <code>CHANGELOG.md</code>, under <code>[Unreleased]</code>.</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">&para;</a></h2>
-<p><code>pyproject.toml</code>, <code>.claude-plugin/plugin.json</code> and the top entry of <code>CHANGELOG.md</code> carry the same version; a test compares them. Change them together and run <code>uv lock</code>. Plugin users get an update only when the version changes.</p>
+<p><code>pyproject.toml</code>, <code>.claude-plugin/plugin.json</code> and the newest version in <code>CHANGELOG.md</code> carry the same version; a test compares them. Change them together and run <code>uv lock</code>. Plugin users get an update only when the version changes.</p>
 <h2 id="releases">Releases<a class="headerlink" href="#releases" title="Permanent link">&para;</a></h2>
 <ol>
-<li>On <code>dev</code>, set the version as above, put the date in <code>CHANGELOG.md</code>, and open a pull request to <code>main</code>.</li>
+<li>On <code>dev</code>, set the version as above, turn <code>[Unreleased]</code> in <code>CHANGELOG.md</code> into that version with its date, and open a pull request to <code>main</code>.</li>
 <li>When CI is green, merge it and publish a GitHub release with the tag <code>v&lt;version&gt;</code> on <code>main</code>.</li>
 </ol>
 <p>That starts <code>.github/workflows/release.yml</code>: it runs the tests, uploads the package to PyPI, attaches the same files to the release, then publishes the Docker image. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.</p>
