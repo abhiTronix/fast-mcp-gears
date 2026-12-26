@@ -48,7 +48,7 @@ Some tests skip on purpose:
 
 ## Docs
 
-The site is built with [Zensical](https://zensical.org) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to a `dev` branch updates `dev`. [mike](https://github.com/squidfunk/mike) keeps all versions on the `gh-pages` branch.
+The site is built with [Zensical](https://zensical.org) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to `dev` updates `dev`. [mike](https://github.com/squidfunk/mike) keeps all versions on the `gh-pages` branch.
 
 ```sh
 uv run --group docs zensical serve          # preview at http://localhost:8000
@@ -65,6 +65,8 @@ A test fails while a page is out of date. Text outside the generated part of a p
 
 ## Commits
 
+New work goes to the `dev` branch and reaches `main` through a pull request. CI runs only on pull requests to `main`, so run the tests yourself before you push to `dev`.
+
 One change per commit, with a message in the form `<gitmoji> type(scope): subject`, for example `🐛 fix(safety): refuse IPv6 site-local addresses`. Look at `git log` for more.
 
 A change that users notice also gets a line in `CHANGELOG.md`, under the coming version.
@@ -75,7 +77,7 @@ A change that users notice also gets a line in `CHANGELOG.md`, under the coming 
 
 ## Releases
 
-1. Set the version as above, put the date in `CHANGELOG.md`, and push to `main`.
-2. When CI is green, publish a GitHub release with the tag `v<version>` on `main`.
+1. On `dev`, set the version as above, put the date in `CHANGELOG.md`, and open a pull request to `main`.
+2. When CI is green, merge it and publish a GitHub release with the tag `v<version>` on `main`.
 
 That starts `.github/workflows/release.yml`: it runs the tests, uploads the package to PyPI, attaches the same files to the release, then publishes the Docker image. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.
