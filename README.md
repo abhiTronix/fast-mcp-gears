@@ -62,7 +62,7 @@ Run `uvx fast-mcp-gears` once in a terminal, so that the download (about 325 MB)
 
 This works in VS Code, Cursor, Copilot CLI and Claude Desktop. [Clients](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/) names the file for each one and has the command for Codex and the ChatGPT desktop app.
 
-Codex, VS Code and Cursor can also [install this repository as a plugin](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/#install-as-a-plugin), with the media folder in an environment variable.
+Codex, VS Code and Cursor can also [install this repository as a plugin](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/#install-as-a-plugin), with the media folder in an environment variable. For VS Code, set `FMM_ROOTS` as described there, then open this link: [**Install in VS Code**](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears).
 
 If your client installs servers from the [MCP Registry](https://registry.modelcontextprotocol.io/?q=fast-mcp-gears), look for `io.github.abhiTronix/fast-mcp-gears`.
 

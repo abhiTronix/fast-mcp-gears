@@ -108,7 +108,9 @@ Codex, VS Code and Cursor can also install this repository as a plugin. You need
 
 === "VS Code"
 
-    In the Agent Customizations editor, select **Plugins**, then the **+** next to **User**, and enter `https://github.com/abhiTronix/fast-mcp-gears`.
+    Open [**Install in VS Code**](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation.
+
+    The link needs a local window: it does not work in one connected to WSL, SSH or a container. To install without the link, open the Agent Customizations editor, select **Plugins**, then the **+** next to **User**, and enter `https://github.com/abhiTronix/fast-mcp-gears`.
 
 === "Cursor"
 
