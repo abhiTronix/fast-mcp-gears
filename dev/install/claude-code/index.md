@@ -33,7 +33,7 @@ The plugin asks for these settings. Each one sets the variable described in [Con
 
 ## First start
 
-The first session installs the server's locked dependencies (about 455 MB of downloads and cache), which can take several minutes. Claude Code holds your first prompt until the install ends; press <kbd class="key-escape">Esc</kbd> to take the prompt back.
+The first session installs the server's locked dependencies, which can take several minutes. Claude Code holds your first prompt until the install ends; press <kbd class="key-escape">Esc</kbd> to take the prompt back.
 
 > [!WARNING]
 >
