@@ -2,7 +2,17 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...main>)
+
+## [0.2.1](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...v0.2.1>) - 2026-12-26
+
+### Added
+
+- A skill, `watch-video`: an agent that supports skills follows its steps when you ask about a video, without picking a prompt. It comes with the plugin; `npx skills add abhiTronix/fast-mcp-gears` adds it to other agents.
+
+### Changed
+
+- The `watch_video` prompt looks at every second of a video of up to a minute, and the description of `storyboard` says that it can miss a scene of a second or two.
 
 ## [0.2.0](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...v0.2.0>) - 2026-12-26
 

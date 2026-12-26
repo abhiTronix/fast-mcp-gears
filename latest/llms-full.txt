@@ -68,7 +68,7 @@ See it work
 
 ## One prompt per job. The tools chain themselves.
 
-A prompt is a short recipe: the agent probes the source first, then calls the tools in order. Clients show prompts as commands or in a menu; each one is offered when the groups it needs are on.
+A prompt is a short recipe: the agent probes the source first, then calls the tools in order. Clients show prompts as commands or in a menu; each one is offered when the groups it needs are on. The plugin also brings a [skill](<https://abhitronix.github.io/fast-mcp-gears/latest/prompts/index.md#skill>), so the agent can watch a video this way without you picking a prompt.
 
 | Prompt | Arguments | Needs the groups | What it does |
 | --- | --- | --- | --- |
@@ -543,7 +543,7 @@ The image holds Python, FFmpeg and the server, for work that should go on withou
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 
-Without a tag you get the latest release. Add one, such as `:0.2.0`, to stay on a version.
+Without a tag you get the latest release. Add one, such as `:0.2.1`, to stay on a version.
 
 Media is mounted read-only at `/media` and results go to `/output`. With `--user`, the files belong to you. Create the output folder first, or Docker makes it as root.
 
@@ -1248,7 +1248,7 @@ Measure a whole video: scene cuts, black and frozen parts, variable frame rate, 
 
 ### `storyboard`
 
-Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes. The cheapest way to understand a video; look closer with grab\_frame or extract\_frames.
+Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes. The cheapest way to understand a video, but it can miss a scene of a second or two; look closer with grab\_frame or extract\_frames.
 
 *Hints: read-only, idempotent, open world.*
 
@@ -1864,6 +1864,18 @@ Prompts are short recipes that chain the tools. Clients show them as commands or
 | `make_streamable` | `source`, `platform` | `edit`, `inspect` | Package a video for adaptive streaming (DASH or HLS). |
 | `go_live` | `source`, `destination` | `inspect`, `live` | Check a live source and broadcast it to a streaming server. |
 
+## Skill
+
+`watch-video` holds the steps of the `watch_video` prompt as an [agent skill](<https://agentskills.io>). A prompt runs when you pick it; the agent loads a skill by itself when you ask something like *"What happens in demo.mp4?"*.
+
+The [plugin](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) brings the skill with it. If you added only the server, add the skill to your agent with:
+
+```bash
+npx skills add abhiTronix/fast-mcp-gears
+```
+
+The skill uses the tools of this server, so it does nothing without it.
+
 ## Resources
 
 | URI | Content |
@@ -2124,7 +2136,17 @@ That starts `.github/workflows/release.yml`: it runs the tests, uploads the pack
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...main>)
+
+## [0.2.1](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...v0.2.1>) - 2026-12-26
+
+### Added
+
+- A skill, `watch-video`: an agent that supports skills follows its steps when you ask about a video, without picking a prompt. It comes with the plugin; `npx skills add abhiTronix/fast-mcp-gears` adds it to other agents.
+
+### Changed
+
+- The `watch_video` prompt looks at every second of a video of up to a minute, and the description of `storyboard` says that it can miss a scene of a second or two.
 
 ## [0.2.0](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...v0.2.0>) - 2026-12-26
 
