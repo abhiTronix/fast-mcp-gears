@@ -1523,7 +1523,7 @@
 <p><img alt="Fast MCP Gears: video tools for AI agents" src="../assets/banner.webp" /></p>
 <p>You need <a href="ffmpeg/"><strong>FFmpeg 5.1 or newer</strong></a> and either <a href="https://docs.astral.sh/uv/">uv</a> or Python 3.11 or newer. <a href="docker/">Docker</a> brings its own Python and FFmpeg.</p>
 <h2 id="set-up-your-client">Set up your client<a class="headerlink" href="#set-up-your-client" title="Permanent link">&para;</a></h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Other clients</label><label for="__tabbed_1_3">Over HTTP</label><label for="__tabbed_1_4">Docker</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Codex, VS Code, Cursor</label><label for="__tabbed_1_3">Other clients</label><label for="__tabbed_1_4">Over HTTP</label><label for="__tabbed_1_5">Docker</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>The repository is a Claude Code plugin; you do not clone or install anything. In a Claude Code session:</p>
@@ -1533,23 +1533,30 @@
 <p>The first start installs the dependencies and takes a few minutes; <code>/mcp</code> may show the server as failed until it ends. <a href="claude-code/">Full guide</a></p>
 </div>
 <div class="tabbed-block">
-<p>For Codex, VS Code, Cursor, Copilot CLI, Claude Desktop or the ChatGPT desktop app, add the server as a command. uv downloads it on the first start. For example Codex:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
+<p>Set the environment variable <code>FMM_ROOTS</code> to your media folder and run <code>uvx fast-mcp-gears</code> once to download the server. Then install the plugin, for example in Codex:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>codex<span class="w"> </span>plugin<span class="w"> </span>marketplace<span class="w"> </span>add<span class="w"> </span>abhiTronix/fast-mcp-gears
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>codex<span class="w"> </span>plugin<span class="w"> </span>add<span class="w"> </span>gears@fast-mcp-gears
+</code></pre></div>
+<p><a href="clients/#install-as-a-plugin">Full guide</a>, with the link for VS Code and the command for Cursor.</p>
+</div>
+<div class="tabbed-block">
+<p>For Copilot CLI, Claude Desktop or the ChatGPT desktop app, or to use Codex, VS Code or Cursor without the plugin, add the server as a command. uv downloads it on the first start. For example Codex:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 <p><a href="clients/">Full guide</a>, with pip and the JSON for each client.</p>
 </div>
 <div class="tabbed-block">
 <p>Start the server yourself, so several clients can share it and jobs go on without one:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">FMM_HTTP_TOKEN</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="k">)</span><span class="s2">"</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span><span class="nv">FMM_HTTP_PORT</span><span class="o">=</span><span class="m">8765</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">FMM_HTTP_TOKEN</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span><span class="nv">FMM_HTTP_PORT</span><span class="o">=</span><span class="m">8765</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 <p>Connect a client to <code>http://127.0.0.1:8765/mcp</code> with that token. <a href="http/">Full guide</a></p>
 </div>
 <div class="tabbed-block">
 <p>Pull the image, then run it over HTTP or as a client's command:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/abhitronix/fast-mcp-gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/abhitronix/fast-mcp-gears
 </code></pre></div>
 <p><a href="docker/">Full guide</a></p>
 </div>

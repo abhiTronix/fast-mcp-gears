@@ -12,16 +12,38 @@
 
 Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. **Fast, local, no cloud.**
 
+Install the plugin
+
 ```text
 /plugin marketplace add abhiTronix/fast-mcp-gears
 /plugin install gears@fast-mcp-gears
 ```
 
+It asks for your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/claude-code/index.md>)
+
+```sh
+codex plugin marketplace add abhiTronix/fast-mcp-gears
+codex plugin add gears@fast-mcp-gears
+```
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
+[Install in VS Code](<https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears>)
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
+```sh
+git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
+  ~/.cursor/plugins/local/gears
+```
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
 [Browse the tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/index.md>)
 
-Works with any MCP client
+Also works with any MCP client
 
-Claude Code · Codex · Cursor · VS Code · Copilot CLI · Claude Desktop · ChatGPT desktop
+Copilot CLI · Claude Desktop · ChatGPT desktop · and more
 
 See it work
 
@@ -133,11 +155,6 @@ Every call is checked before FFmpeg runs, and results come back as files and ima
 
 ## Give your agent eyes for video.
 
-```text
-/plugin marketplace add abhiTronix/fast-mcp-gears
-/plugin install gears@fast-mcp-gears
-```
-
 fast-mcp-gears is licensed under [Apache-2.0](<https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE>). It builds on [VidGear](<https://github.com/abhiTronix/vidgear>), [DeFFcode](<https://github.com/abhiTronix/deffcode>), FFmpeg and the [MCP Python SDK](<https://github.com/modelcontextprotocol/python-sdk>): see [what powers the tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#what-powers-the-tools>).
 
 # Get started
@@ -157,7 +174,16 @@ The repository is a Claude Code plugin; you do not clone or install anything. In
 
 The first start installs the dependencies and takes a few minutes; `/mcp` may show the server as failed until it ends. [Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/claude-code/index.md>)
 
-For Codex, VS Code, Cursor, Copilot CLI, Claude Desktop or the ChatGPT desktop app, add the server as a command. uv downloads it on the first start. For example Codex:
+Set the environment variable `FMM_ROOTS` to your media folder and run `uvx fast-mcp-gears` once to download the server. Then install the plugin, for example in Codex:
+
+```sh
+codex plugin marketplace add abhiTronix/fast-mcp-gears
+codex plugin add gears@fast-mcp-gears
+```
+
+[Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>), with the link for VS Code and the command for Cursor.
+
+For Copilot CLI, Claude Desktop or the ChatGPT desktop app, or to use Codex, VS Code or Cursor without the plugin, add the server as a command. uv downloads it on the first start. For example Codex:
 
 ```sh
 codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
@@ -393,7 +419,7 @@ tool_timeout_sec = 180
 
 ## Install as a plugin
 
-Codex, VS Code and Cursor can also install this repository as a plugin. You need [uv](<https://docs.astral.sh/uv/>). The commands on the rest of this page do the same job and let you write the media folder into the client's settings, so use them if you do not want to set an environment variable.
+Codex, VS Code and Cursor can also install this repository as a plugin. You need [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>). The commands on the rest of this page do the same job and let you write the media folder into the client's settings, so use them if you do not want to set an environment variable.
 
 **1\. Set your media folder.** The plugin has no settings of its own; it reads the `FMM_ROOTS` environment variable and does not start without it.
 
@@ -2107,6 +2133,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Docs: a page on installing FFmpeg on Linux, macOS and Windows, and on using a specific build.
 - Docs: the site keeps the pages of every release, next to `latest` and `dev`.
 - Codex, VS Code and Cursor can install the repository as a plugin. It reads the media folder from `FMM_ROOTS` and does not start without it.
+- README and docs: a link that installs the plugin in VS Code.
 - `FMM_REQUIRE_ROOTS` stops the server at startup when `FMM_ROOTS` is not set.
 - The server is listed in the [MCP Registry](<https://registry.modelcontextprotocol.io>) as `io.github.abhiTronix/fast-mcp-gears`.
 
@@ -2114,6 +2141,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Docs: the Docker pages use the published image, `ghcr.io/abhitronix/fast-mcp-gears`, instead of building it.
 - README: a quick start for each kind of client.
+- README, the docs home page and "Get started": how to install the plugin in Codex, VS Code and Cursor.
 
 ## [0.1.0](<https://github.com/abhiTronix/fast-mcp-gears/releases/tag/v0.1.0>) - 2026-12-26
 

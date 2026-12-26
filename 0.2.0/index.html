@@ -1586,13 +1586,37 @@
 <p><span class="fmg-pill">43 tools · 4 prompts · Apache-2.0</span></p>
 <h1 id="video-tools-for-ai-agents">Video tools for AI agents.<a class="headerlink" href="#video-tools-for-ai-agents" title="Permanent link">&para;</a></h1>
 <p class="fmg-lead">Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. <strong class="fmg-glow">Fast, local, no cloud.</strong></p>
+<p class="fmg-eyebrow">Install the plugin</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Codex</label><label for="__tabbed_1_3">VS Code</label><label for="__tabbed_1_4">Cursor</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
 <div class="language-text highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/plugin marketplace add abhiTronix/fast-mcp-gears
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>/plugin install gears@fast-mcp-gears
 </code></pre></div>
+<p><small>It asks for your media folder: <a href="install/claude-code/">all steps</a></small></p>
+</div>
+<div class="tabbed-block">
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>codex<span class="w"> </span>plugin<span class="w"> </span>marketplace<span class="w"> </span>add<span class="w"> </span>abhiTronix/fast-mcp-gears
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>codex<span class="w"> </span>plugin<span class="w"> </span>add<span class="w"> </span>gears@fast-mcp-gears
+</code></pre></div>
+<p><small>First set <code>FMM_ROOTS</code> to your media folder: <a href="install/clients/#install-as-a-plugin">all steps</a></small></p>
+</div>
+<div class="tabbed-block">
+<p><a class="md-button" href="https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears">Install in VS Code</a></p>
+<p><small>First set <code>FMM_ROOTS</code> to your media folder: <a href="install/clients/#install-as-a-plugin">all steps</a></small></p>
+</div>
+<div class="tabbed-block">
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/abhiTronix/fast-mcp-gears<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>~/.cursor/plugins/local/gears
+</code></pre></div>
+<p><small>First set <code>FMM_ROOTS</code> to your media folder: <a href="install/clients/#install-as-a-plugin">all steps</a></small></p>
+</div>
+</div>
+</div>
 <p><a class="md-button md-button--primary" href="install/">Get started <span aria-hidden="true" class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
 <a class="md-button" href="tools/">Browse the tools</a></p>
-<p class="fmg-eyebrow">Works with any MCP client</p>
-<p class="fmg-clients">Claude Code · Codex · Cursor · VS Code · Copilot CLI · Claude Desktop · ChatGPT desktop</p>
+<p class="fmg-eyebrow">Also works with any MCP client</p>
+<p class="fmg-clients">Copilot CLI · Claude Desktop · ChatGPT desktop · and more</p>
 </div>
 <p class="fmg-eyebrow">See it work</p>
 
@@ -1744,9 +1768,6 @@
 </div>
 <div class="fmg-hero">
 <h2 id="give-your-agent-eyes-for-video">Give your agent eyes for video.<a class="headerlink" href="#give-your-agent-eyes-for-video" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>/plugin marketplace add abhiTronix/fast-mcp-gears
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>/plugin install gears@fast-mcp-gears
-</code></pre></div>
 <p><a class="md-button md-button--primary" href="install/">Get started <span aria-hidden="true" class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a></p>
 </div>
 <p>fast-mcp-gears is licensed under <a href="https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE">Apache-2.0</a>. It builds on <a href="https://github.com/abhiTronix/vidgear">VidGear</a>, <a href="https://github.com/abhiTronix/deffcode">DeFFcode</a>, FFmpeg and the <a href="https://github.com/modelcontextprotocol/python-sdk">MCP Python SDK</a>: see <a href="tools/basics/#what-powers-the-tools">what powers the tools</a>.</p>

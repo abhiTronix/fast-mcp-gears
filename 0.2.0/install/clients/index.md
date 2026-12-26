@@ -61,7 +61,7 @@ tool_timeout_sec = 180
 
 ## Install as a plugin
 
-Codex, VS Code and Cursor can also install this repository as a plugin. You need [uv](<https://docs.astral.sh/uv/>). The commands on the rest of this page do the same job and let you write the media folder into the client's settings, so use them if you do not want to set an environment variable.
+Codex, VS Code and Cursor can also install this repository as a plugin. You need [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>). The commands on the rest of this page do the same job and let you write the media folder into the client's settings, so use them if you do not want to set an environment variable.
 
 **1\. Set your media folder.** The plugin has no settings of its own; it reads the `FMM_ROOTS` environment variable and does not start without it.
 
