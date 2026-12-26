@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Docs: a page on installing FFmpeg on Linux, macOS and Windows, and on using a specific build.
 - Docs: the site keeps the pages of every release, next to `latest` and `dev`.
+- The server is listed in the [MCP Registry](<https://registry.modelcontextprotocol.io>) as `io.github.abhiTronix/fast-mcp-gears`.
 
 ### Changed
 
