@@ -1,8 +1,12 @@
 name: Docs
 
+# main becomes "latest", a release gets its version number, and a dev
+# branch becomes "dev".
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
+  release:
+    types: [published]
   workflow_dispatch: # to try again: a rerun fails on the first run's upload
 
 permissions:
@@ -11,7 +15,36 @@ permissions:
 concurrency: pages
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # start the deployment on main
+      contents: write # the gh-pages branch, which keeps every version
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Update one version on the gh-pages branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages:gh-pages || echo "No gh-pages branch yet"
+          mike() { uv run --frozen --only-group docs mike "$@"; }
+          case "$GITHUB_REF" in
+            refs/tags/*) mike deploy --push "$(uv version --short)" ;;
+            refs/heads/main) mike deploy --push latest && mike set-default --push latest ;;
+            refs/heads/dev) mike deploy --push dev ;;
+          esac
+      # Only main may deploy to the github-pages environment.
+      - if: github.ref != 'refs/heads/main'
+        run: gh workflow run docs.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
   deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Needs Settings > Pages > Source set to "GitHub Actions".
@@ -24,10 +57,14 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv run --frozen --only-group docs zensical build --strict
+      - name: Collect all versions
+        run: |
+          git fetch --depth=1 origin gh-pages
+          mkdir public
+          git archive FETCH_HEAD | tar -x -C public
+          cp .github/404.html public/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: site
+          path: public
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

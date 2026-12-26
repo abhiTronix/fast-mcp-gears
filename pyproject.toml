@@ -44,7 +44,11 @@ dev = [
     "pytest>=8",
     "ruff>=0.17.7",
 ]
-docs = ["zensical==0.1.7"]  # 0.1.x: pinned exactly, a minor release may change the config
+docs = [
+    "zensical==0.1.7",  # 0.1.x: pinned exactly, a minor release may change the config
+    # Versions of the docs site, until Zensical does it itself. Not on PyPI.
+    "mike @ https://github.com/squidfunk/mike/releases/download/2.2.0%2Bzensical-0.1.2/mike-2.2.0%2Bzensical.0.1.2-py3-none-any.whl",
+]
 
 [project.urls]
 Homepage = "https://github.com/abhiTronix/fast-mcp-gears"

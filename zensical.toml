@@ -2,6 +2,8 @@
 site_name = "Fast MCP Gears"
 site_description = "Video tools for AI agents: watch, edit, package and stream video from any MCP client. Fast, local, no cloud."
 site_url = "https://abhitronix.github.io/fast-mcp-gears/"
+repo_url = "https://github.com/abhiTronix/fast-mcp-gears"
+repo_name = "abhiTronix/fast-mcp-gears"
 copyright = "Apache-2.0"
 exclude_docs = "*.py"
 extra_css = ["stylesheets/extra.css"]
@@ -35,6 +37,7 @@ language = "en"
 custom_dir = "overrides"  # main.html: the announcement bar
 logo = "assets/icon.png"
 favicon = "assets/icon.png"
+icon.repo = "fontawesome/brands/github"
 features = [
   "announce.dismiss",
   "content.code.copy",
@@ -73,14 +76,20 @@ accent = "orange"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
-# A plain link: `repo_url` would make readers' browsers ask the GitHub
-# API for the star count.
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
 link = "https://github.com/abhiTronix/fast-mcp-gears"
 
+# The version menu. .github/workflows/docs.yml publishes the versions.
+[project.extra.version]
+provider = "mike"
+
+[project.plugins.mike]
+canonical_version = "latest"  # search engines get one address per page
+
 # Readers' browsers contact no third party: external fonts and scripts
-# are downloaded at build time and served from the site.
+# are downloaded at build time and served from the site, and
+# overrides/partials/source.html leaves out the GitHub star count.
 [project.plugins.privacy]
 
 # llms.txt and llms-full.txt, so that agents can read the docs.
