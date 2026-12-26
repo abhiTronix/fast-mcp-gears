@@ -62,7 +62,7 @@ See it work
 
 ## One prompt per job. The tools chain themselves.
 
-A prompt is a short recipe: the agent probes the source first, then calls the tools in order. Clients show prompts as commands or in a menu; each one is offered when the groups it needs are on.
+A prompt is a short recipe: the agent probes the source first, then calls the tools in order. Clients show prompts as commands or in a menu; each one is offered when the groups it needs are on. The plugin also brings a [skill](<https://abhitronix.github.io/fast-mcp-gears/latest/prompts/index.md#skill>), so the agent can watch a video this way without you picking a prompt.
 
 | Prompt | Arguments | Needs the groups | What it does |
 | --- | --- | --- | --- |
