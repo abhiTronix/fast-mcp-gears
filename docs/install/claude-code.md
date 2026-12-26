@@ -2,6 +2,9 @@
 
 The repository is also a Claude Code plugin and its own marketplace. It needs [uv](https://docs.astral.sh/uv/) and [FFmpeg](ffmpeg.md); you do not clone or install anything yourself.
 
+!!! note "Only for Claude Code"
+    Codex, Cursor and VS Code can install this plugin too, but they do not fill in its [options](#plugin-options), so its server stops at startup. Add the server [as a command](clients.md) there.
+
 ## Install the plugin
 
 === "In a Claude Code session"
