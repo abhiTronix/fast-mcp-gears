@@ -1661,13 +1661,13 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">uv (recommended)</label><label for="__tabbed_1_2">pip</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uvx<span class="w"> </span>fast-mcp-gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 <p>There is nothing to install: <code>uvx</code> downloads the server on its first run, about 325 MB, and starts it. Run it once yourself, because a client may give up before the download ends. When it stops printing, it is waiting for a client: press Ctrl+C.</p>
 <p><code>uvx</code> keeps using the version it has. Run <code>uvx fast-mcp-gears@latest</code> once to get a newer one.</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>fast-mcp-gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 <p>Run it inside a virtual environment.</p>
 </div>
@@ -1680,12 +1680,12 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">uv</label><label for="__tabbed_2_2">pip</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>-e<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>-e<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>-e<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>-e<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>/path/to/venv/bin/python<span class="w"> </span>-m<span class="w"> </span>fast_mcp_gears
 </code></pre></div>
 </div>
@@ -1696,19 +1696,19 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">uv</label><label for="__tabbed_3_2">pip</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>/path/to/venv/bin/python<span class="w"> </span>-m<span class="w"> </span>fast_mcp_gears
 </code></pre></div>
 </div>
 </div>
 </div>
 <p>Then add two lines to its entry in <code>~/.codex/config.toml</code>. By default Codex gives a server 10 seconds to start and a tool call 60 seconds to finish, but a call here may wait for its job up to <code>FMM_MAX_SYNC_SECONDS</code> (120):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[mcp_servers.fast-mcp-gears]</span>
+<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[mcp_servers.fast-mcp-gears]</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># keep the command and args lines that are already here</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">startup_timeout_sec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">60</span>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">tool_timeout_sec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">180</span>
@@ -1740,7 +1740,7 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">uv</label><label for="__tabbed_4_2">pip</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">"fast-mcp-gears"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"uvx"</span><span class="p">,</span>
@@ -1752,7 +1752,7 @@
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">"fast-mcp-gears"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/path/to/venv/bin/python"</span><span class="p">,</span>
@@ -1894,6 +1894,8 @@
     
       <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
       
+      
+        <script src="../../javascripts/commands.js"></script>
       
     
   </body>

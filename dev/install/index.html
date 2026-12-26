@@ -1527,21 +1527,21 @@
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>The repository is a Claude Code plugin; you do not clone or install anything. In a Claude Code session:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/plugin marketplace add abhiTronix/fast-mcp-gears
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/plugin marketplace add abhiTronix/fast-mcp-gears
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>/plugin install gears@fast-mcp-gears
 </code></pre></div>
 <p>The first start installs the dependencies and takes a few minutes; <code>/mcp</code> may show the server as failed until it ends. <a href="claude-code/">Full guide</a></p>
 </div>
 <div class="tabbed-block">
 <p>For Codex, VS Code, Cursor, Copilot CLI, Claude Desktop or the ChatGPT desktop app, add the server as a command. uv downloads it on the first start. For example Codex:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 <p><a href="clients/">Full guide</a>, with pip and the JSON for each client.</p>
 </div>
 <div class="tabbed-block">
 <p>Start the server yourself, so several clients can share it and jobs go on without one:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">FMM_HTTP_TOKEN</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="k">)</span><span class="s2">"</span>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">FMM_HTTP_TOKEN</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="k">)</span><span class="s2">"</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span><span class="nv">FMM_HTTP_PORT</span><span class="o">=</span><span class="m">8765</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
@@ -1549,7 +1549,7 @@
 </div>
 <div class="tabbed-block">
 <p>Pull the image, then run it over HTTP or as a client's command:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/abhitronix/fast-mcp-gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/abhitronix/fast-mcp-gears
 </code></pre></div>
 <p><a href="docker/">Full guide</a></p>
 </div>
@@ -1715,6 +1715,8 @@
     
       <script src="../assets/javascripts/bundle.40ef154a.min.js"></script>
       
+      
+        <script src="../javascripts/commands.js"></script>
       
     
   </body>

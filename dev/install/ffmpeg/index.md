@@ -12,28 +12,28 @@ Ubuntu 22.04 has FFmpeg 4.4, which is too old. Fedora's own `ffmpeg-free` has no
 
 With [Homebrew](<https://brew.sh>):
 
-```
+```sh
 brew install ffmpeg
 ```
 
 This build has no libvidstab and no libfreetype, so `stabilize_video` with `mode="vidstab"` and the `text` filter do not work. `ffmpeg-full` has both, but Homebrew does not put it on `PATH`. Install it and set `FMM_FFMPEG` to the path the second command prints:
 
-```
+```sh
 brew install ffmpeg-full
 echo "$(brew --prefix ffmpeg-full)/bin/ffmpeg"
 ```
 
 With one of these package managers:
 
-```
+```powershell
 winget install Gyan.FFmpeg
 ```
 
-```
+```powershell
 choco install ffmpeg
 ```
 
-```
+```powershell
 scoop install ffmpeg
 ```
 
@@ -41,7 +41,7 @@ Then open a new terminal and restart your MCP client, so that they see the new `
 
 ## Check it
 
-```
+```sh
 ffmpeg -version
 ```
 
@@ -51,7 +51,7 @@ The first line shows the version. Once the server runs, ask your agent to *"run 
 
 Set `FMM_FFMPEG` to the binary, or to the folder that holds it:
 
-```
+```json
 "env": {
   "FMM_ROOTS": "/path/to/media",
   "FMM_FFMPEG": "/path/to/ffmpeg/bin/ffmpeg"
