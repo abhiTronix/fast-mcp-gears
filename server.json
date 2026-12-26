@@ -1,0 +1,101 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.abhiTronix/fast-mcp-gears",
+  "title": "Fast MCP Gears",
+  "description": "Video tools for AI agents: watch, edit, package and stream video. Fast, local, no cloud.",
+  "version": "0.1.0",
+  "websiteUrl": "https://abhitronix.github.io/fast-mcp-gears/",
+  "repository": {
+    "url": "https://github.com/abhiTronix/fast-mcp-gears",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/icon.png",
+      "mimeType": "image/png"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "fast-mcp-gears",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "FMM_ROOTS",
+          "description": "Folder the server may read media from. Results go to its fmm-output subfolder.",
+          "format": "filepath",
+          "isRequired": true
+        },
+        {
+          "name": "FMM_TOOLSETS",
+          "description": "Tool groups to turn on, separated by commas: inspect, frames, edit, live, serve, network",
+          "default": "inspect,frames,edit"
+        },
+        {
+          "name": "FMM_FFMPEG",
+          "description": "FFmpeg 5.1 or newer, if it is not on PATH",
+          "format": "filepath"
+        },
+        {
+          "name": "FMM_ALLOW_DEVICES",
+          "description": "Allow cameras, screen capture and microphones",
+          "format": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "FMM_ALLOW_PRIVATE_URLS",
+          "description": "Allow addresses in your own network, such as LAN cameras",
+          "format": "boolean",
+          "default": "false"
+        }
+      ]
+    },
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/abhitronix/fast-mcp-gears:0.1.0",
+      "runtimeHint": "docker",
+      "transport": { "type": "stdio" },
+      "runtimeArguments": [
+        { "type": "named", "name": "--init" },
+        {
+          "type": "named",
+          "name": "--mount",
+          "description": "Media folder, read-only",
+          "value": "type=bind,src={media},dst=/media,readonly",
+          "isRequired": true,
+          "variables": {
+            "media": {
+              "description": "Folder the server may read media from",
+              "format": "filepath",
+              "isRequired": true
+            }
+          }
+        },
+        {
+          "type": "named",
+          "name": "--mount",
+          "description": "Output folder",
+          "value": "type=bind,src={output},dst=/output",
+          "isRequired": true,
+          "variables": {
+            "output": {
+              "description": "Existing folder for the results",
+              "format": "filepath",
+              "isRequired": true
+            }
+          }
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "FMM_TOOLSETS",
+          "description": "Tool groups to turn on, separated by commas: inspect, frames, edit, live, serve, network",
+          "default": "inspect,frames,edit"
+        }
+      ]
+    }
+  ]
+}

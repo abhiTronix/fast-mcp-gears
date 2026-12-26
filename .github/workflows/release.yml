@@ -58,3 +58,19 @@ jobs:
           tags: |
             ghcr.io/abhitronix/fast-mcp-gears:${{ env.VERSION }}
             ghcr.io/abhitronix/fast-mcp-gears:latest
+
+  registry:
+    needs: docker # the registry checks the package and the image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # log in to the MCP registry, no stored token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Publish server.json to the MCP registry
+        run: |
+          curl -fsSLO https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/mcp-publisher_linux_amd64.tar.gz
+          echo "f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694  mcp-publisher_linux_amd64.tar.gz" | sha256sum -c
+          tar -xzf mcp-publisher_linux_amd64.tar.gz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
