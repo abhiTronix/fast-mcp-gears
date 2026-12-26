@@ -44,9 +44,30 @@ It asks for the folders the server may read. Then ask, for example: *"Watch demo
 > [!IMPORTANT]
 > The first session installs the dependencies, which takes a few minutes, so `/mcp` may show the `gears` server as failed. When the plugin says its dependencies are installed, run `/mcp reconnect plugin:gears:gears`. Later sessions connect on their own.
 
+### Codex, VS Code and Cursor
+
+Run `uvx fast-mcp-gears` once in a terminal, so that the download (about 325 MB) does not run into your client's start limit. When it stops printing, press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+
+Set the environment variable `FMM_ROOTS` to your media folder ([how](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/#install-as-a-plugin)); the plugin does not start without it. Then install the plugin and restart the client:
+
+- **Codex**
+
+  ```sh
+  codex plugin marketplace add abhiTronix/fast-mcp-gears
+  codex plugin add gears@fast-mcp-gears
+  ```
+
+- **VS Code:** open [**Install in VS Code**](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears) and confirm.
+- **Cursor**
+
+  ```sh
+  git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
+    ~/.cursor/plugins/local/gears
+  ```
+
 ### Other clients
 
-Run `uvx fast-mcp-gears` once in a terminal, so that the download (about 325 MB) does not run into your client's start limit. When it stops printing, press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Then add the server to the client:
+To set the folder in the client's own settings instead, or for a client without plugins, run `uvx fast-mcp-gears` once as above, then add the server:
 
 ```json
 {
@@ -61,8 +82,6 @@ Run `uvx fast-mcp-gears` once in a terminal, so that the download (about 325 MB)
 ```
 
 This works in VS Code, Cursor, Copilot CLI and Claude Desktop. [Clients](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/) names the file for each one and has the command for Codex and the ChatGPT desktop app.
-
-Codex, VS Code and Cursor can also [install this repository as a plugin](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/#install-as-a-plugin), with the media folder in an environment variable. For VS Code, set `FMM_ROOTS` as described there, then open this link: [**Install in VS Code**](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears).
 
 If your client installs servers from the [MCP Registry](https://registry.modelcontextprotocol.io/?q=fast-mcp-gears), look for `io.github.abhiTronix/fast-mcp-gears`.
 
