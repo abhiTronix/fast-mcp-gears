@@ -10,7 +10,7 @@ The server speaks MCP over stdio, or [over HTTP](http.md). Install it first, the
     uvx fast-mcp-gears
     ```
 
-    There is nothing to install: `uvx` downloads the server on its first run, about 325 MB, and starts it. Run it once yourself, because a client may give up before the download ends. When it stops printing, it is waiting for a client: press Ctrl+C.
+    There is nothing to install: `uvx` downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, it is waiting for a client: press Ctrl+C.
 
     `uvx` keeps using the version it has. Run `uvx fast-mcp-gears@latest` once to get a newer one.
 
@@ -26,7 +26,7 @@ Then connect your client with one of the commands below.
 
 ### The `live` extra
 
-`start_webrtc_server` and `start_netgear_async` also need the `live` extra, about 145 MB on disk: use `uvx --from "fast-mcp-gears[live]" fast-mcp-gears` as the command, or `pip install "fast-mcp-gears[live]"`. The Claude Code plugin includes it.
+`start_webrtc_server` and `start_netgear_async` also need the `live` extra: use `uvx --from "fast-mcp-gears[live]" fast-mcp-gears` as the command, or `pip install "fast-mcp-gears[live]"`. The Claude Code plugin includes it.
 
 ## Claude Code without the plugin
 

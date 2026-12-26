@@ -46,7 +46,7 @@ It asks for the folders the server may read. Then ask, for example: *"Watch demo
 
 ### Codex, VS Code and Cursor
 
-Run `uvx fast-mcp-gears` once in a terminal, so that the download (about 325 MB) does not run into your client's start limit. When it stops printing, press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+Run `uvx fast-mcp-gears` once in a terminal. The first run downloads the dependencies, which on a slow connection can take a minute or two, longer than some clients wait for a server to start. When it stops printing, press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 
 Set the environment variable `FMM_ROOTS` to your media folder ([how](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/#install-as-a-plugin)); the plugin does not start without it. Then install the plugin and restart the client:
 
