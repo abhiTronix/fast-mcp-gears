@@ -17,9 +17,20 @@ You need [**FFmpeg 5.1 or newer**](ffmpeg.md) and either [uv](https://docs.astra
 
     The first start installs the dependencies and takes a few minutes; `/mcp` may show the server as failed until it ends. [Full guide](claude-code.md)
 
+=== "Codex, VS Code, Cursor"
+
+    Set the environment variable `FMM_ROOTS` to your media folder and run `uvx fast-mcp-gears` once to download the server. Then install the plugin, for example in Codex:
+
+    ```sh
+    codex plugin marketplace add abhiTronix/fast-mcp-gears
+    codex plugin add gears@fast-mcp-gears
+    ```
+
+    [Full guide](clients.md#install-as-a-plugin), with the link for VS Code and the command for Cursor.
+
 === "Other clients"
 
-    For Codex, VS Code, Cursor, Copilot CLI, Claude Desktop or the ChatGPT desktop app, add the server as a command. uv downloads it on the first start. For example Codex:
+    For Copilot CLI, Claude Desktop or the ChatGPT desktop app, or to use Codex, VS Code or Cursor without the plugin, add the server as a command. uv downloads it on the first start. For example Codex:
 
     ```sh
     codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \

@@ -11,6 +11,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Docs: a page on installing FFmpeg on Linux, macOS and Windows, and on using a specific build.
 - Docs: the site keeps the pages of every release, next to `latest` and `dev`.
 - Codex, VS Code and Cursor can install the repository as a plugin. It reads the media folder from `FMM_ROOTS` and does not start without it.
+- README and docs: a link that installs the plugin in VS Code.
 - `FMM_REQUIRE_ROOTS` stops the server at startup when `FMM_ROOTS` is not set.
 - The server is listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.abhiTronix/fast-mcp-gears`.
 
@@ -18,6 +19,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Docs: the Docker pages use the published image, `ghcr.io/abhitronix/fast-mcp-gears`, instead of building it.
 - README: a quick start for each kind of client.
+- README, the docs home page and "Get started": how to install the plugin in Codex, VS Code and Cursor.
 
 ## [0.1.0] - 2026-12-26
 
