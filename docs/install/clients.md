@@ -4,36 +4,29 @@ The server speaks MCP over stdio, or [over HTTP](http.md). Install it first, the
 
 ## Install
 
-1. Clone it:
+=== "uv (recommended)"
 
     ```sh
-    git clone https://github.com/abhiTronix/fast-mcp-gears.git
-    cd fast-mcp-gears
+    uvx fast-mcp-gears
     ```
 
-2. Install it with **one** of these tools:
+    There is nothing to install: `uvx` downloads the server on its first run, about 325 MB, and starts it. Run it once yourself, because a client may give up before the download ends. When it stops printing, it is waiting for a client: press Ctrl+C.
 
-    === "uv (recommended)"
+    `uvx` keeps using the version it has. Run `uvx fast-mcp-gears@latest` once to get a newer one.
 
-        ```sh
-        uv sync
-        ```
+=== "pip"
 
-        It creates `.venv` and installs the exact versions pinned in `uv.lock`, plus the `dev` group.
+    ```sh
+    pip install fast-mcp-gears
+    ```
 
-    === "pip"
+    Run it inside a virtual environment.
 
-        ```sh
-        pip install .
-        ```
-
-        Run it inside a virtual environment. It installs the newest versions that `pyproject.toml` allows.
-
-3. Connect your client with one of the commands below.
+Then connect your client with one of the commands below.
 
 ### The `live` extra
 
-`start_webrtc_server` and `start_netgear_async` also need the `live` extra, about 145 MB on disk: `uv sync --extra live` or `pip install ".[live]"`. The Claude Code plugin includes it.
+`start_webrtc_server` and `start_netgear_async` also need the `live` extra, about 145 MB on disk: use `uvx --from "fast-mcp-gears[live]" fast-mcp-gears` as the command, or `pip install "fast-mcp-gears[live]"`. The Claude Code plugin includes it.
 
 ## Claude Code without the plugin
 
@@ -41,7 +34,7 @@ The server speaks MCP over stdio, or [over HTTP](http.md). Install it first, the
 
     ```sh
     claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
-      uv run --directory /path/to/fast-mcp-gears fast-mcp-gears
+      uvx fast-mcp-gears
     ```
 
 === "pip"
@@ -59,7 +52,7 @@ The Codex CLI, its IDE extension and the ChatGPT desktop app share one configura
 
     ```sh
     codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
-      uv run --directory /path/to/fast-mcp-gears fast-mcp-gears
+      uvx fast-mcp-gears
     ```
 
 === "pip"
@@ -94,8 +87,8 @@ Put the server into the client's file:
     {
       "mcpServers": {
         "fast-mcp-gears": {
-          "command": "uv",
-          "args": ["run", "--directory", "/path/to/fast-mcp-gears", "fast-mcp-gears"],
+          "command": "uvx",
+          "args": ["fast-mcp-gears"],
           "env": { "FMM_ROOTS": "/path/to/media" }
         }
       }

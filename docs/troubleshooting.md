@@ -19,7 +19,7 @@ The server checks its settings and FFmpeg at startup and exits with a message.
 | `outside the allowed roots` | The file is not under `FMM_ROOTS` | Move the file or add its folder to `FMM_ROOTS` |
 | `status: running` instead of a file | The job took longer than `FMM_MAX_SYNC_SECONDS` and goes on | Call `get_session` with its `session_id` |
 | `sessions are already active` | `FMM_MAX_SESSIONS` jobs and sessions are queued or running | Wait, or end one with `close_session` |
-| `This tool needs aiortc` or `msgspec` | The `live` extra is missing | `uv sync --extra live`, or `pip install ".[live]"` |
+| `This tool needs aiortc` or `msgspec` | The `live` extra is missing | [Install it](install/clients.md#the-live-extra) |
 | `There are no keys yet` | No NetGear keys in `~/.fast-mcp-gears` | Call `generate_netgear_keys`, or copy the folder from the other machine |
 | `Cannot list cameras: ...` | `/dev/video*` exists, but v4l-utils or the permission is missing | Do what the message says: `sudo apt install v4l-utils`, or join the `video` group |
 

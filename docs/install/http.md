@@ -9,7 +9,7 @@ Over stdio, the client starts the server and all jobs end with it. Over HTTP you
         ```sh
         export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
         FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
-          uv run --directory /path/to/fast-mcp-gears fast-mcp-gears
+          uvx fast-mcp-gears
         ```
 
     === "pip"
