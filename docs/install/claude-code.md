@@ -34,7 +34,7 @@ The plugin asks for these settings. Each one sets the variable described in [Con
 
 ## First start
 
-The first session installs the server's locked dependencies (about 455 MB of downloads and cache), which can take several minutes. Claude Code holds your first prompt until the install ends; press ++esc++ to take the prompt back.
+The first session installs the server's locked dependencies, which can take several minutes. Claude Code holds your first prompt until the install ends; press ++esc++ to take the prompt back.
 
 !!! warning "The server shows as failed the first time"
     Claude Code's 30-second MCP startup limit usually passes before the install ends, so `/mcp` shows the `gears` server as failed. When the plugin reports that its dependencies are installed, run:
