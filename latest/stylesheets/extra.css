@@ -12,6 +12,7 @@
 }
 .fmg-hero h2 { font-size: 2rem; }
 .fmg-hero pre { text-align: left; }
+.fmg-hero .tabbed-labels { justify-content: center; }
 .fmg-hero-icon { display: block; margin: 0 auto 1rem; border-radius: 22%; }
 .fmg-pill {
   display: inline-block; padding: 0.2rem 0.8rem; border-radius: 1rem;
