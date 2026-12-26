@@ -1,15 +1,18 @@
 name: Release
 
-# Publish a GitHub release with the tag v<version> to start it.
+# Publish a GitHub release with the tag v<version> to start it. Started
+# by hand, it only deploys the docs site.
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: github.event_name == 'release'
     uses: ./.github/workflows/ci.yml
 
   pypi:
@@ -61,6 +64,7 @@ jobs:
 
   docs:
     needs: pypi
+    if: ${{ !cancelled() && (needs.pypi.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Needs Settings > Pages > Source set to "GitHub Actions", and
