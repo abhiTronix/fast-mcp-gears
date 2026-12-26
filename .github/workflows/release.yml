@@ -19,7 +19,7 @@ jobs:
       name: pypi
       url: https://pypi.org/p/fast-mcp-gears
     permissions:
-      contents: read
+      contents: write # attach the files to the release
       id-token: write # PyPI trusted publishing and attestations, no stored token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,6 +28,10 @@ jobs:
         run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
       - run: uv build
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+      - name: Attach the same files to the GitHub release
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.whl dist/*.tar.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   docker:
     needs: pypi
