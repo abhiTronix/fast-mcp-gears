@@ -55,6 +55,9 @@ Changelog = "https://github.com/abhiTronix/fast-mcp-gears/blob/main/CHANGELOG.md
 [project.scripts]
 fast-mcp-gears = "fast_mcp_gears.server:main"
 
+[tool.hatch.build.targets.sdist]
+exclude = ["docs/assets/*.mp4"]  # 7.5 MB of demo videos
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
