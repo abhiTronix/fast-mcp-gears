@@ -1,16 +1,20 @@
-<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/banner.webp" alt="Fast MCP Gears: video tools for AI agents">
+<p align="center">
+  <img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/banner.webp" alt="Fast MCP Gears: video tools for AI agents">
+</p>
 
 # Fast MCP Gears
 
 <!-- mcp-name: io.github.abhiTronix/fast-mcp-gears -->
 
+[![PyPI](https://img.shields.io/pypi/v/fast-mcp-gears)](https://pypi.org/project/fast-mcp-gears/)
+[![Python versions](https://img.shields.io/pypi/pyversions/fast-mcp-gears)](https://pypi.org/project/fast-mcp-gears/)
 [![CI](https://github.com/abhiTronix/fast-mcp-gears/actions/workflows/ci.yml/badge.svg)](https://github.com/abhiTronix/fast-mcp-gears/actions/workflows/ci.yml)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/abhiTronix/fast-mcp-gears/blob/main/pyproject.toml)
+[![Docs](https://img.shields.io/badge/docs-website-blue)](https://abhitronix.github.io/fast-mcp-gears/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE)
 
 **Video tools for AI agents.** Watch, edit, package and stream video from any Model Context Protocol (MCP) client. Fast, local, no cloud.
 
-> **Early development.** Tools and their parameters may still change.
+[Quick start](#quick-start) · [What you can ask it](#what-you-can-ask-it) · [Tools](#tools-at-a-glance) · [Safety](#safety) · [Documentation](#documentation)
 
 An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it can call. This one lets the agent look at a video, cut and convert it, remove camera shake, package it for streaming, and record or broadcast a camera, a screen or a stream. Everything runs on your machine with FFmpeg, on the folders you allow.
 
@@ -18,9 +22,65 @@ An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it 
 
 *A real Claude Code session with this server on a generated test clip. Only the waits are shortened.*
 
-<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/storyboard.webp" alt="A contact sheet of twelve frames in a 4 by 3 grid, two from each of six scenes, each labelled with its scene number and time: a test pattern, a Mandelbrot fractal, a Sierpinski carpet, SMPTE colour bars, a blue gradient and a cellular automaton">
+> [!NOTE]
+> This is an early release. Tools and their parameters may still change.
 
-*What the agent sees when it watches a video: one `storyboard` call on an 18-second test clip returns six scenes as one image, plus their start and end times. Real server output.*
+## Quick start
+
+You need FFmpeg 5.1 or newer on `PATH`, and [uv](https://docs.astral.sh/uv/). With [pip](#pip) or [Docker](#docker) you do not need uv.
+
+### Claude Code
+
+Install the plugin in a session:
+
+```text
+/plugin marketplace add abhiTronix/fast-mcp-gears
+/plugin install gears@fast-mcp-gears
+```
+
+It asks for the folders the server may read. Then ask, for example: *"Watch demo.mp4 and tell me what is in it."* To turn on more tool groups or allow devices, run `/plugin configure gears@fast-mcp-gears` ([plugin options](https://abhitronix.github.io/fast-mcp-gears/install/claude-code/#plugin-options)).
+
+> [!IMPORTANT]
+> The first session installs the dependencies, which takes a few minutes, so `/mcp` may show the `gears` server as failed. When the plugin says its dependencies are installed, run `/mcp reconnect plugin:gears:gears`. Later sessions connect on their own.
+
+### Other clients
+
+Run `uvx fast-mcp-gears` once in a terminal, so that the download (about 325 MB) does not run into your client's start limit. When it stops printing, press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Then add the server to the client:
+
+```json
+{
+  "mcpServers": {
+    "fast-mcp-gears": {
+      "command": "uvx",
+      "args": ["fast-mcp-gears"],
+      "env": { "FMM_ROOTS": "/path/to/media" }
+    }
+  }
+}
+```
+
+This works in VS Code, Cursor, Copilot CLI and Claude Desktop. [Clients](https://abhitronix.github.io/fast-mcp-gears/install/clients/) names the file for each one and has the command for Codex and the ChatGPT desktop app.
+
+### pip
+
+Inside a virtual environment with Python 3.11 or newer:
+
+```sh
+pip install fast-mcp-gears
+```
+
+The client's command is then that environment's Python with `-m fast_mcp_gears`.
+
+### Docker
+
+The image brings its own Python and FFmpeg:
+
+```sh
+docker run -i --rm --init -v /path/to/media:/media:ro -v /path/to/output:/output \
+  ghcr.io/abhitronix/fast-mcp-gears
+```
+
+Create the output folder first, or Docker makes it as root. A client starts the server with this command. [Docker](https://abhitronix.github.io/fast-mcp-gears/install/docker/) also shows how to keep it running in the background. To share one server between several clients, run it [over HTTP](https://abhitronix.github.io/fast-mcp-gears/install/http/).
 
 ## What you can ask it
 
@@ -31,37 +91,21 @@ An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it 
 - "Record my screen for a minute" or "broadcast the camera to my RTMP server." Off until you allow devices and live tools.
 - "Send the camera's picture to the machine in the next room," with VidGear's NetGear. Also off by default.
 
+<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/storyboard.webp" alt="A contact sheet of twelve frames in a 4 by 3 grid, two from each of six scenes, each labelled with its scene number and time: a test pattern, a Mandelbrot fractal, a Sierpinski carpet, SMPTE colour bars, a blue gradient and a cellular automaton">
+
+*What the agent sees when it watches a video: one `storyboard` call on an 18-second test clip returns six scenes as one image, plus their start and end times. Real server output.*
+
 Four short videos, made from real server output (click to play):
 
-| | |
-|---|---|
+| Watch a video | Fix shaky footage |
+|:---:|:---:|
 | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-watch.webp" alt="Watch a video: a storyboard of six scenes in one image">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-watch.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-stabilize.webp" alt="Fix shaky footage: the original next to three stabilized versions">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-stabilize.mp4) |
+| **Make it streamable** | **Watch it live** |
 | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-stream.webp" alt="Make it streamable: an HLS stream playing in a browser">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-stream.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-live.webp" alt="Watch it live: a source on a web page over WebRTC">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-live.mp4) |
-
-## Quick start
-
-In Claude Code, the repository is a plugin; you do not clone anything. You need [uv](https://docs.astral.sh/uv/) and FFmpeg 5.1 or newer on `PATH`.
-
-```text
-/plugin marketplace add abhiTronix/fast-mcp-gears
-/plugin install gears@fast-mcp-gears
-```
-
-The plugin asks for the folders the server may read. Then ask, for example: *"Watch demo.mp4 and tell me what is in it."* To turn on more tool groups or allow devices, run `/plugin configure gears@fast-mcp-gears` ([plugin options](https://abhitronix.github.io/fast-mcp-gears/install/claude-code/#plugin-options)).
-
-> **First start:** the first session installs the dependencies, which takes a few minutes, so `/mcp` may show the `gears` server as failed. When the plugin says its dependencies are installed, run `/mcp reconnect plugin:gears:gears`. Later sessions connect on their own.
-
-Other ways to run it:
-
-- **Codex, VS Code, Cursor, Copilot CLI, Claude Desktop, ChatGPT desktop:** add `uvx fast-mcp-gears` to the client as its command, or `pip install fast-mcp-gears` and run `python -m fast_mcp_gears`. [Clients](https://abhitronix.github.io/fast-mcp-gears/install/clients/)
-- **Over HTTP:** start the server yourself, so several clients can share it and jobs go on without one. [HTTP](https://abhitronix.github.io/fast-mcp-gears/install/http/)
-- **Docker:** Python, FFmpeg and the server in one image. [Docker](https://abhitronix.github.io/fast-mcp-gears/install/docker/)
-
-Requirements and every option: [Get started](https://abhitronix.github.io/fast-mcp-gears/install/).
 
 ## Tools at a glance
 
-Groups are turned on with `FMM_TOOLSETS` (the plugin's `toolsets` option); see [Configuration](https://abhitronix.github.io/fast-mcp-gears/configuration/). Each group's page lists every parameter.
+Three groups are on by default. Turn on others with `FMM_TOOLSETS` (the plugin's `toolsets` option); see [Configuration](https://abhitronix.github.io/fast-mcp-gears/configuration/). Each group's page lists every parameter.
 
 <!-- generated by docs/gen_tools.py: edit the code, not this part -->
 
@@ -91,7 +135,16 @@ Read [Safety](https://abhitronix.github.io/fast-mcp-gears/safety/) for the limit
 
 ## Documentation
 
-The full guide is at **[abhitronix.github.io/fast-mcp-gears](https://abhitronix.github.io/fast-mcp-gears/)**: [installation](https://abhitronix.github.io/fast-mcp-gears/install/), [tools](https://abhitronix.github.io/fast-mcp-gears/tools/) and [how they work](https://abhitronix.github.io/fast-mcp-gears/tools/basics/), [configuration](https://abhitronix.github.io/fast-mcp-gears/configuration/), [performance](https://abhitronix.github.io/fast-mcp-gears/performance/) and [troubleshooting](https://abhitronix.github.io/fast-mcp-gears/troubleshooting/).
+The full guide is at **[abhitronix.github.io/fast-mcp-gears](https://abhitronix.github.io/fast-mcp-gears/)**.
+
+| Page | What it covers |
+|---|---|
+| [Get started](https://abhitronix.github.io/fast-mcp-gears/install/) | Requirements and setup for every client |
+| [Tools](https://abhitronix.github.io/fast-mcp-gears/tools/) | Every tool and parameter, and [how they work](https://abhitronix.github.io/fast-mcp-gears/tools/basics/) |
+| [Configuration](https://abhitronix.github.io/fast-mcp-gears/configuration/) | The `FMM_*` environment variables |
+| [Performance](https://abhitronix.github.io/fast-mcp-gears/performance/) | Measured speeds and what images cost in tokens |
+| [Troubleshooting](https://abhitronix.github.io/fast-mcp-gears/troubleshooting/) | Common errors, Windows, WSL and FFmpeg builds |
+| [Changelog](https://abhitronix.github.io/fast-mcp-gears/changelog/) | What changed in each version |
 
 ## Contributing
 
