@@ -6,7 +6,7 @@
 /* Home page: a centred hero, numbered section labels, card tags. */
 .fmg-hero { text-align: center; margin: 2rem auto 3rem; max-width: 46rem; }
 .fmg-hero h1 {
-  font-size: 3rem; font-weight: 700; line-height: 1.1; margin: 1rem 0;
+  font-size: 3rem; font-weight: 700; line-height: 1.1; margin: 1rem 0; padding-bottom: 0.15em;
   background: linear-gradient(90deg, var(--md-default-fg-color), var(--md-primary-fg-color));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
@@ -38,3 +38,4 @@
 .md-typeset .grid.cards .twemoji { color: var(--md-primary-fg-color); }
 .fmg-hero .headerlink { display: none; }  /* background-clip would paint it */
 .md-typeset .grid.cards video { display: block; width: 100%; height: auto; }
+.md-typeset .highlight .fmg-cmd { color: var(--md-primary-fg-color); }  /* set by commands.js */
