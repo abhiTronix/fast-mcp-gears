@@ -1685,7 +1685,7 @@
 <div class="tabbed-block">
 <div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
-<p>There is nothing to install: <code>uvx</code> downloads the server on its first run, about 325 MB, and starts it. Run it once yourself, because a client may give up before the download ends. When it stops printing, it is waiting for a client: press Ctrl+C.</p>
+<p>There is nothing to install: <code>uvx</code> downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, it is waiting for a client: press Ctrl+C.</p>
 <p><code>uvx</code> keeps using the version it has. Run <code>uvx fast-mcp-gears@latest</code> once to get a newer one.</p>
 </div>
 <div class="tabbed-block">
@@ -1697,7 +1697,7 @@
 </div>
 <p>Then connect your client with one of the commands below.</p>
 <h3 id="the-live-extra">The <code>live</code> extra<a class="headerlink" href="#the-live-extra" title="Permanent link">&para;</a></h3>
-<p><code>start_webrtc_server</code> and <code>start_netgear_async</code> also need the <code>live</code> extra, about 145 MB on disk: use <code>uvx --from "fast-mcp-gears[live]" fast-mcp-gears</code> as the command, or <code>pip install "fast-mcp-gears[live]"</code>. The Claude Code plugin includes it.</p>
+<p><code>start_webrtc_server</code> and <code>start_netgear_async</code> also need the <code>live</code> extra: use <code>uvx --from "fast-mcp-gears[live]" fast-mcp-gears</code> as the command, or <code>pip install "fast-mcp-gears[live]"</code>. The Claude Code plugin includes it.</p>
 <h2 id="claude-code-without-the-plugin">Claude Code without the plugin<a class="headerlink" href="#claude-code-without-the-plugin" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">uv</label><label for="__tabbed_2_2">pip</label></div>
 <div class="tabbed-content">
