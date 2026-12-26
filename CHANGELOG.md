@@ -4,10 +4,6 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
-### Changed
-
-- README, the docs home page and "Get started": how to install the plugin in Codex, VS Code and Cursor.
-
 ## [0.2.0] - 2026-12-26
 
 ### Added
@@ -23,6 +19,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Docs: the Docker pages use the published image, `ghcr.io/abhitronix/fast-mcp-gears`, instead of building it.
 - README: a quick start for each kind of client.
+- README, the docs home page and "Get started": how to install the plugin in Codex, VS Code and Cursor.
 
 ## [0.1.0] - 2026-12-26
 
