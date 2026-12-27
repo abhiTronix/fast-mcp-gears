@@ -300,7 +300,27 @@ class CaptureDevices(BaseModel):
 
 
 def _cameras() -> list[Camera]:
+def _windows_cameras() -> list[Camera]:
+    """DeFFcode takes microphones for cameras there."""
     try:
+        out = subprocess.run(
+            [settings().ffmpeg, "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+            check=False,  # FFmpeg always fails to open "dummy"
+        ).stderr
+    except (OSError, subprocess.SubprocessError) as e:
+        raise ToolError(f"Cannot list cameras: {type(e).__name__}") from None
+    names = re.findall(r'"(.+)" \([^)]*video[^)]*\)', out)
+    return [Camera(index=i, name=name) for i, name in enumerate(names)]
+
+
+    try:
+    if sys.platform == "win32":
+        return _windows_cameras()
         found = (
             Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg)
             .probe_stream()

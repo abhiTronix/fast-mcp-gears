@@ -8,6 +8,7 @@ import base64
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -15,7 +16,7 @@ import pytest
 from mcp import Client
 
 from fast_mcp_gears import config, server
-from fast_mcp_gears.tools import frames
+from fast_mcp_gears.tools import frames, inspect
 
 pytestmark = pytest.mark.anyio
 
@@ -81,6 +82,21 @@ async def test_list_capture_devices(client):
     assert d["devices_allowed"] is False
     if d["monitors"]:
         assert d["monitors"][0]["index"] == 0
+
+
+def test_windows_cameras_leave_out_microphones(env, monkeypatch):
+    listing = """[in#0 @ 0001] "FHD Camera" (video)
+[in#0 @ 0001]   Alternative name "@device_pnp_x"
+[in#0 @ 0001] "Microphone Array (Intel® Smart Sound)" (audio)
+[in#0 @ 0001] "Capture Card" (audio, video)
+"""
+    monkeypatch.setattr(
+        inspect.subprocess, "run", lambda *_, **__: SimpleNamespace(stderr=listing)
+    )
+    assert [(c.index, c.name) for c in inspect._windows_cameras()] == [
+        (0, "FHD Camera"),
+        (1, "Capture Card"),
+    ]
 
 
 # ----------------------------------------------------------- grab_frame
