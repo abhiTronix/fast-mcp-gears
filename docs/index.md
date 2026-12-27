@@ -63,25 +63,19 @@ hide:
 
 <img src="assets/session.gif" alt="A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system_info, probe_media, storyboard, stabilize_video and extract_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped" loading="lazy" width="983" height="694">
 
-<small>Claude Code with this server, on a generated test clip. Only the waits are shortened.</small>
-
 <div class="grid cards fmg-two" markdown>
 
 -   **Watch a video**
 
     <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/watch-poster.webp" src="assets/watch.mp4" aria-label="An animation of a rocket launch video. Asked when the rocket lifts off, Claude first gets 16 moments of the video in one image, says that liftoff is somewhere around 19 to 23 seconds, looks at a frame every 0.2 seconds there, and answers: about 20 seconds"></video>
 
-    Asked when the rocket lifts off, Claude looks at 16 moments in one image, then closer, and answers.
-
-    <small>Rocket footage: NASA (Artemis I), shortened to 32 seconds; Claude's waits and lookup calls are left out.</small>
+    Asked when the rocket lifts off, Claude looks at 16 moments in one image, then closer, and answers.[^rocket]
 
 -   **Fix shaky footage**
 
     <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/ride-poster.webp" src="assets/ride.mp4" aria-label="A bike ride filmed with a shaky camera. Asked to fix the shake without black edges, Claude runs stabilize_video; a white bar then slides across the ride, from the shaky picture to the stabilized one, with 70% less shake"></video>
 
-    One sentence to Claude, and 70% less shake, measured on this 7-second clip.
-
-    <small>Bike footage: [Sunset Trail, Southern California](https://www.youtube.com/watch?v=z-vdANxEQeg) by Ben Goyette, [Creative Commons Attribution](https://support.google.com/youtube/answer/2797468); shortened, stabilized and captioned.</small>
+    One sentence to Claude, and 70% less shake, measured on this 7-second clip.[^bike]
 
 -   **Make it streamable**
 
@@ -216,4 +210,7 @@ hide:
 
 </div>
 
-fast-mcp-gears is licensed under [Apache-2.0](https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE). It builds on [VidGear](https://github.com/abhiTronix/vidgear), [DeFFcode](https://github.com/abhiTronix/deffcode), FFmpeg and the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk): see [what powers the tools](tools/basics.md#what-powers-the-tools).
+Fast MCP Gears is licensed under [Apache-2.0](https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE). It builds on [VidGear](https://github.com/abhiTronix/vidgear), [DeFFcode](https://github.com/abhiTronix/deffcode), FFmpeg and the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk): see [what powers the tools](tools/basics.md#what-powers-the-tools).
+
+[^rocket]: Rocket footage: NASA (Artemis I), shortened to 32 seconds.
+[^bike]: Bike footage, edited: [Sunset Trail, Southern California](https://www.youtube.com/watch?v=z-vdANxEQeg) by Ben Goyette, [Creative Commons Attribution](https://support.google.com/youtube/answer/2797468).
