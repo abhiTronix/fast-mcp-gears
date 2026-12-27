@@ -9,6 +9,7 @@ import importlib.metadata
 import importlib.util
 import os
 import platform
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -299,7 +300,6 @@ class CaptureDevices(BaseModel):
     )
 
 
-def _cameras() -> list[Camera]:
 def _windows_cameras() -> list[Camera]:
     """DeFFcode takes microphones for cameras there."""
     try:
@@ -318,9 +318,10 @@ def _windows_cameras() -> list[Camera]:
     return [Camera(index=i, name=name) for i, name in enumerate(names)]
 
 
-    try:
+def _cameras() -> list[Camera]:
     if sys.platform == "win32":
         return _windows_cameras()
+    try:
         found = (
             Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg)
             .probe_stream()
@@ -348,10 +349,35 @@ def _monitors() -> list[Monitor]:
         return []
 
 
+def screengear_monitor(index: int | None) -> int | tuple[int, int] | None:
+    """What ScreenGear needs to capture the monitor with this index in
+    `list_capture_devices`. On Windows it uses dxcam, which counts from
+    0 on each GPU and cannot capture all monitors at once.
+    """
+    if sys.platform != "win32" or index is None:
+        return index
+    import dxcam
+
+    monitors = {m.index: m for m in _monitors()}
+    last = max(monitors, default=0)
+    if index == 0 and last == 1:
+        index = 1
+    if index == 0 or index not in monitors:
+        raise ToolError(f"No monitor {index} to capture: on Windows, choose one from 1 to {last}.")
+    want = monitors[index]
+    for gpu, outputs in enumerate(dxcam.__factory.outputs):
+        for i, output in enumerate(outputs):
+            output.update_desc()
+            box = output.desc.DesktopCoordinates
+            if (box.left, box.top) == (want.left, want.top):
+                return gpu, i
+    raise ToolError(f"Monitor {index} cannot be captured. If it is new, restart the server.")
+
+
 def list_capture_devices(kind: Literal["cameras", "monitors", "all"] = "all") -> CaptureDevices:
     """List cameras (with the index to capture from) and monitors (index
-    0 = all monitors). Capturing needs FMM_ALLOW_DEVICES=1
-    (`devices_allowed`).
+    0 = all monitors; Windows captures only one at a time). Capturing
+    needs FMM_ALLOW_DEVICES=1 (`devices_allowed`).
     """
     return CaptureDevices(
         cameras=_cameras() if kind in ("cameras", "all") else [],

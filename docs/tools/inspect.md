@@ -50,8 +50,8 @@ filter op (interlaced, anamorphic, ...).
 ### `list_capture_devices`
 
 List cameras (with the index to capture from) and monitors (index
-0 = all monitors). Capturing needs FMM_ALLOW_DEVICES=1
-(`devices_allowed`).
+0 = all monitors; Windows captures only one at a time). Capturing
+needs FMM_ALLOW_DEVICES=1 (`devices_allowed`).
 
 *Hints: read-only, idempotent.*
 

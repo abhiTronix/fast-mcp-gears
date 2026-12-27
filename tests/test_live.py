@@ -29,6 +29,7 @@ from websockets.exceptions import InvalidStatus
 
 from fast_mcp_gears import config, jobs, server
 from fast_mcp_gears.tools import live, serve
+from fast_mcp_gears.tools.inspect import _display_available
 from tests.conftest import FFMPEG
 from tests.test_jobs import ffmpegs, until
 
@@ -707,9 +708,7 @@ async def test_key_cannot_reach_the_host_name(c):
         live._destination("rtmp://{key}.example/app", "TEST")
 
 
-@pytest.mark.skipif(
-    not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")), reason="no display"
-)
+@pytest.mark.skipif(not _display_available(), reason="no display")
 async def test_record_screen(env):
     env.setenv("FMM_TOOLSETS", "live")
     env.setenv("FMM_ALLOW_DEVICES", "1")

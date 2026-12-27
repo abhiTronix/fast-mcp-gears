@@ -66,6 +66,7 @@ from fast_mcp_gears.tools.frames import (
     Span,
     spans,
 )
+from fast_mcp_gears.tools.inspect import screengear_monitor
 
 IO_TIMEOUT = 15  # seconds without data before FFmpeg gives up on a network source
 PUSH_FORMATS = {
@@ -294,8 +295,9 @@ def _device(open_gear: Callable[[], Any], what: str) -> Iterator[Any]:
 
 def _screen(screen: Screen) -> contextlib.AbstractContextManager[ScreenGear]:
     region = screen.region.model_dump() if screen.region else {}
+    monitor = screengear_monitor(screen.screen)
     return _device(
-        lambda: ScreenGear(monitor=screen.screen, logging=False, **region),
+        lambda: ScreenGear(monitor=monitor, logging=False, **region),
         f"screen {screen.screen}",
     )
 
