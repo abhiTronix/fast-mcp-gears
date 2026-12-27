@@ -19,11 +19,9 @@
 
 An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it can call. This one lets the agent look at a video, cut and convert it, remove camera shake, package it for streaming, and record or broadcast a camera, a screen or a stream. Everything runs on your machine with FFmpeg, on the folders you allow.
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/watch.webp" width="800" alt="An animation of a rocket launch video. Asked when the rocket lifts off, Claude first gets 16 moments of the video in one image, says that liftoff is somewhere around 19 to 23 seconds, looks at a frame every 0.2 seconds there, and answers: about 20 seconds">
-</p>
+<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/session.gif" alt="A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system_info, probe_media, storyboard, stabilize_video and extract_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped">
 
-*From a real Claude session, with the waits and lookup calls left out. Footage: NASA (Artemis I), shortened to 32 seconds. There is also [a recording of a whole session](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/session.gif), 45 seconds long.*
+*A real Claude Code session with this server on a generated test clip. Only the waits are shortened.*
 
 > [!NOTE]
 > This is an early release. Tools and their parameters may still change.
@@ -123,11 +121,11 @@ Four short videos, made from real server output (click to play):
 
 | Watch a video | Fix shaky footage |
 |:---:|:---:|
-| [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-watch.webp" alt="Watch a video: a storyboard of six scenes in one image">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-watch.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/ride.webp" alt="A bike ride filmed with a shaky camera. Asked to fix the shake without black edges, Claude runs stabilize_video; a white bar then slides across the ride, from the shaky picture to the stabilized one, with 70% less shake">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/ride.webp) |
+| [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/watch.webp" alt="An animation of a rocket launch video. Asked when the rocket lifts off, Claude first gets 16 moments of the video in one image, says that liftoff is somewhere around 19 to 23 seconds, looks at a frame every 0.2 seconds there, and answers: about 20 seconds">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/watch.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/ride.webp" alt="A bike ride filmed with a shaky camera. Asked to fix the shake without black edges, Claude runs stabilize_video; a white bar then slides across the ride, from the shaky picture to the stabilized one, with 70% less shake">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/ride.mp4) |
 | **Make it streamable** | **Watch it live** |
 | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-stream.webp" alt="Make it streamable: an HLS stream playing in a browser">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-stream.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-live.webp" alt="Watch it live: a source on a web page over WebRTC">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-live.mp4) |
 
-*Bike footage: [Sunset Trail, Southern California](https://www.youtube.com/watch?v=z-vdANxEQeg) by Ben Goyette, [Creative Commons Attribution](https://support.google.com/youtube/answer/2797468); shortened, stabilized and captioned. The shake is our own measurement on this 7-second clip.*
+*Rocket footage: NASA (Artemis I), shortened to 32 seconds; Claude's waits and lookup calls are left out. Bike footage: [Sunset Trail, Southern California](https://www.youtube.com/watch?v=z-vdANxEQeg) by Ben Goyette, [Creative Commons Attribution](https://support.google.com/youtube/answer/2797468); shortened, stabilized and captioned. The shake is our own measurement on this 7-second clip.*
 
 ## Tools at a glance
 
