@@ -60,7 +60,8 @@ def _http(env: dict[str, str], host: str) -> tuple[int | None, tuple[str, ...]]:
     tokens = tuple(t.strip() for t in env.get("FMM_HTTP_TOKEN", "").split(",") if t.strip())
     if any(len(t) < 16 for t in tokens):
         raise ValueError(
-            "FMM_HTTP_TOKEN needs at least 16 characters; make one with: openssl rand -hex 32"
+            "FMM_HTTP_TOKEN needs at least 16 characters of random text, "
+            "such as from: openssl rand -hex 32"
         )
     try:
         local = host == "localhost" or ipaddress.ip_address(host).is_loopback
