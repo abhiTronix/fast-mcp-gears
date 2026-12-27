@@ -42,16 +42,16 @@ See it work
 
 ## A real session, real output.
 
-![An animation of a rocket launch video. Asked when the rocket lifts off, Claude first gets 16 moments of the video in one image, says that liftoff is somewhere around 19 to 23 seconds, looks at a frame every 0.2 seconds there, and answers: about 20 seconds](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/watch.webp>)
+![A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system\_info, probe\_media, storyboard, stabilize\_video and extract\_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/session.gif>)
 
-From a real Claude session, with the waits and lookup calls left out. Footage: NASA (Artemis I), shortened to 32 seconds. There is also [a recording of a whole session](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/session.gif>), 45 seconds long.
+Claude Code with this server, on a generated test clip. Only the waits are shortened.
 
 - **Watch a video**
 
-  An 18-second test video, then the storyboard the server makes of it: six scenes in one image, with their times.
-- **Fix shaky footage**
+  Asked when the rocket lifts off, Claude looks at 16 moments in one image, then closer, and answers.
 
-  ![A bike ride filmed with a shaky camera. Asked to fix the shake without black edges, Claude runs stabilize\_video; a white bar then slides across the ride, from the shaky picture to the stabilized one, with 70% less shake](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/ride.webp>)
+  Rocket footage: NASA (Artemis I), shortened to 32 seconds; Claude's waits and lookup calls are left out.
+- **Fix shaky footage**
 
   One sentence to Claude, and 70% less shake, measured on this 7-second clip.
 
