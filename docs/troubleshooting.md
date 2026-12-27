@@ -10,7 +10,7 @@ The server checks its settings and FFmpeg at startup and exits with a message.
 | `No such file or directory`, on Windows `[WinError 2]` or `[WinError 3]` | A folder in `FMM_ROOTS` does not exist |
 | `[WinError 123]` | On Windows, separate the folders in `FMM_ROOTS` with `;`, not `:` |
 | `[WinError 5]` | `FMM_ROOTS` is not set and the server started in a protected folder, such as `System32`: set `FMM_ROOTS` |
-| `Set the environment variable FMM_ROOTS` | The plugin found no media folder: [set `FMM_ROOTS`](install/clients.md#install-as-a-plugin) and restart the client. Codex shows only `connection closed`. |
+| `Set the environment variable FMM_ROOTS` | The plugin found no media folder: [set `FMM_ROOTS`](install/clients.md#install-as-a-plugin) and restart the client. VS Code and Cursor show this message in the server's log, Codex only `connection closed`. |
 | `FMM_TOOLSETS has unknown groups` | Use the group names the message lists |
 | `FMM_HTTP_TOKEN needs at least 16 characters` | Use random text of 16 characters or more, such as from `openssl rand -hex 32`; [on Windows](install/http.md) PowerShell can make it |
 | `FMM_HTTP_TOKEN is required` | `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address: set a token |

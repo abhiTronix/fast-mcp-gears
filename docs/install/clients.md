@@ -10,7 +10,7 @@ The server speaks MCP over stdio, or [over HTTP](http.md). Install it first, the
     uvx fast-mcp-gears
     ```
 
-    There is nothing to install: `uvx` downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, it is waiting for a client: press Ctrl+C.
+    There is nothing to install: `uvx` downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, or prints nothing at all, it is waiting for a client: press Ctrl+C.
 
     `uvx` keeps using the version it has. Run `uvx fast-mcp-gears@latest` once to get a newer one.
 
@@ -104,7 +104,7 @@ Codex, VS Code and Cursor can also install this repository as a plugin. You need
 
 === "VS Code"
 
-    Open [**Install in VS Code**](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation.
+    Open [**Install in VS Code**](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation, and trust the plugin if VS Code asks.
 
     The link needs a local window: it does not work in one connected to WSL, SSH or a container. To install without the link, open the Agent Customizations editor, select **Plugins**, then the **+** next to **User**, and enter `https://github.com/abhiTronix/fast-mcp-gears`.
 
