@@ -1,0 +1,39 @@
+# Fast MCP Gears
+
+> Video tools for AI agents: watch, edit, package and stream video from any MCP client. Fast, local, no cloud.
+
+## Get started
+
+- [Home](<https://abhitronix.github.io/fast-mcp-gears/latest/index.md>)
+- [Get started](<https://abhitronix.github.io/fast-mcp-gears/latest/install/index.md>)
+- [Install FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>)
+- [Claude Code plugin](<https://abhitronix.github.io/fast-mcp-gears/latest/install/claude-code/index.md>)
+- [Other MCP clients](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md>)
+- [Over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>)
+- [Docker](<https://abhitronix.github.io/fast-mcp-gears/latest/install/docker/index.md>)
+
+## Tools
+
+- [Tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/index.md>)
+- [How tools work](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md>)
+- [inspect](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/inspect/index.md>)
+- [frames](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md>)
+- [edit](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md>)
+- [live](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md>)
+- [serve](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/serve/index.md>)
+- [network](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/network/index.md>)
+- [expert](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/expert/index.md>)
+- [Prompts and resources](<https://abhitronix.github.io/fast-mcp-gears/latest/prompts/index.md>)
+
+## Configure
+
+- [Configuration](<https://abhitronix.github.io/fast-mcp-gears/latest/configuration/index.md>)
+- [Safety](<https://abhitronix.github.io/fast-mcp-gears/latest/safety/index.md>)
+- [Performance](<https://abhitronix.github.io/fast-mcp-gears/latest/performance/index.md>)
+
+## Help
+
+- [Troubleshooting](<https://abhitronix.github.io/fast-mcp-gears/latest/troubleshooting/index.md>)
+- [Contributing](<https://abhitronix.github.io/fast-mcp-gears/latest/contributing/index.md>)
+- [Changelog](<https://abhitronix.github.io/fast-mcp-gears/latest/changelog/index.md>)
+- [Privacy](<https://abhitronix.github.io/fast-mcp-gears/latest/privacy/index.md>)
