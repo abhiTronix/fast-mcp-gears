@@ -98,7 +98,7 @@ and returns the finished file.
 | `source` | string | `null` | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). Give this or session_id |
 | `session_id` | string | `null` | An open_source session, used instead of source. It has no audio |
 | `video_codec` | `"copy"`, `"h264"` | `"copy"` | copy = the source's own quality, no CPU load; h264 = encode. A session is always h264 |
-| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1 |
+| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?|[^:\x00-\x1f\x7f]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1 |
 | `max_duration` | number, > 0 | `null` | Stop by itself after this many seconds |
 | `overwrite` | boolean | `false` |  |
 
@@ -178,7 +178,7 @@ recording and returns the finished file.
 | `screen` | integer, ≥ 0 | `1` | Monitor index from list_capture_devices; 0 = all |
 | `region` | [Region](#region) | `null` |  |
 | `fps` | integer, ≥ 1, ≤ 60 | `15` |  |
-| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1 |
+| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?|[^:\x00-\x1f\x7f]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1 |
 | `max_duration` | number, > 0 | `null` | Stop by itself after this many seconds |
 | `overwrite` | boolean | `false` |  |
 

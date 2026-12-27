@@ -692,7 +692,7 @@ async def test_server_end_finishes_live_sessions(env, how):
 
 
 def test_microphone_names():
-    ok = ("default", "hw:0", "plughw:1,0", "Microphone (USB Audio)")
+    ok = ("default", "hw:0", "plughw:1,0", "Microphone (USB Audio)", "Rob's Mic, Intel® (2)")
     bad = ("tee:0,'|id',raw", "file:x", "a:b", "x\ny", "")
     check = TypeAdapter(live.Microphone)
     for name in ok:

@@ -495,7 +495,7 @@ async def read_frames(
 Microphone = Annotated[
     str | None,
     Field(
-        pattern=r"^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$",
+        pattern=r"^((plug)?hw:\d+(,\d+)?|[^:\x00-\x1f\x7f]+)$",
         description=(
             "Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on "
             "Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1"
