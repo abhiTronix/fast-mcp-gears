@@ -66,6 +66,7 @@ from fast_mcp_gears.tools.frames import (
     Span,
     spans,
 )
+from fast_mcp_gears.tools.inspect import input_queue, only_capture, screengear_monitor
 
 IO_TIMEOUT = 15  # seconds without data before FFmpeg gives up on a network source
 PUSH_FORMATS = {
@@ -292,12 +293,18 @@ def _device(open_gear: Callable[[], Any], what: str) -> Iterator[Any]:
         gear.stop()
 
 
-def _screen(screen: Screen) -> contextlib.AbstractContextManager[ScreenGear]:
+@contextlib.contextmanager
+def _screen(screen: Screen) -> Iterator[ScreenGear]:
     region = screen.region.model_dump() if screen.region else {}
-    return _device(
-        lambda: ScreenGear(monitor=screen.screen, logging=False, **region),
-        f"screen {screen.screen}",
-    )
+    monitor = screengear_monitor(screen.screen)
+    with (
+        only_capture(monitor),
+        _device(
+            lambda: ScreenGear(monitor=monitor, logging=False, **region),
+            f"screen {screen.screen}",
+        ) as gear,
+    ):
+        yield gear
 
 
 def _latest(job: jobs.Job, gear: Any, fps: float) -> Iterator[np.ndarray]:
@@ -495,7 +502,7 @@ async def read_frames(
 Microphone = Annotated[
     str | None,
     Field(
-        pattern=r"^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$",
+        pattern=r"^((plug)?hw:\d+(,\d+)?|[^:\x00-\x1f\x7f]+)$",
         description=(
             "Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on "
             "Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1"
@@ -524,7 +531,7 @@ def _record(
     params: dict[str, Any] = {}
     if mic:  # keys up to `-i` belong to that input
         demuxer, name = _microphone(mic)
-        params = {"-thread_queue_size": "1024", "-f": demuxer, "-i": name, "-acodec": "aac"}
+        params = input_queue(settings().ffmpeg) | {"-f": demuxer, "-i": name, "-acodec": "aac"}
     params |= {
         "-input_framerate": fps,
         **dict(zip(H264[::2], H264[1::2], strict=True)),

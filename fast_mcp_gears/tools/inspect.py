@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import functools
 import glob
 import importlib.metadata
 import importlib.util
 import os
 import platform
+import re
 import subprocess
 import sys
-from collections.abc import Callable
+import threading
+from collections import defaultdict
+from collections.abc import Callable, Iterator
 from typing import Annotated, Any, Literal
 
 import cv2
@@ -45,10 +49,10 @@ _BACKENDS = (
 )
 
 
-def _ffmpeg_lines(ffmpeg: str, flag: str) -> list[str]:
+def _ffmpeg_lines(ffmpeg: str, *flags: str) -> list[str]:
     try:
         out = subprocess.run(
-            [ffmpeg, "-hide_banner", flag],
+            [ffmpeg, "-hide_banner", *flags],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -56,7 +60,7 @@ def _ffmpeg_lines(ffmpeg: str, flag: str) -> list[str]:
             check=True,
         ).stdout
     except (OSError, subprocess.SubprocessError) as e:
-        raise ToolError(f"`ffmpeg {flag}` failed: {type(e).__name__}") from None
+        raise ToolError(f"`ffmpeg {' '.join(flags)}` failed: {type(e).__name__}") from None
     return [line.strip() for line in out.splitlines() if line.strip()]
 
 
@@ -75,6 +79,16 @@ def _protocols(ffmpeg: str) -> list[str]:
 
 def _hwaccels(ffmpeg: str) -> list[str]:
     return _after(_ffmpeg_lines(ffmpeg, "-hwaccels"), lambda s: s.startswith("Hardware"))
+
+
+@functools.cache
+def input_queue(ffmpeg: str) -> dict[str, str]:
+    """A longer queue for a live input, so that none of it is lost.
+    FFmpeg 9.1 no longer has the option for inputs and fails on it.
+    """
+    options = _ffmpeg_lines(ffmpeg, "-h", "long")
+    has = any(o.startswith("-thread_queue_size") and "demuxer" in o for o in options)
+    return {"-thread_queue_size": "1024"} if has else {}
 
 
 def _filters(ffmpeg: str) -> list[str]:
@@ -299,7 +313,27 @@ class CaptureDevices(BaseModel):
     )
 
 
+def _windows_cameras() -> list[Camera]:
+    """DeFFcode takes microphones for cameras there."""
+    try:
+        out = subprocess.run(
+            [settings().ffmpeg, "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+            check=False,  # FFmpeg always fails to open "dummy"
+        ).stderr
+    except (OSError, subprocess.SubprocessError) as e:
+        raise ToolError(f"Cannot list cameras: {type(e).__name__}") from None
+    names = re.findall(r'"(.+)" \([^)]*video[^)]*\)', out)
+    return [Camera(index=i, name=name) for i, name in enumerate(names)]
+
+
 def _cameras() -> list[Camera]:
+    if sys.platform == "win32":
+        return _windows_cameras()
     try:
         found = (
             Sourcer("0", source_demuxer="auto", custom_ffmpeg=settings().ffmpeg)
@@ -328,10 +362,61 @@ def _monitors() -> list[Monitor]:
         return []
 
 
+def screengear_monitor(index: int | None) -> int | tuple[int, int] | None:
+    """What ScreenGear needs to capture the monitor with this index in
+    `list_capture_devices`. On Windows it uses dxcam, which counts from
+    0 on each GPU and cannot capture all monitors at once.
+    """
+    if sys.platform != "win32":
+        return index
+    import dxcam
+
+    monitors = {m.index: m for m in _monitors()}
+    last = max(monitors, default=0)
+    if index is None:  # the primary monitor, which Windows puts at 0, 0
+        index = next((i for i, m in monitors.items() if i and (m.left, m.top) == (0, 0)), 1)
+    if index == 0 and last == 1:
+        index = 1
+    if index == 0 or index not in monitors:
+        raise ToolError(f"No monitor {index} to capture: on Windows, choose one from 1 to {last}.")
+    want = monitors[index]
+    for gpu, outputs in enumerate(dxcam.__factory.outputs):
+        for i, output in enumerate(outputs):
+            output.update_desc()
+            box = output.desc.DesktopCoordinates
+            if (box.left, box.top) == (want.left, want.top):
+                return gpu, i
+    raise ToolError(f"Monitor {index} cannot be captured. If it is new, restart the server.")
+
+
+_captures: defaultdict[Any, threading.Lock] = defaultdict(threading.Lock)
+
+
+@contextlib.contextmanager
+def only_capture(monitor: int | tuple[int, int] | None) -> Iterator[None]:
+    """Refuse a second capture of a monitor on Windows, where dxcam
+    shares one camera per monitor: the second would ignore its region
+    and, when it ends, stop the first.
+    """
+    if sys.platform != "win32":
+        yield
+        return
+    if not _captures[monitor].acquire(timeout=3):  # long enough for a screenshot to finish
+        raise ToolError(
+            "This monitor is already being captured, and on Windows only one capture of it can "
+            "run at a time. Use the session_id of its open_source session with read_frames or "
+            "start_recording, or end the other capture with close_session."
+        )
+    try:
+        yield
+    finally:
+        _captures[monitor].release()
+
+
 def list_capture_devices(kind: Literal["cameras", "monitors", "all"] = "all") -> CaptureDevices:
     """List cameras (with the index to capture from) and monitors (index
-    0 = all monitors). Capturing needs FMM_ALLOW_DEVICES=1
-    (`devices_allowed`).
+    0 = all monitors; Windows captures only one at a time). Capturing
+    needs FMM_ALLOW_DEVICES=1 (`devices_allowed`).
     """
     return CaptureDevices(
         cameras=_cameras() if kind in ("cameras", "all") else [],

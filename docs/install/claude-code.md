@@ -1,6 +1,6 @@
 # Claude Code plugin
 
-The repository is also a Claude Code plugin and its own marketplace. It needs [uv](https://docs.astral.sh/uv/) and [FFmpeg](ffmpeg.md); you do not clone or install anything yourself.
+The repository is also a Claude Code plugin and its own marketplace. It needs [uv](https://docs.astral.sh/uv/) and [FFmpeg](ffmpeg.md); you do not clone or install anything yourself. On Windows it also needs [Git for Windows](https://git-scm.com/downloads/win), whose Git Bash runs the first install.
 
 !!! note "Codex, VS Code and Cursor"
     They can install the plugin too, but have no [options](#plugin-options) to fill in: they read the media folder from the environment. See [Install as a plugin](clients.md#install-as-a-plugin).
@@ -17,8 +17,7 @@ The repository is also a Claude Code plugin and its own marketplace. It needs [u
 === "From your shell"
 
     ```sh
-    claude plugin install gears --marketplace abhiTronix/fast-mcp-gears \
-      --config media_roots=/path/to/media
+    claude plugin install gears --marketplace abhiTronix/fast-mcp-gears --config media_roots=/path/to/media
     ```
 
 ## Plugin options

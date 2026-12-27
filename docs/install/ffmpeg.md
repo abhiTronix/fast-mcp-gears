@@ -29,9 +29,9 @@ The tools run on FFmpeg **5.1 or newer**. The server takes the `ffmpeg` on `PATH
 
 === "Windows"
 
-    With one of these package managers:
+    With one of these package managers. WinGet's build can encode AV1 on the CPU; Chocolatey's cannot, because it has no `libsvtav1`.
 
-    === "WinGet"
+    === "WinGet (recommended)"
 
         ```powershell
         winget install Gyan.FFmpeg

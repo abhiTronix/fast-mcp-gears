@@ -28,7 +28,7 @@ An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it 
 
 ## Quick start
 
-You need [FFmpeg 5.1 or newer](https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/) on `PATH`, and [uv](https://docs.astral.sh/uv/). With [pip](#pip) or [Docker](#docker) you do not need uv.
+You need [FFmpeg 5.1 or newer](https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/) on `PATH`, and [uv](https://docs.astral.sh/uv/). With [pip](#pip) or [Docker](#docker) you do not need uv. On Windows, run the commands in PowerShell, not in Command Prompt.
 
 ### Claude Code
 
@@ -46,7 +46,7 @@ It asks for the folders the server may read. Then ask, for example: *"Watch demo
 
 ### Codex, VS Code and Cursor
 
-Run `uvx fast-mcp-gears` once in a terminal. The first run downloads the dependencies, which on a slow connection can take a minute or two, longer than some clients wait for a server to start. When it stops printing, press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+Run `uvx fast-mcp-gears` once in a terminal. The first run downloads the dependencies, which on a slow connection can take a minute or two, longer than some clients wait for a server to start. When it stops printing, or prints nothing at all, press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 
 Set the environment variable `FMM_ROOTS` to your media folder ([how](https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/#install-as-a-plugin)); the plugin does not start without it. Then install the plugin and restart the client:
 
@@ -61,8 +61,7 @@ Set the environment variable `FMM_ROOTS` to your media folder ([how](https://abh
 - **Cursor**
 
   ```sh
-  git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
-    ~/.cursor/plugins/local/gears
+  git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears "$HOME/.cursor/plugins/local/gears"
   ```
 
 ### Other clients
@@ -100,8 +99,7 @@ The client's command is then that environment's Python with `-m fast_mcp_gears`.
 The image brings its own Python and FFmpeg:
 
 ```sh
-docker run -i --rm --init -v /path/to/media:/media:ro -v /path/to/output:/output \
-  ghcr.io/abhitronix/fast-mcp-gears
+docker run -i --rm --init -v /path/to/media:/media:ro -v /path/to/output:/output ghcr.io/abhitronix/fast-mcp-gears
 ```
 
 Create the output folder first, or Docker makes it as root. A client starts the server with this command. [Docker](https://abhitronix.github.io/fast-mcp-gears/latest/install/docker/) also shows how to keep it running in the background. To share one server between several clients, run it [over HTTP](https://abhitronix.github.io/fast-mcp-gears/latest/install/http/).

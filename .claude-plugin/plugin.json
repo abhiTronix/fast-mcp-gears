@@ -1,7 +1,7 @@
 {
   "name": "gears",
   "displayName": "Fast MCP Gears",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Probe, view, edit, record and stream video and audio from your agent: metadata, contact sheets, trims, transcoding, live sources, restreaming, DASH and HLS.",
   "author": {
     "name": "abhiTronix",

@@ -10,7 +10,7 @@ The server speaks MCP over stdio, or [over HTTP](http.md). Install it first, the
     uvx fast-mcp-gears
     ```
 
-    There is nothing to install: `uvx` downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, it is waiting for a client: press Ctrl+C.
+    There is nothing to install: `uvx` downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, or prints nothing at all, it is waiting for a client: press Ctrl+C.
 
     `uvx` keeps using the version it has. Run `uvx fast-mcp-gears@latest` once to get a newer one.
 
@@ -22,7 +22,7 @@ The server speaks MCP over stdio, or [over HTTP](http.md). Install it first, the
 
     Run it inside a virtual environment.
 
-Then connect your client with one of the commands below.
+Then connect your client with one of the commands below. With pip, use the full path to the virtual environment's Python, because clients do not activate it: `/path/to/venv/bin/python`, on Windows `C:\path\to\venv\Scripts\python.exe`. In file names, `~` is your home folder, on Windows `%USERPROFILE%`.
 
 ### The `live` extra
 
@@ -33,15 +33,13 @@ Then connect your client with one of the commands below.
 === "uv"
 
     ```sh
-    claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
-      uvx fast-mcp-gears
+    claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
     ```
 
 === "pip"
 
     ```sh
-    claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
-      /path/to/venv/bin/python -m fast_mcp_gears
+    claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- /path/to/venv/bin/python -m fast_mcp_gears
     ```
 
 ## Codex
@@ -51,15 +49,13 @@ The Codex CLI, its IDE extension and the ChatGPT desktop app share one configura
 === "uv"
 
     ```sh
-    codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
-      uvx fast-mcp-gears
+    codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
     ```
 
 === "pip"
 
     ```sh
-    codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
-      /path/to/venv/bin/python -m fast_mcp_gears
+    codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- /path/to/venv/bin/python -m fast_mcp_gears
     ```
 
 Then add two lines to its entry in `~/.codex/config.toml`. By default Codex gives a server 10 seconds to start and a tool call 60 seconds to finish, but a call here may wait for its job up to `FMM_MAX_SYNC_SECONDS` (120):
@@ -93,7 +89,7 @@ Codex, VS Code and Cursor can also install this repository as a plugin. You need
     setx FMM_ROOTS "C:\path\to\media"
     ```
 
-    Then close the client and open it again.
+    Leave out a `\` at the end of the folder: `setx` would save a wrong path. Then close the client and open it again; a terminal that is already open does not see the new value either.
 
 **2. Download the server.** Run `uvx fast-mcp-gears` once, as in [Install](#install).
 
@@ -108,7 +104,7 @@ Codex, VS Code and Cursor can also install this repository as a plugin. You need
 
 === "VS Code"
 
-    Open [**Install in VS Code**](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation.
+    Open [**Install in VS Code**](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation, and trust the plugin if VS Code asks.
 
     The link needs a local window: it does not work in one connected to WSL, SSH or a container. To install without the link, open the Agent Customizations editor, select **Plugins**, then the **+** next to **User**, and enter `https://github.com/abhiTronix/fast-mcp-gears`.
 
@@ -117,8 +113,7 @@ Codex, VS Code and Cursor can also install this repository as a plugin. You need
     Clone the repository into Cursor's folder for local plugins, then restart Cursor:
 
     ```sh
-    git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
-      ~/.cursor/plugins/local/gears
+    git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears "$HOME/.cursor/plugins/local/gears"
     ```
 
 Other [settings](../configuration.md) work the same way. Codex passes on only `FMM_ROOTS`, `FMM_OUTPUT_DIR`, `FMM_FFMPEG`, `FMM_TOOLSETS`, `FMM_ALLOW_DEVICES` and `FMM_ALLOW_PRIVATE_URLS`. The plugin does not include [the `live` extra](#the-live-extra) in these clients.
@@ -161,4 +156,4 @@ Put the server into the client's file:
     }
     ```
 
-Use the full path to the virtual environment's Python, because clients do not activate it. On Windows that is `C:\path\to\venv\Scripts\python.exe`, with each backslash doubled in JSON.
+On Windows, double each backslash in JSON: `C:\\path\\to\\media`.

@@ -36,6 +36,7 @@ from fast_mcp_gears.tools import (
     result,
 )
 from fast_mcp_gears.tools import source as _source  # tools below have a parameter named `source`
+from fast_mcp_gears.tools.inspect import only_capture, screengear_monitor
 
 MAX_FRAMES = 64
 MAX_IMAGES = 16
@@ -566,16 +567,18 @@ def capture_screenshot(
     """Take a screenshot of a monitor, or a region of it, as an
     image.
     """
-    try:
-        gear = ScreenGear(
-            monitor=monitor, logging=False, **(region.model_dump() if region else {})
-        ).start()
-    except (RuntimeError, ValueError, OSError) as e:
-        raise ToolError(f"Screen capture failed (is a display available?): {e}") from None
-    try:
-        frame = gear.read()
-    finally:
-        gear.stop()
+    index = screengear_monitor(monitor)
+    with only_capture(index):
+        try:
+            gear = ScreenGear(
+                monitor=index, logging=False, **(region.model_dump() if region else {})
+            ).start()
+        except (RuntimeError, ValueError, OSError) as e:
+            raise ToolError(f"Screen capture failed (is a display available?): {e}") from None
+        try:
+            frame = gear.read()
+        finally:
+            gear.stop()
     if frame is None:
         raise ToolError("Screen capture returned no frame.")
     h, w = frame.shape[:2]

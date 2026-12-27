@@ -29,6 +29,7 @@ from websockets.exceptions import InvalidStatus
 
 from fast_mcp_gears import config, jobs, server
 from fast_mcp_gears.tools import live, serve
+from fast_mcp_gears.tools.inspect import _display_available
 from tests.conftest import FFMPEG
 from tests.test_jobs import ffmpegs, until
 
@@ -692,7 +693,7 @@ async def test_server_end_finishes_live_sessions(env, how):
 
 
 def test_microphone_names():
-    ok = ("default", "hw:0", "plughw:1,0", "Microphone (USB Audio)")
+    ok = ("default", "hw:0", "plughw:1,0", "Microphone (USB Audio)", "Rob's Mic, Intel® (2)")
     bad = ("tee:0,'|id',raw", "file:x", "a:b", "x\ny", "")
     check = TypeAdapter(live.Microphone)
     for name in ok:
@@ -702,14 +703,33 @@ def test_microphone_names():
             check.validate_python(name)
 
 
+async def test_record_with_a_microphone(c, env, monkeypatch):
+    env.setenv("FMM_ALLOW_DEVICES", "1")
+    config.settings.cache_clear()
+    monkeypatch.setattr(live, "_microphone", lambda _: ("lavfi", "sine,arealtime"))
+    s = await call(c, "open_source", source=PATTERN)
+    rec = await call(
+        c,
+        "start_recording",
+        output="mic.mp4",
+        session_id=s["session_id"],
+        microphone="default",
+        max_duration=1,
+    )
+    await until(lambda: jobs.get(rec["session_id"]).done)
+    done = await call(c, "get_session", session_id=rec["session_id"])
+    assert done["status"] == "completed", done["error"]
+    path = done["result"]["path"]
+    assert "Audio: aac" in probe(path) and 0.8 < duration(path) < 1.3
+    await close(c, s)
+
+
 async def test_key_cannot_reach_the_host_name(c):
     with pytest.raises(ToolError, match="host name"):
         live._destination("rtmp://{key}.example/app", "TEST")
 
 
-@pytest.mark.skipif(
-    not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")), reason="no display"
-)
+@pytest.mark.skipif(not _display_available(), reason="no display")
 async def test_record_screen(env):
     env.setenv("FMM_TOOLSETS", "live")
     env.setenv("FMM_ALLOW_DEVICES", "1")
@@ -726,3 +746,25 @@ async def test_record_screen(env):
         await until(lambda: jobs.get(r["session_id"]).done)
         path = (await call(c, "get_session", session_id=r["session_id"]))["result"]["path"]
         assert "64x48" in probe(path) and 0.8 < duration(path) < 1.2
+
+
+@pytest.mark.skipif(sys.platform != "win32" or not _display_available(), reason="Windows only")
+async def test_one_capture_per_monitor_on_windows(env):
+    env.setenv("FMM_TOOLSETS", "live,frames")
+    env.setenv("FMM_ALLOW_DEVICES", "1")
+    config.settings.cache_clear()
+    region = {"left": 0, "top": 0, "width": 64, "height": 48}
+    async with Client(server.build()) as c:
+        s = await call(c, "open_source", source={"screen": 1, "region": region})
+        for tool, args in (
+            ("record_screen", {"output": "s.mp4"}),
+            ("capture_screenshot", {}),
+            ("open_source", {"source": {"screen": 1}}),
+        ):
+            assert "already being captured" in await fails(c, tool, **args)
+        assert not jobs.get(s["session_id"]).done
+        await call(c, "close_session", session_id=s["session_id"])
+        # two screenshots at once wait for each other
+        both = [c.call_tool("capture_screenshot", {"region": region}) for _ in range(2)]
+        for r in await asyncio.gather(*both):
+            assert r.structured_content == {"width": 64, "height": 48}

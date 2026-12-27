@@ -269,6 +269,8 @@ def _splice(text: str, part: str, path: str) -> str:
 
 def main() -> int:
     check = "--check" in sys.argv[1:]
+    if not check and sys.platform != "linux":
+        sys.exit("Run this on Linux: start_virtual_camera is missing elsewhere.")
     with tempfile.TemporaryDirectory() as root:
         os.environ.update(
             FMM_ROOTS=root,

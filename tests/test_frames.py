@@ -8,14 +8,17 @@ import base64
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
 import pytest
 from mcp import Client
+from mcp.server.mcpserver.exceptions import ToolError
 
 from fast_mcp_gears import config, server
-from fast_mcp_gears.tools import frames
+from fast_mcp_gears.tools import frames, inspect
+from fast_mcp_gears.tools.inspect import _display_available
 
 pytestmark = pytest.mark.anyio
 
@@ -81,6 +84,49 @@ async def test_list_capture_devices(client):
     assert d["devices_allowed"] is False
     if d["monitors"]:
         assert d["monitors"][0]["index"] == 0
+
+
+def test_windows_cameras_leave_out_microphones(env, monkeypatch):
+    listing = """[in#0 @ 0001] "FHD Camera" (video)
+[in#0 @ 0001]   Alternative name "@device_pnp_x"
+[in#0 @ 0001] "Microphone Array (Intel® Smart Sound)" (audio)
+[in#0 @ 0001] "Capture Card" (audio, video)
+"""
+    monkeypatch.setattr(
+        inspect.subprocess, "run", lambda *_, **__: SimpleNamespace(stderr=listing)
+    )
+    assert [(c.index, c.name) for c in inspect._windows_cameras()] == [
+        (0, "FHD Camera"),
+        (1, "Capture Card"),
+    ]
+
+
+def test_screengear_monitor_on_windows(monkeypatch):
+    def output(left: int):
+        desc = SimpleNamespace(DesktopCoordinates=SimpleNamespace(left=left, top=0))
+        return SimpleNamespace(update_desc=lambda: None, desc=desc)
+
+    def monitors(*lefts: int):
+        found = [
+            inspect.Monitor(index=i, left=left, top=0, width=1920, height=1080)
+            for i, left in enumerate((min(lefts), *lefts))
+        ]
+        monkeypatch.setattr(inspect, "_monitors", lambda: found)
+
+    # two GPUs, and an order that differs from the listing's
+    factory = SimpleNamespace(outputs=[[output(1920), output(0)], [output(-1920)]])
+    monkeypatch.setitem(sys.modules, "dxcam", SimpleNamespace(__factory=factory))
+    monkeypatch.setattr(sys, "platform", "win32")
+    monitors(0, 1920, -1920)
+    assert [inspect.screengear_monitor(i) for i in (1, 2, 3)] == [(0, 1), (0, 0), (1, 0)]
+    assert inspect.screengear_monitor(None) == (0, 1)
+    for bad in (0, 4):
+        with pytest.raises(ToolError, match="from 1 to 3"):
+            inspect.screengear_monitor(bad)
+    monitors(0)
+    assert inspect.screengear_monitor(0) == (0, 1)
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert inspect.screengear_monitor(0) == 0
 
 
 # ----------------------------------------------------------- grab_frame
@@ -169,15 +215,16 @@ async def test_device_tools_need_flag(client, env):
     assert {"capture_screenshot", "capture_camera_snapshot"} <= names
 
 
-@pytest.mark.skipif(
-    not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")), reason="no display"
-)
+@pytest.mark.skipif(not _display_available(), reason="no display")
 async def test_capture_screenshot(env):
     env.setenv("FMM_ALLOW_DEVICES", "1")
     config.settings.cache_clear()
     async with Client(server.build()) as c:
         r = await call(
-            c, "capture_screenshot", region={"left": 0, "top": 0, "width": 200, "height": 100}
+            c,
+            "capture_screenshot",
+            monitor=1,
+            region={"left": 0, "top": 0, "width": 200, "height": 100},
         )
     assert r.structured_content == {"width": 200, "height": 100}
     assert image(r.content[0]).shape == (100, 200, 3)
