@@ -119,7 +119,7 @@ def test_screengear_monitor_on_windows(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
     monitors(0, 1920, -1920)
     assert [inspect.screengear_monitor(i) for i in (1, 2, 3)] == [(0, 1), (0, 0), (1, 0)]
-    assert inspect.screengear_monitor(None) is None
+    assert inspect.screengear_monitor(None) == (0, 1)
     for bad in (0, 4):
         with pytest.raises(ToolError, match="from 1 to 3"):
             inspect.screengear_monitor(bad)

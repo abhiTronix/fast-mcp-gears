@@ -43,7 +43,7 @@ Some features need FFmpeg built with a library. `list_ffmpeg_capabilities` shows
 
 - The NetGear `ssh_tunnel` option is not available.
 - To record a microphone, give its name as `ffmpeg -list_devices true -f dshow -i dummy` prints it, without the quotes.
-- Screen capture takes one monitor at a time. Do not capture a monitor again while it is being recorded: that ends the recording.
+- Screen capture takes one monitor at a time. A second capture of a monitor that is already being captured is refused: use the first one's `session_id`, or end it with `close_session`.
 - In JSON client files, double each backslash in paths: `C:\\path\\to\\venv\\Scripts\\python.exe`.
 
 ## WSL

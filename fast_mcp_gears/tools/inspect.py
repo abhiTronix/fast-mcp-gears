@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import functools
 import glob
 import importlib.metadata
@@ -12,7 +13,9 @@ import platform
 import re
 import subprocess
 import sys
-from collections.abc import Callable
+import threading
+from collections import defaultdict
+from collections.abc import Callable, Iterator
 from typing import Annotated, Any, Literal
 
 import cv2
@@ -354,12 +357,14 @@ def screengear_monitor(index: int | None) -> int | tuple[int, int] | None:
     `list_capture_devices`. On Windows it uses dxcam, which counts from
     0 on each GPU and cannot capture all monitors at once.
     """
-    if sys.platform != "win32" or index is None:
+    if sys.platform != "win32":
         return index
     import dxcam
 
     monitors = {m.index: m for m in _monitors()}
     last = max(monitors, default=0)
+    if index is None:  # the primary monitor, which Windows puts at 0, 0
+        index = next((i for i, m in monitors.items() if i and (m.left, m.top) == (0, 0)), 1)
     if index == 0 and last == 1:
         index = 1
     if index == 0 or index not in monitors:
@@ -372,6 +377,30 @@ def screengear_monitor(index: int | None) -> int | tuple[int, int] | None:
             if (box.left, box.top) == (want.left, want.top):
                 return gpu, i
     raise ToolError(f"Monitor {index} cannot be captured. If it is new, restart the server.")
+
+
+_captures: defaultdict[Any, threading.Lock] = defaultdict(threading.Lock)
+
+
+@contextlib.contextmanager
+def only_capture(monitor: int | tuple[int, int] | None) -> Iterator[None]:
+    """Refuse a second capture of a monitor on Windows, where dxcam
+    shares one camera per monitor: the second would ignore its region
+    and, when it ends, stop the first.
+    """
+    if sys.platform != "win32":
+        yield
+        return
+    if not _captures[monitor].acquire(timeout=3):  # long enough for a screenshot to finish
+        raise ToolError(
+            "This monitor is already being captured, and on Windows only one capture of it can "
+            "run at a time. Use the session_id of its open_source session with read_frames or "
+            "start_recording, or end the other capture with close_session."
+        )
+    try:
+        yield
+    finally:
+        _captures[monitor].release()
 
 
 def list_capture_devices(kind: Literal["cameras", "monitors", "all"] = "all") -> CaptureDevices:

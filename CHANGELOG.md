@@ -14,6 +14,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Fixed
 
 - Windows: `record_screen`, `capture_screenshot` and `open_source` capture the monitor with the number `list_capture_devices` shows. Before, monitor 1 failed on a PC with one monitor. Windows captures one monitor at a time, so `0` (all) is refused when there are several.
+- Windows: a second capture of a monitor that is already being captured is refused with a clear message. Before, it ignored its `region` and ended the first one, so a recording could be cut short.
 - Microphone names with characters such as `®`, `'` or `,` are accepted.
 - Windows: `list_capture_devices` no longer lists microphones as cameras.
 

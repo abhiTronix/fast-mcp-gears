@@ -66,7 +66,7 @@ from fast_mcp_gears.tools.frames import (
     Span,
     spans,
 )
-from fast_mcp_gears.tools.inspect import screengear_monitor
+from fast_mcp_gears.tools.inspect import only_capture, screengear_monitor
 
 IO_TIMEOUT = 15  # seconds without data before FFmpeg gives up on a network source
 PUSH_FORMATS = {
@@ -293,13 +293,18 @@ def _device(open_gear: Callable[[], Any], what: str) -> Iterator[Any]:
         gear.stop()
 
 
-def _screen(screen: Screen) -> contextlib.AbstractContextManager[ScreenGear]:
+@contextlib.contextmanager
+def _screen(screen: Screen) -> Iterator[ScreenGear]:
     region = screen.region.model_dump() if screen.region else {}
     monitor = screengear_monitor(screen.screen)
-    return _device(
-        lambda: ScreenGear(monitor=monitor, logging=False, **region),
-        f"screen {screen.screen}",
-    )
+    with (
+        only_capture(monitor),
+        _device(
+            lambda: ScreenGear(monitor=monitor, logging=False, **region),
+            f"screen {screen.screen}",
+        ) as gear,
+    ):
+        yield gear
 
 
 def _latest(job: jobs.Job, gear: Any, fps: float) -> Iterator[np.ndarray]:
