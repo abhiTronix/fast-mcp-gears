@@ -199,6 +199,7 @@ async def test_images_to_video_rejects(client, stills, pattern):
     ).is_error
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
 async def test_images_to_video_refuses_a_frame_linked_outside(client, media_root, tmp_path):
     folder = media_root / "linked"
     folder.mkdir()
