@@ -6,20 +6,35 @@ Over stdio, the client starts the server and all jobs end with it. Over HTTP you
 
    ```sh
    export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
-   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
-     uvx fast-mcp-gears
+   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 uvx fast-mcp-gears
+   ```
+
+   ```powershell
+   $env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+   $env:FMM_ROOTS = "C:\path\to\media"
+   $env:FMM_HTTP_PORT = "8765"
+   uvx fast-mcp-gears
    ```
 
    ```sh
    export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
-   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
-     /path/to/venv/bin/python -m fast_mcp_gears
+   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 /path/to/venv/bin/python -m fast_mcp_gears
    ```
-2. Connect a client to `http://127.0.0.1:8765/mcp` with that token. For Claude Code:
+
+   ```powershell
+   $env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+   $env:FMM_ROOTS = "C:\path\to\media"
+   $env:FMM_HTTP_PORT = "8765"
+   C:\path\to\venv\Scripts\python.exe -m fast_mcp_gears
+   ```
+2. Connect a client to `http://127.0.0.1:8765/mcp` with that token. For Claude Code, in a terminal where `FMM_HTTP_TOKEN` is set to it:
 
    ```sh
-   claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp \
-     --header "Authorization: Bearer $FMM_HTTP_TOKEN"
+   claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp --header "Authorization: Bearer $FMM_HTTP_TOKEN"
+   ```
+
+   ```powershell
+   claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp --header "Authorization: Bearer $env:FMM_HTTP_TOKEN"
    ```
 
 ## Results after the connection ends

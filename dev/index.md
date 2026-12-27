@@ -27,8 +27,7 @@ First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.gith
 First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
 
 ```sh
-git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
-  ~/.cursor/plugins/local/gears
+git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears "$HOME/.cursor/plugins/local/gears"
 ```
 
 First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)

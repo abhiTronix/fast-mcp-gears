@@ -1700,9 +1700,10 @@
 </ul>
 <h2 id="docs">Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h2>
 <p>The site is built with <a href="https://zensical.org">Zensical</a> from <code>docs/</code> and <code>zensical.toml</code>. A push to <code>main</code> updates its <code>latest</code> version, a release adds one with its number, and a push to <code>dev</code> updates <code>dev</code>. <a href="https://github.com/squidfunk/mike">mike</a> keeps all versions on the <code>gh-pages</code> branch, which GitHub Pages serves.</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>zensical<span class="w"> </span>serve<span class="w">          </span><span class="c1"># preview at http://localhost:8000</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">  </span><span class="c1"># what CI runs</span>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>zensical<span class="w"> </span>serve
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
 </code></pre></div>
+<p>The first command shows a preview at <code>http://localhost:8000</code>; the second is what CI runs.</p>
 <p>The tool catalog, the parameter tables on the tool pages, the prompt table and the README's table of tool groups are made from the server's own schemas. After changing a tool, its docstring or its parameters, run this on Linux and commit the files it changes:</p>
 <div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>docs/gen_tools.py
 </code></pre></div>

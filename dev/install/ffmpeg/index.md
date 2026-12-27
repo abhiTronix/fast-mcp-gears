@@ -23,7 +23,7 @@ brew install ffmpeg-full
 echo "$(brew --prefix ffmpeg-full)/bin/ffmpeg"
 ```
 
-With one of these package managers:
+With one of these package managers. WinGet's build can encode AV1 on the CPU; Chocolatey's cannot, because it has no `libsvtav1`.
 
 ```powershell
 winget install Gyan.FFmpeg

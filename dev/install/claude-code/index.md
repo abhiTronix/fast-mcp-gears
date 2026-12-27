@@ -1,6 +1,6 @@
 # Claude Code plugin
 
-The repository is also a Claude Code plugin and its own marketplace. It needs [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>); you do not clone or install anything yourself.
+The repository is also a Claude Code plugin and its own marketplace. It needs [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>); you do not clone or install anything yourself. On Windows it also needs [Git for Windows](<https://git-scm.com/downloads/win>), whose Git Bash runs the first install.
 
 > [!NOTE]
 >
@@ -16,8 +16,7 @@ The repository is also a Claude Code plugin and its own marketplace. It needs [u
 ```
 
 ```sh
-claude plugin install gears --marketplace abhiTronix/fast-mcp-gears \
-  --config media_roots=/path/to/media
+claude plugin install gears --marketplace abhiTronix/fast-mcp-gears --config media_roots=/path/to/media
 ```
 
 ## Plugin options

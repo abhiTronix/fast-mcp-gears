@@ -2,7 +2,22 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...main>)
+
+## [0.2.2](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2>) - 2026-12-27
+
+### Changed
+
+- README and docs: every command is on one line and works in PowerShell, bash and zsh. Running over HTTP and Docker in the background have their own commands for Windows.
+- Docs: what the plugin needs on Windows, the startup errors Windows shows, and how to find a microphone's name.
+
+### Fixed
+
+- Windows: `record_screen`, `capture_screenshot` and `open_source` capture the monitor with the number `list_capture_devices` shows. Before, monitor 1 failed on a PC with one monitor. Windows captures one monitor at a time, so `0` (all) is refused when there are several.
+- Windows: a second capture of a monitor that is already being captured is refused with a clear message. Before, it ignored its `region` and ended the first one, so a recording could be cut short.
+- Microphone names with characters such as `®`, `'` or `,` are accepted.
+- Windows: `list_capture_devices` no longer lists microphones as cameras.
+- Recording with a microphone works with FFmpeg 9.1, which refused one of the options.
 
 ## [0.2.1](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...v0.2.1>) - 2026-12-26
 

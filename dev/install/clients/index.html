@@ -1685,7 +1685,7 @@
 <div class="tabbed-block">
 <div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
-<p>There is nothing to install: <code>uvx</code> downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, it is waiting for a client: press Ctrl+C.</p>
+<p>There is nothing to install: <code>uvx</code> downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, or prints nothing at all, it is waiting for a client: press Ctrl+C.</p>
 <p><code>uvx</code> keeps using the version it has. Run <code>uvx fast-mcp-gears@latest</code> once to get a newer one.</p>
 </div>
 <div class="tabbed-block">
@@ -1695,20 +1695,18 @@
 </div>
 </div>
 </div>
-<p>Then connect your client with one of the commands below.</p>
+<p>Then connect your client with one of the commands below. With pip, use the full path to the virtual environment's Python, because clients do not activate it: <code>/path/to/venv/bin/python</code>, on Windows <code>C:\path\to\venv\Scripts\python.exe</code>. In file names, <code>~</code> is your home folder, on Windows <code>%USERPROFILE%</code>.</p>
 <h3 id="the-live-extra">The <code>live</code> extra<a class="headerlink" href="#the-live-extra" title="Permanent link">&para;</a></h3>
 <p><code>start_webrtc_server</code> and <code>start_netgear_async</code> also need the <code>live</code> extra: use <code>uvx --from "fast-mcp-gears[live]" fast-mcp-gears</code> as the command, or <code>pip install "fast-mcp-gears[live]"</code>. The Claude Code plugin includes it.</p>
 <h2 id="claude-code-without-the-plugin">Claude Code without the plugin<a class="headerlink" href="#claude-code-without-the-plugin" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">uv</label><label for="__tabbed_2_2">pip</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>-e<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>-e<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>-e<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>/path/to/venv/bin/python<span class="w"> </span>-m<span class="w"> </span>fast_mcp_gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>-e<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span>/path/to/venv/bin/python<span class="w"> </span>-m<span class="w"> </span>fast_mcp_gears
 </code></pre></div>
 </div>
 </div>
@@ -1718,13 +1716,11 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">uv</label><label for="__tabbed_3_2">pip</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>uvx<span class="w"> </span>fast-mcp-gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span>uvx<span class="w"> </span>fast-mcp-gears
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>/path/to/venv/bin/python<span class="w"> </span>-m<span class="w"> </span>fast_mcp_gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>fast-mcp-gears<span class="w"> </span>--env<span class="w"> </span><span class="nv">FMM_ROOTS</span><span class="o">=</span>/path/to/media<span class="w"> </span>--<span class="w"> </span>/path/to/venv/bin/python<span class="w"> </span>-m<span class="w"> </span>fast_mcp_gears
 </code></pre></div>
 </div>
 </div>
@@ -1749,7 +1745,7 @@
 <div class="tabbed-block">
 <div class="language-powershell highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">setx</span> <span class="n">FMM_ROOTS</span> <span class="s2">"C:\path\to\media"</span>
 </code></pre></div>
-<p>Then close the client and open it again.</p>
+<p>Leave out a <code>\</code> at the end of the folder: <code>setx</code> would save a wrong path. Then close the client and open it again; a terminal that is already open does not see the new value either.</p>
 </div>
 </div>
 </div>
@@ -1763,13 +1759,12 @@
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Open <a href="https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears"><strong>Install in VS Code</strong></a>. VS Code asks where to install the plugin; <strong>Copilot</strong> and <strong>VS Code</strong> both work. Then confirm the installation.</p>
+<p>Open <a href="https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears"><strong>Install in VS Code</strong></a>. VS Code asks where to install the plugin; <strong>Copilot</strong> and <strong>VS Code</strong> both work. Then confirm the installation, and trust the plugin if VS Code asks.</p>
 <p>The link needs a local window: it does not work in one connected to WSL, SSH or a container. To install without the link, open the Agent Customizations editor, select <strong>Plugins</strong>, then the <strong>+</strong> next to <strong>User</strong>, and enter <code>https://github.com/abhiTronix/fast-mcp-gears</code>.</p>
 </div>
 <div class="tabbed-block">
 <p>Clone the repository into Cursor's folder for local plugins, then restart Cursor:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/abhiTronix/fast-mcp-gears<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span>~/.cursor/plugins/local/gears
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/abhiTronix/fast-mcp-gears<span class="w"> </span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/.cursor/plugins/local/gears"</span>
 </code></pre></div>
 </div>
 </div>
@@ -1827,7 +1822,7 @@
 </div>
 </div>
 </div>
-<p>Use the full path to the virtual environment's Python, because clients do not activate it. On Windows that is <code>C:\path\to\venv\Scripts\python.exe</code>, with each backslash doubled in JSON.</p>
+<p>On Windows, double each backslash in JSON: <code>C:\\path\\to\\media</code>.</p>
 
 
 

@@ -1697,12 +1697,20 @@
 <td><a href="../install/ffmpeg/">Install FFmpeg</a> 5.1 or newer, or set <code>FMM_FFMPEG</code> to the binary</td>
 </tr>
 <tr>
-<td><code>No such file or directory</code></td>
+<td><code>No such file or directory</code>, on Windows <code>[WinError 2]</code> or <code>[WinError 3]</code></td>
 <td>A folder in <code>FMM_ROOTS</code> does not exist</td>
 </tr>
 <tr>
+<td><code>[WinError 123]</code></td>
+<td>On Windows, separate the folders in <code>FMM_ROOTS</code> with <code>;</code>, not <code>:</code></td>
+</tr>
+<tr>
+<td><code>[WinError 5]</code></td>
+<td><code>FMM_ROOTS</code> is not set and the server started in a protected folder, such as <code>System32</code>: set <code>FMM_ROOTS</code></td>
+</tr>
+<tr>
 <td><code>Set the environment variable FMM_ROOTS</code></td>
-<td>The plugin found no media folder: <a href="../install/clients/#install-as-a-plugin">set <code>FMM_ROOTS</code></a> and restart the client. Codex shows only <code>connection closed</code>.</td>
+<td>The plugin found no media folder: <a href="../install/clients/#install-as-a-plugin">set <code>FMM_ROOTS</code></a> and restart the client. VS Code and Cursor show this message in the server's log, Codex only <code>connection closed</code>.</td>
 </tr>
 <tr>
 <td><code>FMM_TOOLSETS has unknown groups</code></td>
@@ -1710,7 +1718,7 @@
 </tr>
 <tr>
 <td><code>FMM_HTTP_TOKEN needs at least 16 characters</code></td>
-<td>Make one with <code>openssl rand -hex 32</code></td>
+<td>Use random text of 16 characters or more, such as from <code>openssl rand -hex 32</code>; <a href="../install/http/">on Windows</a> PowerShell can make it</td>
 </tr>
 <tr>
 <td><code>FMM_HTTP_TOKEN is required</code></td>
@@ -1775,6 +1783,8 @@
 <h2 id="windows">Windows<a class="headerlink" href="#windows" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The NetGear <code>ssh_tunnel</code> option is not available.</li>
+<li>To record a microphone, give its name as <code>ffmpeg -list_devices true -f dshow -i dummy</code> prints it, without the quotes.</li>
+<li>Screen capture takes one monitor at a time. A second capture of a monitor that is already being captured is refused: use the first one's <code>session_id</code>, or end it with <code>close_session</code>.</li>
 <li>In JSON client files, double each backslash in paths: <code>C:\\path\\to\\venv\\Scripts\\python.exe</code>.</li>
 </ul>
 <h2 id="wsl">WSL<a class="headerlink" href="#wsl" title="Permanent link">&para;</a></h2>

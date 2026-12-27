@@ -2206,7 +2206,7 @@ and returns the finished file.</p>
 </tr>
 <tr>
 <td><code>microphone</code></td>
-<td>string, matching <code>^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$</code></td>
+<td>string, matching <code>^((plug)?hw:\d+(,\d+)?|[^:\x00-\x1f\x7f]+)$</code></td>
 <td><code>null</code></td>
 <td>Also record this microphone: <code>default</code> or a PulseAudio/ALSA (<code>hw:0</code>) name on Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1</td>
 </tr>
@@ -2453,7 +2453,7 @@ recording and returns the finished file.</p>
 </tr>
 <tr>
 <td><code>microphone</code></td>
-<td>string, matching <code>^((plug)?hw:\d+(,\d+)?|[\w .()-]+)$</code></td>
+<td>string, matching <code>^((plug)?hw:\d+(,\d+)?|[^:\x00-\x1f\x7f]+)$</code></td>
 <td><code>null</code></td>
 <td>Also record this microphone: <code>default</code> or a PulseAudio/ALSA (<code>hw:0</code>) name on Linux, a device name on Windows, an index on macOS. Needs FMM_ALLOW_DEVICES=1</td>
 </tr>

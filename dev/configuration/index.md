@@ -4,7 +4,7 @@ All settings come from environment variables. The server reads them once at star
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `FMM_ROOTS` | current directory | Directories inputs may be read from, separated by `os.pathsep` (`:` on Linux and macOS, `;` on Windows) |
+| `FMM_ROOTS` | current directory | Directories inputs may be read from, separated by `os.pathsep` (`:` on Linux and macOS, `;` on Windows). Use absolute paths: a relative one starts from the folder the client runs the server in. |
 | `FMM_REQUIRE_ROOTS` | `0` | Stop at startup when `FMM_ROOTS` is not set, instead of using the current directory. The [plugin for Codex, VS Code and Cursor](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) sets it. |
 | `FMM_OUTPUT_DIR` | `<first root>/fmm-output` | The directory the server writes files to |
 | `FMM_HTTP_PORT` | – | Serve [over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>) on this port instead of stdio |

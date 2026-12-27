@@ -88,7 +88,7 @@ Record a live stream (with its audio) or an open\_source session to a file. Retu
 | `source` | string | `null` | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). Give this or session\_id |
 | `session_id` | string | `null` | An open\_source session, used instead of source. It has no audio |
 | `video_codec` | `"copy"`, `"h264"` | `"copy"` | copy = the source's own quality, no CPU load; h264 = encode. A session is always h264 |
-| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[\w .()-]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
+| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[^:\x00-\x1f\x7f]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
 | `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
 | `overwrite` | boolean | `false` |  |
 
@@ -156,7 +156,7 @@ Record a monitor, or a region of it, to an H.264 file, optionally with a microph
 | `screen` | integer, ≥ 0 | `1` | Monitor index from list\_capture\_devices; 0 = all |
 | `region` | [Region](<#region>) | `null` |  |
 | `fps` | integer, ≥ 1, ≤ 60 | `15` |  |
-| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[\w .()-]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
+| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[^:\x00-\x1f\x7f]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
 | `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
 | `overwrite` | boolean | `false` |  |
 
