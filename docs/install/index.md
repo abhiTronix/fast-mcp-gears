@@ -4,6 +4,8 @@
 
 You need [**FFmpeg 5.1 or newer**](ffmpeg.md) and either [uv](https://docs.astral.sh/uv/) or Python 3.11 or newer. [Docker](docker.md) brings its own Python and FFmpeg.
 
+On Windows, run the commands in PowerShell, not in Command Prompt.
+
 ## Set up your client
 
 === "Claude Code"
@@ -33,8 +35,7 @@ You need [**FFmpeg 5.1 or newer**](ffmpeg.md) and either [uv](https://docs.astra
     For Copilot CLI, Claude Desktop or the ChatGPT desktop app, or to use Codex, VS Code or Cursor without the plugin, add the server as a command. uv downloads it on the first start. For example Codex:
 
     ```sh
-    codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
-      uvx fast-mcp-gears
+    codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
     ```
 
     [Full guide](clients.md), with pip and the JSON for each client.
@@ -43,11 +44,21 @@ You need [**FFmpeg 5.1 or newer**](ffmpeg.md) and either [uv](https://docs.astra
 
     Start the server yourself, so several clients can share it and jobs go on without one:
 
-    ```sh
-    export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
-    FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
-      uvx fast-mcp-gears
-    ```
+    === "Linux and macOS"
+
+        ```sh
+        export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
+        FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 uvx fast-mcp-gears
+        ```
+
+    === "Windows"
+
+        ```powershell
+        $env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+        $env:FMM_ROOTS = "C:\path\to\media"
+        $env:FMM_HTTP_PORT = "8765"
+        uvx fast-mcp-gears
+        ```
 
     Connect a client to `http://127.0.0.1:8765/mcp` with that token. [Full guide](http.md)
 

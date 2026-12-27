@@ -43,8 +43,7 @@ hide:
 === "Cursor"
 
     ```sh
-    git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
-      ~/.cursor/plugins/local/gears
+    git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears "$HOME/.cursor/plugins/local/gears"
     ```
 
     <small>First set `FMM_ROOTS` to your media folder: [all steps](install/clients.md#install-as-a-plugin)</small>

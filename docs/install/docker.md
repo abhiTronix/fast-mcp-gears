@@ -6,20 +6,25 @@ The image holds Python, FFmpeg and the server, for work that should go on withou
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 
-Without a tag you get the latest release. Add one, such as `:0.2.1`, to stay on a version.
+Without a tag you get the latest release. Add one, such as `:0.2.2`, to stay on a version.
 
-Media is mounted read-only at `/media` and results go to `/output`. With `--user`, the files belong to you. Create the output folder first, or Docker makes it as root.
+Media is mounted read-only at `/media` and results go to `/output`. On Linux, `--user` makes the files belong to you; Docker Desktop on Windows does not need it. Create the output folder first, or Docker makes it as root.
 
 ## In the background, over HTTP
 
-```sh
-export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name fast-mcp-gears --init --restart unless-stopped \
-  --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 \
-  -v /path/to/media:/media:ro -v /path/to/output:/output \
-  -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN \
-  ghcr.io/abhitronix/fast-mcp-gears
-```
+=== "Linux and macOS"
+
+    ```sh
+    export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
+    docker run -d --name fast-mcp-gears --init --restart unless-stopped --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 -v /path/to/media:/media:ro -v /path/to/output:/output -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN ghcr.io/abhitronix/fast-mcp-gears
+    ```
+
+=== "Windows"
+
+    ```powershell
+    $env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+    docker run -d --name fast-mcp-gears --init --restart unless-stopped -p 127.0.0.1:8765:8765 -v C:\path\to\media:/media:ro -v C:\path\to\output:/output -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN ghcr.io/abhitronix/fast-mcp-gears
+    ```
 
 Connect a client to `http://127.0.0.1:8765/mcp` with the token, as in [Over HTTP](http.md), and start jobs with `background=true`. `docker stop` ends running jobs without leaving partial files, but jobs and results live in memory: after a restart only the finished files are there.
 
