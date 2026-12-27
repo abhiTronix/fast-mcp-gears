@@ -33,8 +33,7 @@ First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.gith
 First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
 
 ```sh
-git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
-  ~/.cursor/plugins/local/gears
+git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears "$HOME/.cursor/plugins/local/gears"
 ```
 
 First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
@@ -163,6 +162,8 @@ fast-mcp-gears is licensed under [Apache-2.0](<https://github.com/abhiTronix/fas
 
 You need [**FFmpeg 5.1 or newer**](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>) and either [uv](<https://docs.astral.sh/uv/>) or Python 3.11 or newer. [Docker](<https://abhitronix.github.io/fast-mcp-gears/latest/install/docker/index.md>) brings its own Python and FFmpeg.
 
+On Windows, run the commands in PowerShell, not in Command Prompt.
+
 ## Set up your client
 
 The repository is a Claude Code plugin; you do not clone or install anything. In a Claude Code session:
@@ -186,8 +187,7 @@ codex plugin add gears@fast-mcp-gears
 For Copilot CLI, Claude Desktop or the ChatGPT desktop app, or to use Codex, VS Code or Cursor without the plugin, add the server as a command. uv downloads it on the first start. For example Codex:
 
 ```sh
-codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
-  uvx fast-mcp-gears
+codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
 ```
 
 [Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md>), with pip and the JSON for each client.
@@ -196,8 +196,14 @@ Start the server yourself, so several clients can share it and jobs go on withou
 
 ```sh
 export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
-FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
-  uvx fast-mcp-gears
+FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 uvx fast-mcp-gears
+```
+
+```powershell
+$env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+$env:FMM_ROOTS = "C:\path\to\media"
+$env:FMM_HTTP_PORT = "8765"
+uvx fast-mcp-gears
 ```
 
 Connect a client to `http://127.0.0.1:8765/mcp` with that token. [Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>)
@@ -265,7 +271,7 @@ brew install ffmpeg-full
 echo "$(brew --prefix ffmpeg-full)/bin/ffmpeg"
 ```
 
-With one of these package managers:
+With one of these package managers. WinGet's build can encode AV1 on the CPU; Chocolatey's cannot, because it has no `libsvtav1`.
 
 ```powershell
 winget install Gyan.FFmpeg
@@ -307,7 +313,7 @@ Do this when:
 
 # Claude Code plugin
 
-The repository is also a Claude Code plugin and its own marketplace. It needs [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>); you do not clone or install anything yourself.
+The repository is also a Claude Code plugin and its own marketplace. It needs [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>); you do not clone or install anything yourself. On Windows it also needs [Git for Windows](<https://git-scm.com/downloads/win>), whose Git Bash runs the first install.
 
 > [!NOTE]
 >
@@ -323,8 +329,7 @@ The repository is also a Claude Code plugin and its own marketplace. It needs [u
 ```
 
 ```sh
-claude plugin install gears --marketplace abhiTronix/fast-mcp-gears \
-  --config media_roots=/path/to/media
+claude plugin install gears --marketplace abhiTronix/fast-mcp-gears --config media_roots=/path/to/media
 ```
 
 ## Plugin options
@@ -366,7 +371,7 @@ The server speaks MCP over stdio, or [over HTTP](<https://abhitronix.github.io/f
 uvx fast-mcp-gears
 ```
 
-There is nothing to install: `uvx` downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, it is waiting for a client: press Ctrl+C.
+There is nothing to install: `uvx` downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, or prints nothing at all, it is waiting for a client: press Ctrl+C.
 
 `uvx` keeps using the version it has. Run `uvx fast-mcp-gears@latest` once to get a newer one.
 
@@ -376,7 +381,7 @@ pip install fast-mcp-gears
 
 Run it inside a virtual environment.
 
-Then connect your client with one of the commands below.
+Then connect your client with one of the commands below. With pip, use the full path to the virtual environment's Python, because clients do not activate it: `/path/to/venv/bin/python`, on Windows `C:\path\to\venv\Scripts\python.exe`. In file names, `~` is your home folder, on Windows `%USERPROFILE%`.
 
 ### The `live` extra
 
@@ -385,13 +390,11 @@ Then connect your client with one of the commands below.
 ## Claude Code without the plugin
 
 ```sh
-claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
-  uvx fast-mcp-gears
+claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
 ```
 
 ```sh
-claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
-  /path/to/venv/bin/python -m fast_mcp_gears
+claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- /path/to/venv/bin/python -m fast_mcp_gears
 ```
 
 ## Codex
@@ -399,13 +402,11 @@ claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- \
 The Codex CLI, its IDE extension and the ChatGPT desktop app share one configuration.
 
 ```sh
-codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
-  uvx fast-mcp-gears
+codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
 ```
 
 ```sh
-codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- \
-  /path/to/venv/bin/python -m fast_mcp_gears
+codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- /path/to/venv/bin/python -m fast_mcp_gears
 ```
 
 Then add two lines to its entry in `~/.codex/config.toml`. By default Codex gives a server 10 seconds to start and a tool call 60 seconds to finish, but a call here may wait for its job up to `FMM_MAX_SYNC_SECONDS` (120):
@@ -435,7 +436,7 @@ Open a new terminal and start the client from it. A client opened from the deskt
 setx FMM_ROOTS "C:\path\to\media"
 ```
 
-Then close the client and open it again.
+Leave out a `\` at the end of the folder: `setx` would save a wrong path. Then close the client and open it again; a terminal that is already open does not see the new value either.
 
 **2\. Download the server.** Run `uvx fast-mcp-gears` once, as in [Install](<#install>).
 
@@ -446,15 +447,14 @@ codex plugin marketplace add abhiTronix/fast-mcp-gears
 codex plugin add gears@fast-mcp-gears
 ```
 
-Open [**Install in VS Code**](<https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears>). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation.
+Open [**Install in VS Code**](<https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears>). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation, and trust the plugin if VS Code asks.
 
 The link needs a local window: it does not work in one connected to WSL, SSH or a container. To install without the link, open the Agent Customizations editor, select **Plugins**, then the **\+** next to **User**, and enter `https://github.com/abhiTronix/fast-mcp-gears`.
 
 Clone the repository into Cursor's folder for local plugins, then restart Cursor:
 
 ```sh
-git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears \
-  ~/.cursor/plugins/local/gears
+git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears "$HOME/.cursor/plugins/local/gears"
 ```
 
 Other [settings](<https://abhitronix.github.io/fast-mcp-gears/latest/configuration/index.md>) work the same way. Codex passes on only `FMM_ROOTS`, `FMM_OUTPUT_DIR`, `FMM_FFMPEG`, `FMM_TOOLSETS`, `FMM_ALLOW_DEVICES` and `FMM_ALLOW_PRIVATE_URLS`. The plugin does not include [the `live` extra](<#the-live-extra>) in these clients.
@@ -493,7 +493,7 @@ Put the server into the client's file:
 }
 ```
 
-Use the full path to the virtual environment's Python, because clients do not activate it. On Windows that is `C:\path\to\venv\Scripts\python.exe`, with each backslash doubled in JSON.
+On Windows, double each backslash in JSON: `C:\\path\\to\\media`.
 
 # Over HTTP
 
@@ -503,20 +503,35 @@ Over stdio, the client starts the server and all jobs end with it. Over HTTP you
 
    ```sh
    export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
-   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
-     uvx fast-mcp-gears
+   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 uvx fast-mcp-gears
+   ```
+
+   ```powershell
+   $env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+   $env:FMM_ROOTS = "C:\path\to\media"
+   $env:FMM_HTTP_PORT = "8765"
+   uvx fast-mcp-gears
    ```
 
    ```sh
    export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
-   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 \
-     /path/to/venv/bin/python -m fast_mcp_gears
+   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 /path/to/venv/bin/python -m fast_mcp_gears
    ```
-2. Connect a client to `http://127.0.0.1:8765/mcp` with that token. For Claude Code:
+
+   ```powershell
+   $env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+   $env:FMM_ROOTS = "C:\path\to\media"
+   $env:FMM_HTTP_PORT = "8765"
+   C:\path\to\venv\Scripts\python.exe -m fast_mcp_gears
+   ```
+2. Connect a client to `http://127.0.0.1:8765/mcp` with that token. For Claude Code, in a terminal where `FMM_HTTP_TOKEN` is set to it:
 
    ```sh
-   claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp \
-     --header "Authorization: Bearer $FMM_HTTP_TOKEN"
+   claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp --header "Authorization: Bearer $FMM_HTTP_TOKEN"
+   ```
+
+   ```powershell
+   claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp --header "Authorization: Bearer $env:FMM_HTTP_TOKEN"
    ```
 
 ## Results after the connection ends
@@ -543,19 +558,20 @@ The image holds Python, FFmpeg and the server, for work that should go on withou
 docker pull ghcr.io/abhitronix/fast-mcp-gears
 ```
 
-Without a tag you get the latest release. Add one, such as `:0.2.1`, to stay on a version.
+Without a tag you get the latest release. Add one, such as `:0.2.2`, to stay on a version.
 
-Media is mounted read-only at `/media` and results go to `/output`. With `--user`, the files belong to you. Create the output folder first, or Docker makes it as root.
+Media is mounted read-only at `/media` and results go to `/output`. On Linux, `--user` makes the files belong to you; Docker Desktop on Windows does not need it. Create the output folder first, or Docker makes it as root.
 
 ## In the background, over HTTP
 
 ```sh
 export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name fast-mcp-gears --init --restart unless-stopped \
-  --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 \
-  -v /path/to/media:/media:ro -v /path/to/output:/output \
-  -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN \
-  ghcr.io/abhitronix/fast-mcp-gears
+docker run -d --name fast-mcp-gears --init --restart unless-stopped --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 -v /path/to/media:/media:ro -v /path/to/output:/output -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN ghcr.io/abhitronix/fast-mcp-gears
+```
+
+```powershell
+$env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+docker run -d --name fast-mcp-gears --init --restart unless-stopped -p 127.0.0.1:8765:8765 -v C:\path\to\media:/media:ro -v C:\path\to\output:/output -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN ghcr.io/abhitronix/fast-mcp-gears
 ```
 
 Connect a client to `http://127.0.0.1:8765/mcp` with the token, as in [Over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>), and start jobs with `background=true`. `docker stop` ends running jobs without leaving partial files, but jobs and results live in memory: after a restart only the finished files are there.
@@ -618,7 +634,7 @@ On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-g
 
   ---
 
-  List cameras (with the index to capture from) and monitors (index 0 = all monitors).
+  List cameras (with the index to capture from) and monitors (index 0 = all monitors; Windows captures only one at a time).
 
   *read-only · idempotent*
 
@@ -1155,7 +1171,7 @@ Inspect a video or audio source: resolution, fps, pixel format, codec and profil
 
 ### `list_capture_devices`
 
-List cameras (with the index to capture from) and monitors (index 0 = all monitors). Capturing needs FMM\_ALLOW\_DEVICES=1 (`devices_allowed`).
+List cameras (with the index to capture from) and monitors (index 0 = all monitors; Windows captures only one at a time). Capturing needs FMM\_ALLOW\_DEVICES=1 (`devices_allowed`).
 
 *Hints: read-only, idempotent.*
 
@@ -1589,7 +1605,7 @@ Record a live stream (with its audio) or an open\_source session to a file. Retu
 | `source` | string | `null` | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). Give this or session\_id |
 | `session_id` | string | `null` | An open\_source session, used instead of source. It has no audio |
 | `video_codec` | `"copy"`, `"h264"` | `"copy"` | copy = the source's own quality, no CPU load; h264 = encode. A session is always h264 |
-| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[\w .()-]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
+| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[^:\x00-\x1f\x7f]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
 | `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
 | `overwrite` | boolean | `false` |  |
 
@@ -1657,7 +1673,7 @@ Record a monitor, or a region of it, to an H.264 file, optionally with a microph
 | `screen` | integer, ≥ 0 | `1` | Monitor index from list\_capture\_devices; 0 = all |
 | `region` | [Region](<#region>) | `null` |  |
 | `fps` | integer, ≥ 1, ≤ 60 | `15` |  |
-| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[\w .()-]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
+| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[^:\x00-\x1f\x7f]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
 | `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
 | `overwrite` | boolean | `false` |  |
 
@@ -1896,7 +1912,7 @@ All settings come from environment variables. The server reads them once at star
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `FMM_ROOTS` | current directory | Directories inputs may be read from, separated by `os.pathsep` (`:` on Linux and macOS, `;` on Windows) |
+| `FMM_ROOTS` | current directory | Directories inputs may be read from, separated by `os.pathsep` (`:` on Linux and macOS, `;` on Windows). Use absolute paths: a relative one starts from the folder the client runs the server in. |
 | `FMM_REQUIRE_ROOTS` | `0` | Stop at startup when `FMM_ROOTS` is not set, instead of using the current directory. The [plugin for Codex, VS Code and Cursor](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) sets it. |
 | `FMM_OUTPUT_DIR` | `<first root>/fmm-output` | The directory the server writes files to |
 | `FMM_HTTP_PORT` | – | Serve [over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>) on this port instead of stdio |
@@ -2007,10 +2023,12 @@ The server checks its settings and FFmpeg at startup and exits with a message.
 | Message | Fix |
 | --- | --- |
 | `No working FFmpeg found` | [Install FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>) 5.1 or newer, or set `FMM_FFMPEG` to the binary |
-| `No such file or directory` | A folder in `FMM_ROOTS` does not exist |
-| `Set the environment variable FMM_ROOTS` | The plugin found no media folder: [set `FMM_ROOTS`](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) and restart the client. Codex shows only `connection closed`. |
+| `No such file or directory`, on Windows `[WinError 2]` or `[WinError 3]` | A folder in `FMM_ROOTS` does not exist |
+| `[WinError 123]` | On Windows, separate the folders in `FMM_ROOTS` with `;`, not `:` |
+| `[WinError 5]` | `FMM_ROOTS` is not set and the server started in a protected folder, such as `System32`: set `FMM_ROOTS` |
+| `Set the environment variable FMM_ROOTS` | The plugin found no media folder: [set `FMM_ROOTS`](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) and restart the client. VS Code and Cursor show this message in the server's log, Codex only `connection closed`. |
 | `FMM_TOOLSETS has unknown groups` | Use the group names the message lists |
-| `FMM_HTTP_TOKEN needs at least 16 characters` | Make one with `openssl rand -hex 32` |
+| `FMM_HTTP_TOKEN needs at least 16 characters` | Use random text of 16 characters or more, such as from `openssl rand -hex 32`; [on Windows](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>) PowerShell can make it |
 | `FMM_HTTP_TOKEN is required` | `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address: set a token |
 
 ## Common tool errors
@@ -2040,6 +2058,8 @@ Some features need FFmpeg built with a library. `list_ffmpeg_capabilities` shows
 ## Windows
 
 - The NetGear `ssh_tunnel` option is not available.
+- To record a microphone, give its name as `ffmpeg -list_devices true -f dshow -i dummy` prints it, without the quotes.
+- Screen capture takes one monitor at a time. A second capture of a monitor that is already being captured is refused: use the first one's `session_id`, or end it with `close_session`.
 - In JSON client files, double each backslash in paths: `C:\\path\\to\\venv\\Scripts\\python.exe`.
 
 ## WSL
@@ -2101,9 +2121,11 @@ Some tests skip on purpose:
 The site is built with [Zensical](<https://zensical.org>) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to `dev` updates `dev`. [mike](<https://github.com/squidfunk/mike>) keeps all versions on the `gh-pages` branch, which GitHub Pages serves.
 
 ```sh
-uv run --group docs zensical serve          # preview at http://localhost:8000
-uv run --group docs zensical build --strict  # what CI runs
+uv run --group docs zensical serve
+uv run --group docs zensical build --strict
 ```
+
+The first command shows a preview at `http://localhost:8000`; the second is what CI runs.
 
 The tool catalog, the parameter tables on the tool pages, the prompt table and the README's table of tool groups are made from the server's own schemas. After changing a tool, its docstring or its parameters, run this on Linux and commit the files it changes:
 
@@ -2136,7 +2158,22 @@ That starts `.github/workflows/release.yml`: it runs the tests, uploads the pack
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...main>)
+
+## [0.2.2](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2>) - 2026-12-27
+
+### Changed
+
+- README and docs: every command is on one line and works in PowerShell, bash and zsh. Running over HTTP and Docker in the background have their own commands for Windows.
+- Docs: what the plugin needs on Windows, the startup errors Windows shows, and how to find a microphone's name.
+
+### Fixed
+
+- Windows: `record_screen`, `capture_screenshot` and `open_source` capture the monitor with the number `list_capture_devices` shows. Before, monitor 1 failed on a PC with one monitor. Windows captures one monitor at a time, so `0` (all) is refused when there are several.
+- Windows: a second capture of a monitor that is already being captured is refused with a clear message. Before, it ignored its `region` and ended the first one, so a recording could be cut short.
+- Microphone names with characters such as `®`, `'` or `,` are accepted.
+- Windows: `list_capture_devices` no longer lists microphones as cameras.
+- Recording with a microphone works with FFmpeg 9.1, which refused one of the options.
 
 ## [0.2.1](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...v0.2.1>) - 2026-12-26
 

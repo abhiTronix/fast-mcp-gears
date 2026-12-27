@@ -31,7 +31,7 @@ On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-g
 
   ---
 
-  List cameras (with the index to capture from) and monitors (index 0 = all monitors).
+  List cameras (with the index to capture from) and monitors (index 0 = all monitors; Windows captures only one at a time).
 
   *read-only · idempotent*
 

@@ -1372,6 +1372,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#022-2026-12-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.2.2 - 2026-12-27
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.2.2 - 2026-12-27">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Changed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fixed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#021-2026-12-26" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1395,7 +1434,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Changed
@@ -1434,7 +1473,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Changed
@@ -1573,6 +1612,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#022-2026-12-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.2.2 - 2026-12-27
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.2.2 - 2026-12-27">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Changed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fixed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#021-2026-12-26" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1596,7 +1674,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Changed
@@ -1635,7 +1713,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Changed
@@ -1763,13 +1841,27 @@
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>All notable changes to this project are listed here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and versions follow <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>. Before 1.0, a minor version may change tools and their parameters.</p>
-<h2 id="unreleased"><a href="https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...main">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="unreleased"><a href="https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...main">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="022-2026-12-27"><a href="https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2">0.2.2</a> - 2026-12-27<a class="headerlink" href="#022-2026-12-27" title="Permanent link">&para;</a></h2>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>README and docs: every command is on one line and works in PowerShell, bash and zsh. Running over HTTP and Docker in the background have their own commands for Windows.</li>
+<li>Docs: what the plugin needs on Windows, the startup errors Windows shows, and how to find a microphone's name.</li>
+</ul>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Windows: <code>record_screen</code>, <code>capture_screenshot</code> and <code>open_source</code> capture the monitor with the number <code>list_capture_devices</code> shows. Before, monitor 1 failed on a PC with one monitor. Windows captures one monitor at a time, so <code>0</code> (all) is refused when there are several.</li>
+<li>Windows: a second capture of a monitor that is already being captured is refused with a clear message. Before, it ignored its <code>region</code> and ended the first one, so a recording could be cut short.</li>
+<li>Microphone names with characters such as <code>®</code>, <code>'</code> or <code>,</code> are accepted.</li>
+<li>Windows: <code>list_capture_devices</code> no longer lists microphones as cameras.</li>
+<li>Recording with a microphone works with FFmpeg 9.1, which refused one of the options.</li>
+</ul>
 <h2 id="021-2026-12-26"><a href="https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...v0.2.1">0.2.1</a> - 2026-12-26<a class="headerlink" href="#021-2026-12-26" title="Permanent link">&para;</a></h2>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
 <li>A skill, <code>watch-video</code>: an agent that supports skills follows its steps when you ask about a video, without picking a prompt. It comes with the plugin; <code>npx skills add abhiTronix/fast-mcp-gears</code> adds it to other agents.</li>
 </ul>
-<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The <code>watch_video</code> prompt looks at every second of a video of up to a minute, and the description of <code>storyboard</code> says that it can miss a scene of a second or two.</li>
 </ul>
@@ -1783,7 +1875,7 @@
 <li><code>FMM_REQUIRE_ROOTS</code> stops the server at startup when <code>FMM_ROOTS</code> is not set.</li>
 <li>The server is listed in the <a href="https://registry.modelcontextprotocol.io">MCP Registry</a> as <code>io.github.abhiTronix/fast-mcp-gears</code>.</li>
 </ul>
-<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
+<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Docs: the Docker pages use the published image, <code>ghcr.io/abhitronix/fast-mcp-gears</code>, instead of building it.</li>
 <li>README: a quick start for each kind of client.</li>

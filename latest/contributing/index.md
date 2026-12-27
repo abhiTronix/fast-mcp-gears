@@ -47,9 +47,11 @@ Some tests skip on purpose:
 The site is built with [Zensical](<https://zensical.org>) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to `dev` updates `dev`. [mike](<https://github.com/squidfunk/mike>) keeps all versions on the `gh-pages` branch, which GitHub Pages serves.
 
 ```sh
-uv run --group docs zensical serve          # preview at http://localhost:8000
-uv run --group docs zensical build --strict  # what CI runs
+uv run --group docs zensical serve
+uv run --group docs zensical build --strict
 ```
+
+The first command shows a preview at `http://localhost:8000`; the second is what CI runs.
 
 The tool catalog, the parameter tables on the tool pages, the prompt table and the README's table of tool groups are made from the server's own schemas. After changing a tool, its docstring or its parameters, run this on Linux and commit the files it changes:
 
