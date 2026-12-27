@@ -17,6 +17,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Windows: a second capture of a monitor that is already being captured is refused with a clear message. Before, it ignored its `region` and ended the first one, so a recording could be cut short.
 - Microphone names with characters such as `®`, `'` or `,` are accepted.
 - Windows: `list_capture_devices` no longer lists microphones as cameras.
+- Recording with a microphone works with FFmpeg 9.1, which refused one of the options.
 
 ## [0.2.1] - 2026-12-26
 

@@ -49,10 +49,10 @@ _BACKENDS = (
 )
 
 
-def _ffmpeg_lines(ffmpeg: str, flag: str) -> list[str]:
+def _ffmpeg_lines(ffmpeg: str, *flags: str) -> list[str]:
     try:
         out = subprocess.run(
-            [ffmpeg, "-hide_banner", flag],
+            [ffmpeg, "-hide_banner", *flags],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -60,7 +60,7 @@ def _ffmpeg_lines(ffmpeg: str, flag: str) -> list[str]:
             check=True,
         ).stdout
     except (OSError, subprocess.SubprocessError) as e:
-        raise ToolError(f"`ffmpeg {flag}` failed: {type(e).__name__}") from None
+        raise ToolError(f"`ffmpeg {' '.join(flags)}` failed: {type(e).__name__}") from None
     return [line.strip() for line in out.splitlines() if line.strip()]
 
 
@@ -79,6 +79,16 @@ def _protocols(ffmpeg: str) -> list[str]:
 
 def _hwaccels(ffmpeg: str) -> list[str]:
     return _after(_ffmpeg_lines(ffmpeg, "-hwaccels"), lambda s: s.startswith("Hardware"))
+
+
+@functools.cache
+def input_queue(ffmpeg: str) -> dict[str, str]:
+    """A longer queue for a live input, so that none of it is lost.
+    FFmpeg 9.1 no longer has the option for inputs and fails on it.
+    """
+    options = _ffmpeg_lines(ffmpeg, "-h", "long")
+    has = any(o.startswith("-thread_queue_size") and "demuxer" in o for o in options)
+    return {"-thread_queue_size": "1024"} if has else {}
 
 
 def _filters(ffmpeg: str) -> list[str]:

@@ -66,7 +66,7 @@ from fast_mcp_gears.tools.frames import (
     Span,
     spans,
 )
-from fast_mcp_gears.tools.inspect import only_capture, screengear_monitor
+from fast_mcp_gears.tools.inspect import input_queue, only_capture, screengear_monitor
 
 IO_TIMEOUT = 15  # seconds without data before FFmpeg gives up on a network source
 PUSH_FORMATS = {
@@ -531,7 +531,7 @@ def _record(
     params: dict[str, Any] = {}
     if mic:  # keys up to `-i` belong to that input
         demuxer, name = _microphone(mic)
-        params = {"-thread_queue_size": "1024", "-f": demuxer, "-i": name, "-acodec": "aac"}
+        params = input_queue(settings().ffmpeg) | {"-f": demuxer, "-i": name, "-acodec": "aac"}
     params |= {
         "-input_framerate": fps,
         **dict(zip(H264[::2], H264[1::2], strict=True)),

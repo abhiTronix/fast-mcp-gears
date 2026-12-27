@@ -703,6 +703,27 @@ def test_microphone_names():
             check.validate_python(name)
 
 
+async def test_record_with_a_microphone(c, env, monkeypatch):
+    env.setenv("FMM_ALLOW_DEVICES", "1")
+    config.settings.cache_clear()
+    monkeypatch.setattr(live, "_microphone", lambda _: ("lavfi", "sine,arealtime"))
+    s = await call(c, "open_source", source=PATTERN)
+    rec = await call(
+        c,
+        "start_recording",
+        output="mic.mp4",
+        session_id=s["session_id"],
+        microphone="default",
+        max_duration=1,
+    )
+    await until(lambda: jobs.get(rec["session_id"]).done)
+    done = await call(c, "get_session", session_id=rec["session_id"])
+    assert done["status"] == "completed", done["error"]
+    path = done["result"]["path"]
+    assert "Audio: aac" in probe(path) and 0.8 < duration(path) < 1.3
+    await close(c, s)
+
+
 async def test_key_cannot_reach_the_host_name(c):
     with pytest.raises(ToolError, match="host name"):
         live._destination("rtmp://{key}.example/app", "TEST")
