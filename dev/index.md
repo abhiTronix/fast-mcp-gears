@@ -42,14 +42,20 @@ See it work
 
 ## A real session, real output.
 
-![A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system\_info, probe\_media, storyboard, stabilize\_video and extract\_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/session.gif>)
+![An animation of a rocket launch video. Asked when the rocket lifts off, Claude first gets 16 moments of the video in one image, says that liftoff is somewhere around 19 to 23 seconds, looks at a frame every 0.2 seconds there, and answers: about 20 seconds](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/watch.webp>)
+
+From a real Claude session, with the waits and lookup calls left out. Footage: NASA (Artemis I), shortened to 32 seconds. There is also [a recording of a whole session](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/session.gif>), 45 seconds long.
 
 - **Watch a video**
 
   An 18-second test video, then the storyboard the server makes of it: six scenes in one image, with their times.
 - **Fix shaky footage**
 
-  A shaky clip next to the results of the asw, kalman and vidstab stabilizers.
+  ![A bike ride filmed with a shaky camera. Asked to fix the shake without black edges, Claude runs stabilize\_video; a white bar then slides across the ride, from the shaky picture to the stabilized one, with 70% less shake](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/ride.webp>)
+
+  One sentence to Claude, and 70% less shake, measured on this 7-second clip.
+
+  Bike footage: [Sunset Trail, Southern California](<https://www.youtube.com/watch?v=z-vdANxEQeg>) by Ben Goyette, [Creative Commons Attribution](<https://support.google.com/youtube/answer/2797468>); shortened, stabilized and captioned.
 - **Make it streamable**
 
   A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p.
