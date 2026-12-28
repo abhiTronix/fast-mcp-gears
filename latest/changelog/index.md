@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...main>)
 
+### Changed
+
+- README and docs home: two short clips with real footage show an agent finding a moment in a video and steadying a shaky one.
+
 ## [0.2.2](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2>) - 2026-12-27
 
 ### Changed

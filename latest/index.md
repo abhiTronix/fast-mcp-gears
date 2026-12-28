@@ -46,10 +46,10 @@ See it work
 
 - **Watch a video**
 
-  An 18-second test video, then the storyboard the server makes of it: six scenes in one image, with their times.
+  Asked when the rocket lifts off, Claude looks at 16 moments in one image, then closer, and answers.[^/fast-mcp-gears/latest/#rocket]
 - **Fix shaky footage**
 
-  A shaky clip next to the results of the asw, kalman and vidstab stabilizers.
+  One sentence to Claude, and 70% less shake, measured on this 7-second clip.[^/fast-mcp-gears/latest/#bike]
 - **Make it streamable**
 
   A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p.
@@ -148,4 +148,8 @@ Every call is checked before FFmpeg runs, and results come back as files and ima
 
 ## Give your agent eyes for video.
 
-fast-mcp-gears is licensed under [Apache-2.0](<https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE>). It builds on [VidGear](<https://github.com/abhiTronix/vidgear>), [DeFFcode](<https://github.com/abhiTronix/deffcode>), FFmpeg and the [MCP Python SDK](<https://github.com/modelcontextprotocol/python-sdk>): see [what powers the tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#what-powers-the-tools>).
+Fast MCP Gears is licensed under [Apache-2.0](<https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE>). It builds on [VidGear](<https://github.com/abhiTronix/vidgear>), [DeFFcode](<https://github.com/abhiTronix/deffcode>), FFmpeg and the [MCP Python SDK](<https://github.com/modelcontextprotocol/python-sdk>): see [what powers the tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#what-powers-the-tools>).
+
+[^/fast-mcp-gears/latest/#rocket]: Rocket footage: NASA (Artemis I), shortened to 32 seconds.
+
+[^/fast-mcp-gears/latest/#bike]: Bike footage, edited: [Sunset Trail, Southern California](<https://www.youtube.com/watch?v=z-vdANxEQeg>) by Ben Goyette, [Creative Commons Attribution](<https://support.google.com/youtube/answer/2797468>).
