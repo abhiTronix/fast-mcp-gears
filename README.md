@@ -106,12 +106,12 @@ Create the output folder first, or Docker makes it as root. A client starts the 
 
 ## What you can ask it
 
-- "What happens in `interview.mp4`?" The agent probes the file, looks at a storyboard, then at single frames where it needs a closer look.
-- "Cut the first ten seconds and make it a GIF." Or convert it, swap the audio, add a logo, put two videos side by side.
-- "This clip is shaky, fix it." The agent compares the stabilizers on a short sample and runs the best one on the whole video.
-- "Make it streamable." DASH or HLS in several resolutions; with the `serve` group on, played in a browser on your machine.
-- "Record my screen for a minute" or "broadcast the camera to my RTMP server." Off until you allow devices and live tools.
-- "Send the camera's picture to the machine in the next room," with VidGear's NetGear. Also off by default.
+- ***"What happens in `interview.mp4`?"*** The agent probes the file, looks at a storyboard, then at single frames where it needs a closer look.
+- ***"Cut the first ten seconds and make it a GIF."*** Or convert it, swap the audio, add a logo, put two videos side by side.
+- ***"This clip is shaky, fix it."*** The agent compares the stabilizers on a short sample and runs the best one on the whole video.
+- ***"Make it streamable."*** DASH or HLS in several resolutions; with the `serve` group on, played in a browser on your machine.
+- ***"Record my screen for a minute"*** or ***"broadcast the camera to my RTMP server."*** Off until you allow devices and live tools.
+- ***"Send the camera's picture to the machine in the next room,"*** with VidGear's NetGear. Also off by default.
 
 <img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/storyboard.webp" alt="A contact sheet of twelve frames in a 4 by 3 grid, two from each of six scenes, each labelled with its scene number and time: a test pattern, a Mandelbrot fractal, a Sierpinski carpet, SMPTE colour bars, a blue gradient and a cellular automaton">
 
@@ -121,7 +121,7 @@ Four short videos, made from real server output (click to play):
 
 | Watch a video | Fix shaky footage |
 |:---:|:---:|
-| [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-watch.webp" alt="Watch a video: a storyboard of six scenes in one image">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-watch.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-stabilize.webp" alt="Fix shaky footage: the original next to three stabilized versions">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-stabilize.mp4) |
+| [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/watch.webp" alt="An animation of a rocket launch video. Asked when the rocket lifts off, Claude first gets 16 moments of the video in one image, says that liftoff is somewhere around 19 to 23 seconds, looks at a frame every 0.2 seconds there, and answers: about 20 seconds">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/watch.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/ride.webp" alt="A bike ride filmed with a shaky camera. Asked to fix the shake without black edges, Claude runs stabilize_video; a white bar then slides across the ride, from the shaky picture to the stabilized one, with 70% less shake">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/ride.mp4) |
 | **Make it streamable** | **Watch it live** |
 | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-stream.webp" alt="Make it streamable: an HLS stream playing in a browser">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-stream.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-live.webp" alt="Watch it live: a source on a web page over WebRTC">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-live.mp4) |
 
@@ -153,7 +153,8 @@ The `expert` group also needs `FMM_ALLOW_RAW_FFMPEG=1`. [Prompts](https://abhitr
 - **Off by default:** cameras, screens and microphones (`FMM_ALLOW_DEVICES`); the `live`, `serve`, `network` and `expert` groups.
 - **Secrets:** a tool call names a stream key, never contains it. Keys, HTTP tokens and URL passwords are replaced with `***` in every result, error and log line.
 
-Read [Safety](https://abhitronix.github.io/fast-mcp-gears/latest/safety/) for the limits, and [PRIVACY.md](https://github.com/abhiTronix/fast-mcp-gears/blob/main/PRIVACY.md) for what the server reads, keeps and sends. Report a vulnerability as [SECURITY.md](https://github.com/abhiTronix/fast-mcp-gears/blob/main/SECURITY.md) says, not in a public issue.
+> [!NOTE]
+> Read [Safety](https://abhitronix.github.io/fast-mcp-gears/latest/safety/) for the limits, and [PRIVACY.md](https://github.com/abhiTronix/fast-mcp-gears/blob/main/PRIVACY.md) for what the server reads, keeps and sends. Report a vulnerability as [SECURITY.md](https://github.com/abhiTronix/fast-mcp-gears/blob/main/SECURITY.md) says, not in a public issue.
 
 ## Documentation
 
