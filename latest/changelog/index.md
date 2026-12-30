@@ -2,10 +2,14 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...main>)
+
+## [0.2.3](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...v0.2.3>) - 2026-12-30
 
 ### Changed
 
+- `storyboard` notices sudden changes that are too weak to count as a new scene, such as a cut between two dark pictures. It uses half of its spare pictures for them, and lists the parts it has no picture of in the new field `skipped`. Before, it left them out without saying so. In a test with a card on screen for 0.4 seconds, Claude found it in 20 of 20 runs instead of 11 of 20.
+- The `watch_video` prompt and the `watch-video` skill tell the agent to look at the `skipped` parts.
 - README and docs home: two short clips with real footage show an agent finding a moment in a video and steadying a shaky one.
 
 ## [0.2.2](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2>) - 2026-12-27

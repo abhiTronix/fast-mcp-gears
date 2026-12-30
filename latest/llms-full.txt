@@ -683,7 +683,7 @@ On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-g
 
   ---
 
-  Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes.
+  Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes and of the parts it has no picture of.
 
   *read-only · idempotent · open world*
 - [`capture_screenshot`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#capture_screenshot>)
@@ -1268,7 +1268,7 @@ Measure a whole video: scene cuts, black and frozen parts, variable frame rate, 
 
 ### `storyboard`
 
-Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes. The cheapest way to understand a video, but it can miss a scene of a second or two; look closer with grab\_frame or extract\_frames.
+Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes and of the parts it has no picture of. The cheapest way to understand a video, but it can miss something short; look closer with grab\_frame or extract\_frames.
 
 *Hints: read-only, idempotent, open world.*
 
@@ -2016,6 +2016,23 @@ A contact sheet costs a model far less than separate pictures, because its tiles
 | 9 | 700 | 6,993 |
 | 16 | 777 | 12,432 |
 
+## Finding something short
+
+Does an agent notice a card that is on screen for a moment? Measured on 2026-12-30 with Claude Code and Sonnet, 10 runs for each row. Every run asks *"Watch media/clip.mp4 and tell me what happens in it."* The clip is 56 seconds of title slides, with the card at a different time in each run.
+
+| Card on screen | Version | Without the skill | With the `watch-video` skill |
+| --- | --- | --- | --- |
+| 1.2 seconds | 0.2.2 | 10 of 10 | 10 of 10 |
+| 1.2 seconds | 0.2.3 | 10 of 10 | 10 of 10 |
+| 0.4 seconds | 0.2.2 | 6 of 10 | 5 of 10 |
+| 0.4 seconds | 0.2.3 | 10 of 10 | 10 of 10 |
+
+In 0.2.2 the agent took a picture every second, which catches a 0.4-second card about half the time. Since 0.2.3, `storyboard` puts pictures on sudden changes and lists the parts it has no picture of. A run cost $0.04 to $0.07, the same before and after.
+
+These are plain generated slides and one model, so expect less from real footage. Something small or gradual, such as a line of text fading in, does not count as a sudden change and can still be missed.
+
+Run [`benchmarks/agent_eval.py`](<https://github.com/abhiTronix/fast-mcp-gears/blob/main/benchmarks/agent_eval.py>) for your own numbers. It needs a logged-in Claude Code and costs money.
+
 # Help
 
 # Troubleshooting
@@ -2162,10 +2179,14 @@ That starts `.github/workflows/release.yml`: it runs the tests, uploads the pack
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...main>)
+
+## [0.2.3](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...v0.2.3>) - 2026-12-30
 
 ### Changed
 
+- `storyboard` notices sudden changes that are too weak to count as a new scene, such as a cut between two dark pictures. It uses half of its spare pictures for them, and lists the parts it has no picture of in the new field `skipped`. Before, it left them out without saying so. In a test with a card on screen for 0.4 seconds, Claude found it in 20 of 20 runs instead of 11 of 20.
+- The `watch_video` prompt and the `watch-video` skill tell the agent to look at the `skipped` parts.
 - README and docs home: two short clips with real footage show an agent finding a moment in a video and steadying a shaky one.
 
 ## [0.2.2](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2>) - 2026-12-27

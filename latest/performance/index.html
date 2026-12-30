@@ -1234,6 +1234,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#finding-something-short" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Finding something short
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1488,6 +1499,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#finding-something-short" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Finding something short
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1627,6 +1649,47 @@
 </tr>
 </tbody>
 </table>
+<h2 id="finding-something-short">Finding something short<a class="headerlink" href="#finding-something-short" title="Permanent link">&para;</a></h2>
+<p>Does an agent notice a card that is on screen for a moment? Measured on 2026-12-30 with Claude Code and Sonnet, 10 runs for each row. Every run asks <em>"Watch media/clip.mp4 and tell me what happens in it."</em> The clip is 56 seconds of title slides, with the card at a different time in each run.</p>
+<table>
+<thead>
+<tr>
+<th>Card on screen</th>
+<th>Version</th>
+<th>Without the skill</th>
+<th>With the <code>watch-video</code> skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.2 seconds</td>
+<td>0.2.2</td>
+<td>10 of 10</td>
+<td>10 of 10</td>
+</tr>
+<tr>
+<td>1.2 seconds</td>
+<td>0.2.3</td>
+<td>10 of 10</td>
+<td>10 of 10</td>
+</tr>
+<tr>
+<td>0.4 seconds</td>
+<td>0.2.2</td>
+<td>6 of 10</td>
+<td>5 of 10</td>
+</tr>
+<tr>
+<td>0.4 seconds</td>
+<td>0.2.3</td>
+<td>10 of 10</td>
+<td>10 of 10</td>
+</tr>
+</tbody>
+</table>
+<p>In 0.2.2 the agent took a picture every second, which catches a 0.4-second card about half the time. Since 0.2.3, <code>storyboard</code> puts pictures on sudden changes and lists the parts it has no picture of. A run cost $0.04 to $0.07, the same before and after.</p>
+<p>These are plain generated slides and one model, so expect less from real footage. Something small or gradual, such as a line of text fading in, does not count as a sudden change and can still be missed.</p>
+<p>Run <a href="https://github.com/abhiTronix/fast-mcp-gears/blob/main/benchmarks/agent_eval.py"><code>benchmarks/agent_eval.py</code></a> for your own numbers. It needs a logged-in Claude Code and costs money.</p>
 
 
 

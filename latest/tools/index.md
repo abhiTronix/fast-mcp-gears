@@ -76,7 +76,7 @@ On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-g
 
   ---
 
-  Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes.
+  Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes and of the parts it has no picture of.
 
   *read-only · idempotent · open world*
 - [`capture_screenshot`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#capture_screenshot>)
