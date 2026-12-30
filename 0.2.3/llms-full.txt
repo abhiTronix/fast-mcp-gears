@@ -1,0 +1,2271 @@
+# Fast MCP Gears
+
+> Video tools for AI agents: watch, edit, package and stream video from any MCP client. Fast, local, no cloud.
+
+# Get started
+
+![](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/icon.png>)
+
+43 tools · 4 prompts · Apache-2.0
+
+# Video tools for AI agents.
+
+Let Claude Code, Codex, Cursor and other agents watch, edit, package and stream video through MCP. **Fast, local, no cloud.**
+
+Install the plugin
+
+```text
+/plugin marketplace add abhiTronix/fast-mcp-gears
+/plugin install gears@fast-mcp-gears
+```
+
+It asks for your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/claude-code/index.md>)
+
+```sh
+codex plugin marketplace add abhiTronix/fast-mcp-gears
+codex plugin add gears@fast-mcp-gears
+```
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
+[Install in VS Code](<https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears>)
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
+```sh
+git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears "$HOME/.cursor/plugins/local/gears"
+```
+
+First set `FMM_ROOTS` to your media folder: [all steps](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>)
+
+[Browse the tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/index.md>)
+
+Also works with any MCP client
+
+Copilot CLI · Claude Desktop · ChatGPT desktop · and more
+
+See it work
+
+## A real session, real output.
+
+![A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system\_info, probe\_media, storyboard, stabilize\_video and extract\_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/session.gif>)
+
+- **Watch a video**
+
+  Asked when the rocket lifts off, Claude looks at 16 moments in one image, then closer, and answers.[^/fast-mcp-gears/latest/#rocket]
+- **Fix shaky footage**
+
+  One sentence to Claude, and 70% less shake, measured on this 7-second clip.[^/fast-mcp-gears/latest/#bike]
+- **Make it streamable**
+
+  A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p.
+- **Watch it live**
+
+  The same source on a live web page over MJPEG, then over WebRTC.
+
+01 · Prompts
+
+## One prompt per job. The tools chain themselves.
+
+A prompt is a short recipe: the agent probes the source first, then calls the tools in order. Clients show prompts as commands or in a menu; each one is offered when the groups it needs are on. The plugin also brings a [skill](<https://abhitronix.github.io/fast-mcp-gears/latest/prompts/index.md#skill>), so the agent can watch a video this way without you picking a prompt.
+
+| Prompt | Arguments | Needs the groups | What it does |
+| --- | --- | --- | --- |
+| `watch_video` | `source` | `frames`, `inspect` | Watch a video and summarise it. |
+| `fix_shaky_footage` | `source` | `edit`, `frames`, `inspect` | Stabilize a shaky video, choosing the best method on a short sample. |
+| `make_streamable` | `source`, `platform` | `edit`, `inspect` | Package a video for adaptive streaming (DASH or HLS). |
+| `go_live` | `source`, `destination` | `inspect`, `live` | Check a live source and broadcast it to a streaming server. |
+
+02 · The tools
+
+## 43 tools in seven groups.
+
+Three groups are on by default; live sources, web servers, NetGear and raw FFmpeg are off until you turn them on.
+
+- frames
+
+  **Watch and summarise**
+
+  A storyboard puts a whole video in one image of its scenes, the cheapest way for a model to see it.
+
+  `storyboard` · `grab_frame` · `analyze_video`
+- edit
+
+  **Cut, convert and fix**
+
+  Trim, transcode with GPU encoding where it works, make GIFs, swap audio, add a watermark, put videos side by side.
+
+  `trim_video` · `transcode_video` · `compose_videos`
+- edit
+
+  **Remove camera shake**
+
+  With VidGear's stabilizers or FFmpeg's vid.stab, keeping the sound in sync.
+
+  `stabilize_video`
+- edit · serve
+
+  **Make it streamable**
+
+  Package a video as DASH or HLS in several resolutions, and serve it to a player.
+
+  `package_adaptive_stream` · `serve_directory`
+- live
+
+  **Record or broadcast**
+
+  A camera, a screen or a stream, to a file or to an RTMP, RTSP or SRT server.
+
+  `start_recording` · `record_screen` · `start_restream`
+- serve · network
+
+  **Watch live, anywhere**
+
+  A live picture in a browser over MJPEG or WebRTC, or on another machine with NetGear.
+
+  `start_preview_server` · `start_webrtc_server` · `start_netgear_sender`
+
+03 · Why it works
+
+## Agents take the shortest path. The server keeps it safe.
+
+Every call is checked before FFmpeg runs, and results come back as files and images the agent can look at.
+
+- Safe by default
+
+  **Only the folders you name**
+
+  Inputs stay inside `FMM_ROOTS`, private addresses are refused, outputs never replace a file unless asked. Devices and raw FFmpeg are off until you allow them. [Safety](<https://abhitronix.github.io/fast-mcp-gears/latest/safety/index.md>)
+- Typed, not raw
+
+  **No command lines to get wrong**
+
+  Scale, crop, rotate, text and the other filters are a typed list, validated and escaped by one compiler. Only the `expert` group takes raw FFmpeg options.
+- Long jobs
+
+  **Edits that outlive a call**
+
+  A long edit reports progress, then hands back a session to check on later. A failed or cancelled job leaves no partial file. [How tools work](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md>)
+- Made to be seen
+
+  **Results the model can check**
+
+  Frames and storyboards come back as images, so the agent can look at what it made before it says it is done.
+
+## Give your agent eyes for video.
+
+Fast MCP Gears is licensed under [Apache-2.0](<https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE>). It builds on [VidGear](<https://github.com/abhiTronix/vidgear>), [DeFFcode](<https://github.com/abhiTronix/deffcode>), FFmpeg and the [MCP Python SDK](<https://github.com/modelcontextprotocol/python-sdk>): see [what powers the tools](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#what-powers-the-tools>).
+
+[^/fast-mcp-gears/latest/#rocket]: Rocket footage: NASA (Artemis I), shortened to 32 seconds.
+
+[^/fast-mcp-gears/latest/#bike]: Bike footage, edited: [Sunset Trail, Southern California](<https://www.youtube.com/watch?v=z-vdANxEQeg>) by Ben Goyette, [Creative Commons Attribution](<https://support.google.com/youtube/answer/2797468>).
+
+# Get started
+
+![Fast MCP Gears: video tools for AI agents](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/banner.webp>)
+
+You need [**FFmpeg 5.1 or newer**](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>) and either [uv](<https://docs.astral.sh/uv/>) or Python 3.11 or newer. [Docker](<https://abhitronix.github.io/fast-mcp-gears/latest/install/docker/index.md>) brings its own Python and FFmpeg.
+
+On Windows, run the commands in PowerShell, not in Command Prompt.
+
+## Set up your client
+
+The repository is a Claude Code plugin; you do not clone or install anything. In a Claude Code session:
+
+```text
+/plugin marketplace add abhiTronix/fast-mcp-gears
+/plugin install gears@fast-mcp-gears
+```
+
+The first start installs the dependencies and takes a few minutes; `/mcp` may show the server as failed until it ends. [Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/claude-code/index.md>)
+
+Set the environment variable `FMM_ROOTS` to your media folder and run `uvx fast-mcp-gears` once to download the server. Then install the plugin, for example in Codex:
+
+```sh
+codex plugin marketplace add abhiTronix/fast-mcp-gears
+codex plugin add gears@fast-mcp-gears
+```
+
+[Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>), with the link for VS Code and the command for Cursor.
+
+For Copilot CLI, Claude Desktop or the ChatGPT desktop app, or to use Codex, VS Code or Cursor without the plugin, add the server as a command. uv downloads it on the first start. For example Codex:
+
+```sh
+codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
+```
+
+[Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md>), with pip and the JSON for each client.
+
+Start the server yourself, so several clients can share it and jobs go on without one:
+
+```sh
+export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
+FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 uvx fast-mcp-gears
+```
+
+```powershell
+$env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+$env:FMM_ROOTS = "C:\path\to\media"
+$env:FMM_HTTP_PORT = "8765"
+uvx fast-mcp-gears
+```
+
+Connect a client to `http://127.0.0.1:8765/mcp` with that token. [Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>)
+
+Pull the image, then run it over HTTP or as a client's command:
+
+```sh
+docker pull ghcr.io/abhitronix/fast-mcp-gears
+```
+
+[Full guide](<https://abhitronix.github.io/fast-mcp-gears/latest/install/docker/index.md>)
+
+## Your first five minutes
+
+1. **Check the setup.** Ask *"Run system\_info and tell me what works."* `system_info` reports FFmpeg, the groups that are on and the encoders that work.
+2. **Watch a video.** Ask *"Look at holiday.mp4 and tell me what happens in it."* The agent looks at a storyboard of its scenes.
+3. **Edit it.** Ask *"Trim the first 10 seconds and make a GIF of the rest."* Results go to `FMM_OUTPUT_DIR`.
+4. **Turn on more.** Live sources, web servers and NetGear are off by default: see [the groups](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/index.md>) and [Configuration](<https://abhitronix.github.io/fast-mcp-gears/latest/configuration/index.md>).
+
+## Next
+
+- [**Tools**](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/index.md>)
+
+  ---
+
+  Every tool by group, and what it needs.
+- [**Configuration**](<https://abhitronix.github.io/fast-mcp-gears/latest/configuration/index.md>)
+
+  ---
+
+  The `FMM_*` environment variables.
+- [**Safety**](<https://abhitronix.github.io/fast-mcp-gears/latest/safety/index.md>)
+
+  ---
+
+  What the server allows and refuses, and why.
+- [**Troubleshooting**](<https://abhitronix.github.io/fast-mcp-gears/latest/troubleshooting/index.md>)
+
+  ---
+
+  Windows, WSL, FFmpeg builds and common errors.
+
+# Install FFmpeg
+
+The tools run on FFmpeg **5.1 or newer**. The server takes the `ffmpeg` on `PATH`, or the one [`FMM_FFMPEG`](<#use-a-specific-ffmpeg>) names, and does not start without one. The [Docker image](<https://abhitronix.github.io/fast-mcp-gears/latest/install/docker/index.md>) brings its own.
+
+| Distribution | Command |
+| --- | --- |
+| Debian 12 or newer, Ubuntu 24.04 or newer | `sudo apt install ffmpeg` |
+| Arch Linux | `sudo pacman -S ffmpeg` |
+| Fedora | Turn on [RPM Fusion](<https://rpmfusion.org/Configuration>), then `sudo dnf install ffmpeg --allowerasing` |
+
+Ubuntu 22.04 has FFmpeg 4.4, which is too old. Fedora's own `ffmpeg-free` has no `libx264`, the H.264 encoder many tools use. Take a [ready-made build](<#use-a-specific-ffmpeg>) or the Docker image instead.
+
+With [Homebrew](<https://brew.sh>):
+
+```sh
+brew install ffmpeg
+```
+
+This build has no libvidstab and no libfreetype, so `stabilize_video` with `mode="vidstab"` and the `text` filter do not work. `ffmpeg-full` has both, but Homebrew does not put it on `PATH`. Install it and set `FMM_FFMPEG` to the path the second command prints:
+
+```sh
+brew install ffmpeg-full
+echo "$(brew --prefix ffmpeg-full)/bin/ffmpeg"
+```
+
+With one of these package managers. WinGet's build can encode AV1 on the CPU; Chocolatey's cannot, because it has no `libsvtav1`.
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+```powershell
+choco install ffmpeg
+```
+
+```powershell
+scoop install ffmpeg
+```
+
+Then open a new terminal and restart your MCP client, so that they see the new `PATH`.
+
+## Check it
+
+```sh
+ffmpeg -version
+```
+
+The first line shows the version. Once the server runs, ask your agent to *"run system\_info"*: it reports the FFmpeg in use and the encoders that work. `list_ffmpeg_capabilities` shows which filters and codecs your build has; [some tools need a library](<https://abhitronix.github.io/fast-mcp-gears/latest/troubleshooting/index.md#ffmpeg-builds>) that not every build includes.
+
+## Use a specific FFmpeg
+
+Set `FMM_FFMPEG` to the binary, or to the folder that holds it:
+
+```json
+"env": {
+  "FMM_ROOTS": "/path/to/media",
+  "FMM_FFMPEG": "/path/to/ffmpeg/bin/ffmpeg"
+}
+```
+
+Do this when:
+
+- **Your distribution's FFmpeg is too old or lacks a library.** Download a ready-made build: [BtbN's builds](<https://github.com/BtbN/FFmpeg-Builds/releases>) for Linux and Windows (take a `gpl` one), or another from [ffmpeg.org](<https://ffmpeg.org/download.html>).
+- **FFmpeg works in your terminal, but the server reports `No working FFmpeg found`.** A desktop app may not see your shell's `PATH`, which is common on macOS. `which ffmpeg` prints the path to use, on Windows `where.exe ffmpeg`.
+
+# Claude Code plugin
+
+The repository is also a Claude Code plugin and its own marketplace. It needs [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>); you do not clone or install anything yourself. On Windows it also needs [Git for Windows](<https://git-scm.com/downloads/win>), whose Git Bash runs the first install.
+
+> [!NOTE]
+>
+> **Codex, VS Code and Cursor**
+>
+> They can install the plugin too, but have no [options](<#plugin-options>) to fill in: they read the media folder from the environment. See [Install as a plugin](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>).
+
+## Install the plugin
+
+```text
+/plugin marketplace add abhiTronix/fast-mcp-gears
+/plugin install gears@fast-mcp-gears
+```
+
+```sh
+claude plugin install gears --marketplace abhiTronix/fast-mcp-gears --config media_roots=/path/to/media
+```
+
+## Plugin options
+
+The plugin asks for these settings. Each one sets the variable described in [Configuration](<https://abhitronix.github.io/fast-mcp-gears/latest/configuration/index.md>). Change them later with `/plugin configure gears@fast-mcp-gears`.
+
+| Option | Default | Sets |
+| --- | --- | --- |
+| `media_roots` | (required) | `FMM_ROOTS` |
+| `toolsets` | `inspect,frames,edit` | `FMM_TOOLSETS` |
+| `allow_devices` | `false` | `FMM_ALLOW_DEVICES` |
+| `allow_private_urls` | `false` | `FMM_ALLOW_PRIVATE_URLS` |
+
+## First start
+
+The first session installs the server's locked dependencies, which can take several minutes. Claude Code holds your first prompt until the install ends; press <kbd class="key-escape">Esc</kbd> to take the prompt back.
+
+> [!WARNING]
+>
+> **The server shows as failed the first time**
+>
+> Claude Code's 30-second MCP startup limit usually passes before the install ends, so `/mcp` shows the `gears` server as failed. When the plugin reports that its dependencies are installed, run:
+>
+> ```text
+> /mcp reconnect plugin:gears:gears
+> ```
+
+Later sessions connect on their own.
+
+The Claude Desktop app does not load plugins in WSL sessions; use [`claude mcp add`](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#claude-code-without-the-plugin>) there.
+
+# Other MCP clients
+
+The server speaks MCP over stdio, or [over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>). Install it first, then use the command that matches how you installed it.
+
+## Install
+
+```sh
+uvx fast-mcp-gears
+```
+
+There is nothing to install: `uvx` downloads the server and its dependencies on the first run, then starts it. Run it once yourself: on a slow connection the download can take a minute or two, and a client may give up before it ends. When it stops printing, or prints nothing at all, it is waiting for a client: press Ctrl+C.
+
+`uvx` keeps using the version it has. Run `uvx fast-mcp-gears@latest` once to get a newer one.
+
+```sh
+pip install fast-mcp-gears
+```
+
+Run it inside a virtual environment.
+
+Then connect your client with one of the commands below. With pip, use the full path to the virtual environment's Python, because clients do not activate it: `/path/to/venv/bin/python`, on Windows `C:\path\to\venv\Scripts\python.exe`. In file names, `~` is your home folder, on Windows `%USERPROFILE%`.
+
+### The `live` extra
+
+`start_webrtc_server` and `start_netgear_async` also need the `live` extra: use `uvx --from "fast-mcp-gears[live]" fast-mcp-gears` as the command, or `pip install "fast-mcp-gears[live]"`. The Claude Code plugin includes it.
+
+## Claude Code without the plugin
+
+```sh
+claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
+```
+
+```sh
+claude mcp add fast-mcp-gears -e FMM_ROOTS=/path/to/media -- /path/to/venv/bin/python -m fast_mcp_gears
+```
+
+## Codex
+
+The Codex CLI, its IDE extension and the ChatGPT desktop app share one configuration.
+
+```sh
+codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- uvx fast-mcp-gears
+```
+
+```sh
+codex mcp add fast-mcp-gears --env FMM_ROOTS=/path/to/media -- /path/to/venv/bin/python -m fast_mcp_gears
+```
+
+Then add two lines to its entry in `~/.codex/config.toml`. By default Codex gives a server 10 seconds to start and a tool call 60 seconds to finish, but a call here may wait for its job up to `FMM_MAX_SYNC_SECONDS` (120):
+
+```toml
+[mcp_servers.fast-mcp-gears]
+# keep the command and args lines that are already here
+startup_timeout_sec = 60
+tool_timeout_sec = 180
+```
+
+## Install as a plugin
+
+Codex, VS Code and Cursor can also install this repository as a plugin. You need [uv](<https://docs.astral.sh/uv/>) and [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>). The commands on the rest of this page do the same job and let you write the media folder into the client's settings, so use them if you do not want to set an environment variable.
+
+**1\. Set your media folder.** The plugin has no settings of its own; it reads the `FMM_ROOTS` environment variable and does not start without it.
+
+Add this line to your shell profile, such as `~/.bashrc` or `~/.zshrc`:
+
+```sh
+export FMM_ROOTS=/path/to/media
+```
+
+Open a new terminal and start the client from it. A client opened from the desktop may not see variables set in a shell profile.
+
+```powershell
+setx FMM_ROOTS "C:\path\to\media"
+```
+
+Leave out a `\` at the end of the folder: `setx` would save a wrong path. Then close the client and open it again; a terminal that is already open does not see the new value either.
+
+**2\. Download the server.** Run `uvx fast-mcp-gears` once, as in [Install](<#install>).
+
+**3\. Install the plugin.**
+
+```sh
+codex plugin marketplace add abhiTronix/fast-mcp-gears
+codex plugin add gears@fast-mcp-gears
+```
+
+Open [**Install in VS Code**](<https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3DabhiTronix%252Ffast-mcp-gears%26plugin%3Dgears>). VS Code asks where to install the plugin; **Copilot** and **VS Code** both work. Then confirm the installation, and trust the plugin if VS Code asks.
+
+The link needs a local window: it does not work in one connected to WSL, SSH or a container. To install without the link, open the Agent Customizations editor, select **Plugins**, then the **\+** next to **User**, and enter `https://github.com/abhiTronix/fast-mcp-gears`.
+
+Clone the repository into Cursor's folder for local plugins, then restart Cursor:
+
+```sh
+git clone --depth 1 https://github.com/abhiTronix/fast-mcp-gears "$HOME/.cursor/plugins/local/gears"
+```
+
+Other [settings](<https://abhitronix.github.io/fast-mcp-gears/latest/configuration/index.md>) work the same way. Codex passes on only `FMM_ROOTS`, `FMM_OUTPUT_DIR`, `FMM_FFMPEG`, `FMM_TOOLSETS`, `FMM_ALLOW_DEVICES` and `FMM_ALLOW_PRIVATE_URLS`. The plugin does not include [the `live` extra](<#the-live-extra>) in these clients.
+
+## Clients configured with JSON
+
+Put the server into the client's file:
+
+| Client | File |
+| --- | --- |
+| VS Code (Copilot) and Copilot CLI | `~/.copilot/mcp-config.json`, or `.mcp.json` in the workspace folder |
+| Cursor | `~/.cursor/mcp.json`, or `.cursor/mcp.json` in the project |
+| Claude Desktop | `claude_desktop_config.json`, opened from **Settings → Developer → Edit Config** |
+
+```json
+{
+  "mcpServers": {
+    "fast-mcp-gears": {
+      "command": "uvx",
+      "args": ["fast-mcp-gears"],
+      "env": { "FMM_ROOTS": "/path/to/media" }
+    }
+  }
+}
+```
+
+```json
+{
+  "mcpServers": {
+    "fast-mcp-gears": {
+      "command": "/path/to/venv/bin/python",
+      "args": ["-m", "fast_mcp_gears"],
+      "env": { "FMM_ROOTS": "/path/to/media" }
+    }
+  }
+}
+```
+
+On Windows, double each backslash in JSON: `C:\\path\\to\\media`.
+
+# Over HTTP
+
+Over stdio, the client starts the server and all jobs end with it. Over HTTP you start the server yourself: several clients can share it, and jobs go on while no client is connected.
+
+1. Start the server with a port and a token.
+
+   ```sh
+   export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
+   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 uvx fast-mcp-gears
+   ```
+
+   ```powershell
+   $env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+   $env:FMM_ROOTS = "C:\path\to\media"
+   $env:FMM_HTTP_PORT = "8765"
+   uvx fast-mcp-gears
+   ```
+
+   ```sh
+   export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
+   FMM_ROOTS=/path/to/media FMM_HTTP_PORT=8765 /path/to/venv/bin/python -m fast_mcp_gears
+   ```
+
+   ```powershell
+   $env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+   $env:FMM_ROOTS = "C:\path\to\media"
+   $env:FMM_HTTP_PORT = "8765"
+   C:\path\to\venv\Scripts\python.exe -m fast_mcp_gears
+   ```
+2. Connect a client to `http://127.0.0.1:8765/mcp` with that token. For Claude Code, in a terminal where `FMM_HTTP_TOKEN` is set to it:
+
+   ```sh
+   claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp --header "Authorization: Bearer $FMM_HTTP_TOKEN"
+   ```
+
+   ```powershell
+   claude mcp add --transport http fast-mcp-gears http://127.0.0.1:8765/mcp --header "Authorization: Bearer $env:FMM_HTTP_TOKEN"
+   ```
+
+## Results after the connection ends
+
+To read a result later, start the job with `background=true`, keep its `session_id`, and call `get_session` with the same token. A job without `background=true` stops when its call is cancelled or its connection breaks.
+
+## Several users
+
+`FMM_HTTP_TOKEN` takes several tokens, separated by commas. Each one is a separate user who cannot see or close the sessions of the others. Files are shared: every user can read the media folders and all outputs.
+
+> [!WARNING]
+>
+> **No TLS**
+>
+> The server has no TLS, so a token sent over a network can be read on the way. Keep the default address `127.0.0.1`, or put an HTTPS reverse proxy or an SSH tunnel in front. With any other `FMM_BIND_HOST`, the server does not start over HTTP without a token.
+
+Pages on `localhost` count as this site whatever their port, so without a token a page from another local web app can reach the server. Set a token when you run untrusted local web apps. More in [Safety](<https://abhitronix.github.io/fast-mcp-gears/latest/safety/index.md>).
+
+# Docker
+
+The image holds Python, FFmpeg and the server, for work that should go on without you: a script, a scheduled task or an agent starts a job, and anyone with the token collects it later. It is published for amd64 and arm64:
+
+```sh
+docker pull ghcr.io/abhitronix/fast-mcp-gears
+```
+
+Without a tag you get the latest release. Add one, such as `:0.2.2`, to stay on a version.
+
+Media is mounted read-only at `/media` and results go to `/output`. On Linux, `--user` makes the files belong to you; Docker Desktop on Windows does not need it. Create the output folder first, or Docker makes it as root.
+
+## In the background, over HTTP
+
+```sh
+export FMM_HTTP_TOKEN="$(openssl rand -hex 32)"
+docker run -d --name fast-mcp-gears --init --restart unless-stopped --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 -v /path/to/media:/media:ro -v /path/to/output:/output -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN ghcr.io/abhitronix/fast-mcp-gears
+```
+
+```powershell
+$env:FMM_HTTP_TOKEN = [guid]::NewGuid().ToString("N")
+docker run -d --name fast-mcp-gears --init --restart unless-stopped -p 127.0.0.1:8765:8765 -v C:\path\to\media:/media:ro -v C:\path\to\output:/output -e FMM_HTTP_PORT=8765 -e FMM_HTTP_TOKEN ghcr.io/abhitronix/fast-mcp-gears
+```
+
+Connect a client to `http://127.0.0.1:8765/mcp` with the token, as in [Over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>), and start jobs with `background=true`. `docker stop` ends running jobs without leaving partial files, but jobs and results live in memory: after a restart only the finished files are there.
+
+## For one client, over stdio
+
+Use `docker` as the command. The container and its jobs end with the client.
+
+```json
+{
+  "mcpServers": {
+    "fast-mcp-gears": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--init", "-v", "/path/to/media:/media:ro", "-v", "/path/to/output:/output", "ghcr.io/abhitronix/fast-mcp-gears"]
+    }
+  }
+}
+```
+
+The container runs as user 1000; add `--user` as above if yours is another one.
+
+## What differs from a local install
+
+- **Settings:** pass any variable from [Configuration](<https://abhitronix.github.io/fast-mcp-gears/latest/configuration/index.md>) with `-e`. The image sets `FMM_MAX_JOBS=2`, because the server cannot see a limit set with `--cpus`; raise it to suit.
+- **Devices:** there is no camera, screen or microphone in the container, and their tools are off. Network sources work; cameras in your own network need `FMM_ALLOW_PRIVATE_URLS=1`.
+- **Not included:** GPU encoding, and the `live` extra for WebRTC and `NetGear_Async`.
+
+# Tools
+
+# Tools
+
+Tools come in groups. `FMM_TOOLSETS` names the groups the server registers; the [Claude Code plugin](<https://abhitronix.github.io/fast-mcp-gears/latest/install/claude-code/index.md#plugin-options>) sets it with its `toolsets` option. The default setup has 24 tools; with every group and devices on there are 43.
+
+Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEVICES=1`, and the `expert` group only with `FMM_ALLOW_RAW_FFMPEG=1`. New here? Read [How tools work](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md>) first.
+
+On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/inspect/index.md>)
+
+- [`system_info`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/inspect/index.md#system_info>)
+
+  ---
+
+  Report versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and its build flags, which video encoders really work here (hardware and driver included), optional backends, display availability, enabled toolsets, readable roots, the output directory and limits.
+
+  *read-only · idempotent*
+- [`list_ffmpeg_capabilities`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/inspect/index.md#list_ffmpeg_capabilities>)
+
+  ---
+
+  List what this FFmpeg build supports: video `encoders`, video `decoders`, `demuxers`, `pixfmts` (with bits per pixel), `protocols`, `hwaccels` or `filters`.
+
+  *read-only · idempotent*
+- [`probe_media`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/inspect/index.md#probe_media>)
+
+  ---
+
+  Inspect a video or audio source: resolution, fps, pixel format, codec and profile, duration, frame count, bitrates, rotation, SAR/DAR, colour/HDR, field order and audio.
+
+  *read-only · idempotent · open world*
+- [`list_capture_devices`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/inspect/index.md#list_capture_devices>)
+
+  ---
+
+  List cameras (with the index to capture from) and monitors (index 0 = all monitors; Windows captures only one at a time).
+
+  *read-only · idempotent*
+
+On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md>)
+
+- [`grab_frame`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#grab_frame>)
+
+  ---
+
+  See one frame of a video at `at_sec` seconds, as an image.
+
+  *read-only · idempotent · open world*
+- [`extract_frames`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#extract_frames>)
+
+  ---
+
+  See several moments of a video.
+
+  *read-only · idempotent · open world*
+- [`extract_keyframes`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#extract_keyframes>)
+
+  ---
+
+  See the first `limit` keyframes after `start`, with their timestamps.
+
+  *read-only · idempotent · open world*
+- [`frame_timeline`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#frame_timeline>)
+
+  ---
+
+  List single frames with timestamp, type (I/P/B) and keyframe flag, one page at a time.
+
+  *read-only · idempotent · open world*
+- [`analyze_video`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#analyze_video>)
+
+  ---
+
+  Measure a whole video: scene cuts, black and frozen parts, variable frame rate, and GOP structure (keyframe distance, I/P/B counts).
+
+  *read-only · idempotent · open world*
+- [`storyboard`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#storyboard>)
+
+  ---
+
+  Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes and of the parts it has no picture of.
+
+  *read-only · idempotent · open world*
+- [`capture_screenshot`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#capture_screenshot>)
+
+  ---
+
+  Take a screenshot of a monitor, or a region of it, as an image.
+
+  *read-only · idempotent · needs devices*
+- [`capture_camera_snapshot`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/index.md#capture_camera_snapshot>)
+
+  ---
+
+  Take one picture with a camera.
+
+  *read-only · idempotent · needs devices*
+
+On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md>)
+
+- [`trim_video`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#trim_video>)
+
+  ---
+
+  Cut \[start, end) seconds out of a video.
+
+  *destructive · open world*
+- [`video_to_gif`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#video_to_gif>)
+
+  ---
+
+  Make an animated GIF (looping, palette-optimised) from part of a video.
+
+  *destructive · open world*
+- [`generate_test_video`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#generate_test_video>)
+
+  ---
+
+  Generate a synthetic H.264 test video from an FFmpeg pattern, optionally with a tone.
+
+  *destructive*
+- [`extract_audio`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#extract_audio>)
+
+  ---
+
+  Extract the audio track of a video.
+
+  *destructive · open world*
+- [`replace_audio`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#replace_audio>)
+
+  ---
+
+  Replace a video's audio with another track.
+
+  *destructive · open world*
+- [`images_to_video`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#images_to_video>)
+
+  ---
+
+  Turn an image sequence, or a single still, into an H.264 video.
+
+  *destructive*
+- [`transcode_video`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#transcode_video>)
+
+  ---
+
+  Convert a video: codec, quality or bitrate, container, audio, and typed `filters` (scale, crop, fps, deinterlace, text, ...).
+
+  *destructive · open world*
+- [`stabilize_video`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#stabilize_video>)
+
+  ---
+
+  Remove camera shake (H.264/AAC output, audio kept in sync).
+
+  *destructive · open world*
+- [`compose_videos`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#compose_videos>)
+
+  ---
+
+  Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or joined with crossfades.
+
+  *destructive · open world*
+- [`add_watermark`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#add_watermark>)
+
+  ---
+
+  Put a logo over a whole video.
+
+  *destructive · open world*
+- [`package_adaptive_stream`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#package_adaptive_stream>)
+
+  ---
+
+  Package a video file for adaptive streaming: a DASH or HLS manifest plus H.264/AAC segments, in one or more resolutions (`ladder`).
+
+  *destructive*
+
+Off by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md>)
+
+- [`open_source`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md#open_source>)
+
+  ---
+
+  Open a live source (stream, camera, screen, or a file played at normal speed) and keep it open.
+
+  *open world*
+- [`read_frames`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md#read_frames>)
+
+  ---
+
+  See what an open source shows right now: its newest frame, or `count` frames from now on.
+
+  *read-only · open world*
+- [`start_recording`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md#start_recording>)
+
+  ---
+
+  Record a live stream (with its audio) or an open\_source session to a file.
+
+  *destructive · open world*
+- [`monitor_stream`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md#monitor_stream>)
+
+  ---
+
+  Watch a stream for some time and report its health: real frame rate, stalls, drops, and black or frozen picture, plus the last frame.
+
+  *read-only · idempotent · open world*
+- [`start_restream`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md#start_restream>)
+
+  ---
+
+  Broadcast a source or an open\_source session to a streaming server (YouTube, Twitch, or your own).
+
+  *destructive · open world*
+- [`start_live_adaptive_stream`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md#start_live_adaptive_stream>)
+
+  ---
+
+  Turn a source or an open\_source session into a live HLS or DASH stream: a folder that always holds the last few segments.
+
+  *destructive · open world*
+- [`record_screen`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md#record_screen>)
+
+  ---
+
+  Record a monitor, or a region of it, to an H.264 file, optionally with a microphone.
+
+  *destructive · needs devices*
+- [`start_virtual_camera`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/index.md#start_virtual_camera>)
+
+  ---
+
+  Show an open\_source session as a camera that other programs on this Linux machine can use, such as a video call.
+
+  *destructive · needs devices*
+
+Off by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/serve/index.md>)
+
+- [`serve_directory`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/serve/index.md#serve_directory>)
+
+  ---
+
+  Serve a folder of the output directory over HTTP, so that a player can open a DASH or HLS stream.
+
+  *open world*
+- [`start_preview_server`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/serve/index.md#start_preview_server>)
+
+  ---
+
+  Show a live picture on a web page (WebGear).
+
+  *open world*
+- [`start_webrtc_server`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/serve/index.md#start_webrtc_server>)
+
+  ---
+
+  Show an open\_source session on a web page over WebRTC: less delay and far less bandwidth than start\_preview\_server, for several viewers.
+
+  *open world*
+
+Off by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/network/index.md>)
+
+- [`start_netgear_sender`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/network/index.md#start_netgear_sender>)
+
+  ---
+
+  Send an open\_source session's pictures to a NetGear receiver on another machine: this server's start\_netgear\_receiver, or any VidGear program.
+
+  *destructive · open world*
+- [`start_netgear_receiver`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/network/index.md#start_netgear_receiver>)
+
+  ---
+
+  Listen for the pictures of a NetGear sender, or of several as one grid.
+
+  *open world*
+- [`start_netgear_async`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/network/index.md#start_netgear_async>)
+
+  ---
+
+  Send or receive pictures like start\_netgear\_sender and start\_netgear\_receiver, for programs that use VidGear's NetGear\_Async (0.3.8 or newer), which speaks another format.
+
+  *destructive · open world*
+- [`generate_netgear_keys`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/network/index.md#generate_netgear_keys>)
+
+  ---
+
+  Make the key pairs for NetGear's secure modes, or show which ones this machine has.
+
+  *destructive*
+
+Off by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/expert/index.md>)
+
+- [`run_ffmpeg`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/expert/index.md#run_ffmpeg>)
+
+  ---
+
+  Run FFmpeg with your own options, for what the other tools cannot do.
+
+  *destructive · open world*
+- [`decode_custom`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/expert/index.md#decode_custom>)
+
+  ---
+
+  See the first pictures that your own FFmpeg filter graph makes, without writing a file.
+
+  *read-only · idempotent · open world*
+
+Always on. [Details and parameters](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md>)
+
+- [`get_session`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#get_session>)
+
+  ---
+
+  Check on a long-running job or live session: status, progress, and the result (file links, images, live numbers).
+
+  *read-only · idempotent*
+- [`list_sessions`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#list_sessions>)
+
+  ---
+
+  List live sessions and queued, running and recently finished jobs.
+
+  *read-only · idempotent*
+- [`close_session`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#close_session>)
+
+  ---
+
+  End a live session, cancel a job, or drop a finished one, and return its final state.
+
+  *idempotent*
+
+# How tools work
+
+Some things work the same for every tool: where they read and write, how long jobs and live sessions run, and how to read the reference pages.
+
+## What powers the tools
+
+![Your agent calls Fast MCP Gears over stdio or HTTP; the server runs each call through DeFFcode, VidGear or OpenCV, which drive FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/how-it-works.webp>)
+
+Your agent sends a tool call; the server checks it, runs it and sends back files, images or a session to watch. The work itself is done by open-source libraries:
+
+| Library | What it does here |
+| --- | --- |
+| [MCP Python SDK](<https://github.com/modelcontextprotocol/python-sdk>) | Speaks MCP to your agent, over stdio or HTTP |
+| [DeFFcode](<https://github.com/abhiTronix/deffcode>) | Probes sources and decodes frames |
+| [VidGear](<https://github.com/abhiTronix/vidgear>) | Writes and records video, packages HLS and DASH, streams, serves to browsers and stabilises |
+| [OpenCV](<https://opencv.org>) | Works on single frames: resizing, scene changes, storyboards and the images your agent sees |
+| [FFmpeg](<https://ffmpeg.org>) | Decodes, filters and encodes underneath, with hardware encoders when your machine has them |
+
+## Sources and outputs
+
+A `source` is a file under `FMM_ROOTS`, or an `http(s)`, `rtsp(s)`, `rtmp(s)` or `srt` URL. Outputs are paths relative to `FMM_OUTPUT_DIR`; a tool does not replace an existing file unless it is called with `overwrite=true`. See [Safety](<https://abhitronix.github.io/fast-mcp-gears/latest/safety/index.md>) for what is refused.
+
+## Long jobs
+
+The `edit` tools, `analyze_video` and `storyboard` report progress and return their result when they finish. A run that takes longer than `FMM_MAX_SYNC_SECONDS` keeps going and returns a `session_id` instead. The newer tools also take `background=true` to return one at once.
+
+A running job never expires; a finished one is kept for `FMM_SESSION_TTL` seconds after you last looked at it. Output appears under its final name only when it is complete, so a failed or cancelled job leaves no partial file and does not damage a file it was going to replace. Jobs stop when the server stops; [over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>) they outlive the connection.
+
+## Live sessions
+
+A live session returns its `session_id` as soon as it runs, and uses the same three session tools. `close_session` is its normal end: a recording is finished and kept, a broadcast stops, a web server goes away.
+
+A session also ends by itself when its source ends, after `max_duration` if you set one, after `FMM_MAX_LIVE_SECONDS`, or when nothing has used it for `FMM_SESSION_TTL` seconds. Recordings, broadcasts and viewers count as use of the source they read. When the server stops, recordings in progress are finished first.
+
+## How to read the reference
+
+Each group page lists the tools with the description the model reads, then a table of parameters made from the schema the server sends. *Hints* are the tool's MCP annotations, which clients use to decide when to ask you before a call: *open world* means it reaches outside this machine, such as a broadcast.
+
+## Session tools
+
+Always registered, whatever `FMM_TOOLSETS` says. The typed filter operations that several `edit` tools take follow them.
+
+### `get_session`
+
+Check on a long-running job or live session: status, progress, and the result (file links, images, live numbers). A finished session is forgotten some time after the last look (`expires_in_sec`).
+
+*Hints: read-only, idempotent.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `session_id` | string | required | session\_id returned by the tool that started the work |
+
+### `list_sessions`
+
+List live sessions and queued, running and recently finished jobs.
+
+*Hints: read-only, idempotent.*
+
+No parameters.
+
+### `close_session`
+
+End a live session, cancel a job, or drop a finished one, and return its final state. Closing a recording or stream finishes its files and keeps them; cancelling any other job removes its unfinished output.
+
+*Hints: idempotent.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `session_id` | string | required | session\_id returned by the tool that started the work |
+
+### Filters
+
+#### Crop
+
+Crop to w x h at x,y (default: centred).
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"crop"` | required |  |
+| `w` | integer, ≥ 1, ≤ 8192 | required |  |
+| `h` | integer, ≥ 1, ≤ 8192 | required |  |
+| `x` | integer, ≥ 0, ≤ 8192 | `null` |  |
+| `y` | integer, ≥ 0, ≤ 8192 | `null` |  |
+
+#### Deinterlace
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"deinterlace"` | required |  |
+
+#### Denoise
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"denoise"` | required |  |
+| `strength` | number, ≥ 0, ≤ 30 | `4.0` |  |
+
+#### Effect
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"effect"` | required |  |
+| `name` | `"jetcolor"`, `"ghosting"`, `"pixelate"`, `"bitplane"`, `"vectorscope"` | required |  |
+
+#### Eq
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"eq"` | required |  |
+| `brightness` | number, ≥ -1, ≤ 1 | `0.0` |  |
+| `contrast` | number, ≥ -1000, ≤ 1000 | `1.0` |  |
+| `saturation` | number, ≥ 0, ≤ 3 | `1.0` |  |
+
+#### Fps
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"fps"` | required |  |
+| `fps` | number, \> 0, ≤ 240 | required |  |
+
+#### Grayscale
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"grayscale"` | required |  |
+
+#### HFlip
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"hflip"` | required |  |
+
+#### Reverse
+
+Play backwards. Buffers every frame in memory: trim long inputs first.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"reverse"` | required |  |
+
+#### Rotate
+
+Rotate by any angle (frame size kept, corners filled black). Prefer `transpose` for 90° turns.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"rotate"` | required |  |
+| `deg` | number, ≥ -360, ≤ 360 | required |  |
+
+#### Scale
+
+Resize. -1 keeps aspect, -2 keeps aspect rounded to an even size.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"scale"` | required |  |
+| `w` | integer, ≥ -2, ≤ 8192 | `-2` |  |
+| `h` | integer, ≥ -2, ≤ 8192 | `-2` |  |
+
+#### Sharpen
+
+amount \> 0 sharpens, \< 0 blurs.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"sharpen"` | required |  |
+| `amount` | number, ≥ -2, ≤ 5 | `1.0` |  |
+
+#### Text
+
+Draw text (needs an FFmpeg built with libfreetype: see `list_ffmpeg_capabilities`).
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"text"` | required |  |
+| `text` | string, length ≥ 1, length ≤ 256, matching `^[^\x00-\x1f\x7f]*$` | required |  |
+| `x` | integer, ≥ 0, ≤ 8192 | `10` |  |
+| `y` | integer, ≥ 0, ≤ 8192 | `10` |  |
+| `size` | integer, ≥ 8, ≤ 256 | `24` |  |
+
+#### Transpose
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"transpose"` | required |  |
+| `dir` | `"clock"`, `"cclock"`, `"clock_flip"`, `"cclock_flip"` | `"clock"` |  |
+
+#### Trim
+
+Keep \[start, end) seconds of video and reset timestamps. Audio is not trimmed by this op.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"trim"` | required |  |
+| `start` | number, ≥ 0 | `0` |  |
+| `end` | number, \> 0 | `null` |  |
+
+#### VFlip
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `op` | `"vflip"` | required |  |
+
+# `inspect`
+
+Read-only facts about the server, its FFmpeg and your media. On by default. Call `system_info` first: it lists the readable roots, the output directory, the FFmpeg build and the enabled groups.
+
+### `system_info`
+
+Report versions (VidGear, DeFFcode, OpenCV, MCP), the FFmpeg binary and its build flags, which video encoders really work here (hardware and driver included), optional backends, display availability, enabled toolsets, readable roots, the output directory and limits. Call this first to learn what this server can do here.
+
+*Hints: read-only, idempotent.*
+
+No parameters.
+
+### `list_ffmpeg_capabilities`
+
+List what this FFmpeg build supports: video `encoders`, video `decoders`, `demuxers`, `pixfmts` (with bits per pixel), `protocols`, `hwaccels` or `filters`. `filter` keeps names containing that substring (case-insensitive). Listed means built in, not that the hardware or driver is there: see `video_encoders` in system\_info.
+
+*Hints: read-only, idempotent.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"encoders"`, `"decoders"`, `"demuxers"`, `"pixfmts"`, `"protocols"`, `"hwaccels"`, `"filters"` | required |  |
+| `filter` | string | `null` |  |
+
+### `probe_media`
+
+Inspect a video or audio source: resolution, fps, pixel format, codec and profile, duration, frame count, bitrates, rotation, SAR/DAR, colour/HDR, field order and audio. `full` adds every stream, tags, chapters and programs. `warnings` lists what needs a filter op (interlaced, anamorphic, ...).
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `detail` | `"summary"`, `"full"` | `"summary"` |  |
+
+### `list_capture_devices`
+
+List cameras (with the index to capture from) and monitors (index 0 = all monitors; Windows captures only one at a time). Capturing needs FMM\_ALLOW\_DEVICES=1 (`devices_allowed`).
+
+*Hints: read-only, idempotent.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"cameras"`, `"monitors"`, `"all"` | `"all"` |  |
+
+# `frames`
+
+Images for the model. On by default.
+
+A contact sheet costs a model far less than separate pictures, because its tiles are smaller: see [Performance](<https://abhitronix.github.io/fast-mcp-gears/latest/performance/index.md>). `storyboard` is the cheapest way for a model to watch a whole video.
+
+`capture_screenshot` and `capture_camera_snapshot` exist only with `FMM_ALLOW_DEVICES=1`.
+
+### `grab_frame`
+
+See one frame of a video at `at_sec` seconds, as an image.
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `at_sec` | number, ≥ 0 | `0` |  |
+| `max_dim` | integer, ≥ 64, ≤ 2048 | `768` | Longest side of the returned image, in pixels |
+| `save_as` | string | `null` | Also save at full size. Output file path, relative to the output directory. |
+| `overwrite` | boolean | `false` |  |
+
+### `extract_frames`
+
+See several moments of a video. Pick frames by explicit `timestamps`, one `every_sec` seconds, or `count` evenly spaced (default 9). Returned as one labelled contact sheet (default, cheapest), separate `images`, or JPEG `files` in the output directory (`return_as`).
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `timestamps` | list of (number, ≥ 0), items ≤ 64 | `null` |  |
+| `every_sec` | number, \> 0 | `null` |  |
+| `count` | integer, ≥ 1, ≤ 64 | `9` |  |
+| `return_as` | `"contact_sheet"`, `"images"`, `"files"` | `"contact_sheet"` |  |
+| `max_dim` | integer, ≥ 64, ≤ 2048 | `1024` | Longest side of the returned image, in pixels |
+| `save_dir` | string | `null` | Folder for return\_as=files, relative to the output directory |
+| `overwrite` | boolean | `false` |  |
+
+### `extract_keyframes`
+
+See the first `limit` keyframes after `start`, with their timestamps. Very fast, because nothing else is decoded; keyframes are also the points where trim\_video can cut without re-encoding.
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `start` | number, ≥ 0 | `0` | Skip to this second, to read on after a previous call |
+| `limit` | integer, ≥ 1, ≤ 64 | `16` |  |
+| `return_as` | `"contact_sheet"`, `"images"`, `"files"` | `"contact_sheet"` |  |
+| `max_dim` | integer, ≥ 64, ≤ 2048 | `1024` | Longest side of the returned image, in pixels |
+| `save_dir` | string | `null` | Folder for return\_as=files, relative to the output directory |
+| `overwrite` | boolean | `false` |  |
+
+### `frame_timeline`
+
+List single frames with timestamp, type (I/P/B) and keyframe flag, one page at a time. For a summary of a whole video use analyze\_video.
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `start` | number, ≥ 0 | `0` |  |
+| `end` | number, \> 0 | `null` |  |
+| `limit` | integer, ≥ 1, ≤ 1000 | `120` |  |
+
+### `analyze_video`
+
+Measure a whole video: scene cuts, black and frozen parts, variable frame rate, and GOP structure (keyframe distance, I/P/B counts). Numbers only; use storyboard to see the scenes.
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `checks` | list of (`"scenes"`, `"black"`, `"frozen"`, `"vfr"`, `"gop"`), items ≥ 1 | `null` | Default: all |
+| `scene_threshold` | number, \> 0, \< 1 | `0.3` | Lower finds more cuts (FFmpeg scene score) |
+| `sample_fps` | number, \> 0, ≤ 240 | `null` | Look at fewer frames per second; not possible with vfr and gop |
+| `min_range_sec` | number, \> 0 | `0.5` | Shortest black or frozen part to report |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+### `storyboard`
+
+Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes and of the parts it has no picture of. The cheapest way to understand a video, but it can miss something short; look closer with grab\_frame or extract\_frames.
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `max_tiles` | integer, ≥ 1, ≤ 36 | `16` |  |
+| `scene_threshold` | number, \> 0, \< 1 | `0.3` | Lower finds more cuts (FFmpeg scene score) |
+| `max_dim` | integer, ≥ 64, ≤ 2048 | `1280` | Longest side of the returned image, in pixels |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+### `capture_screenshot`
+
+Take a screenshot of a monitor, or a region of it, as an image.
+
+*Hints: read-only, idempotent.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `monitor` | integer, ≥ 0 | `null` | Monitor index from list\_capture\_devices; 0 = all, default primary |
+| `region` | [Region](<#region>) | `null` |  |
+| `max_dim` | integer, ≥ 64, ≤ 2048 | `1024` | Longest side of the returned image, in pixels |
+
+#### Region
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `left` | integer, ≥ 0 | required |  |
+| `top` | integer, ≥ 0 | required |  |
+| `width` | integer, ≥ 1 | required |  |
+| `height` | integer, ≥ 1 | required |  |
+
+### `capture_camera_snapshot`
+
+Take one picture with a camera.
+
+*Hints: read-only, idempotent.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `device` | integer, ≥ 0 | `0` | Camera index from list\_capture\_devices |
+| `warmup_frames` | integer, ≥ 0, ≤ 60 | `5` |  |
+| `max_dim` | integer, ≥ 64, ≤ 2048 | `768` | Longest side of the returned image, in pixels |
+
+# `edit`
+
+One FFmpeg process per edit, except the ASW and Kalman stabilizers, which pass the frames through Python. Each tool is a [job](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#long-jobs>) and returns its file as a resource link. On by default.
+
+## Hardware encoding
+
+Hardware encoding needs an FFmpeg build, a GPU and a driver that support it. `system_info` tries each hardware encoder and reports `ok` or the reason it cannot be used, such as a missing driver. `transcode_video` makes the same check first and refuses with that reason; it never switches to the CPU on its own.
+
+## Stabilizers
+
+`stabilize_video` has three modes. `asw` and `kalman` are VidGear's stabilizers and also work on live sources. `vidstab` runs FFmpeg's two-pass vid.stab, works on files only and needs an FFmpeg built with libvidstab: check for the `vidstabdetect` filter with `list_ffmpeg_capabilities`. The `fix_shaky_footage` [prompt](<https://abhitronix.github.io/fast-mcp-gears/latest/prompts/index.md>) compares them on a short sample.
+
+## Reference
+
+### `trim_video`
+
+Cut \[start, end) seconds out of a video. Fast stream copy by default (starts at the keyframe before `start`); `accurate=true` re-encodes (H.264/AAC) for an exact cut.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `start` | number, ≥ 0 | `0` |  |
+| `end` | number, \> 0 | `null` | Default: end of the source |
+| `accurate` | boolean | `false` | Re-encode for a frame-exact cut; default copies streams and cuts on keyframes |
+| `overwrite` | boolean | `false` |  |
+
+### `video_to_gif`
+
+Make an animated GIF (looping, palette-optimised) from part of a video.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `start` | number, ≥ 0 | `0` |  |
+| `end` | number, \> 0 | `null` |  |
+| `fps` | integer, ≥ 1, ≤ 30 | `12` |  |
+| `width` | integer, ≥ 16, ≤ 1920 | `480` |  |
+| `overwrite` | boolean | `false` |  |
+
+### `generate_test_video`
+
+Generate a synthetic H.264 test video from an FFmpeg pattern, optionally with a tone.
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `pattern` | `"testsrc2"`, `"smptebars"`, `"mandelbrot"`, `"life"`, `"sierpinski"`, `"gradients"` | `"testsrc2"` |  |
+| `duration` | number, \> 0, ≤ 600 | `5` |  |
+| `width` | integer, ≥ 16, ≤ 3840, multiple of 2 | `1280` |  |
+| `height` | integer, ≥ 16, ≤ 2160, multiple of 2 | `720` |  |
+| `fps` | integer, ≥ 1, ≤ 120 | `30` |  |
+| `with_audio` | boolean | `false` | Add a 440 Hz sine tone |
+| `overwrite` | boolean | `false` |  |
+
+### `extract_audio`
+
+Extract the audio track of a video. `copy` keeps the original audio without re-encoding (the container must support its codec, e.g. AAC in .m4a/.mka).
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `output` | string | required | Output file path, relative to the output directory. The extension picks the container (.m4a, .mp3, .opus, .flac, .wav, .mka). |
+| `codec` | `"copy"`, `"aac"`, `"mp3"`, `"opus"`, `"flac"`, `"wav"` | `"copy"` |  |
+| `overwrite` | boolean | `false` |  |
+
+### `replace_audio`
+
+Replace a video's audio with another track. Video is copied as is; audio is encoded to AAC; the result ends with the shorter input.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `video` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `audio` | string | required | Audio source (file or URL); its first audio track is used |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `offset_sec` | number, ≥ -3600, ≤ 3600 | `0` | Delay (+) or advance (-) the audio |
+| `overwrite` | boolean | `false` |  |
+
+### `images_to_video`
+
+Turn an image sequence, or a single still, into an H.264 video. Optional typed `filters` (scale, crop, text, ...) apply to every frame.
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `pattern` | string | required | Images under the readable roots: a numbered sequence (frames/img\_%03d.png), a glob (frames/\*.jpg, not on Windows) or one image (cover.png, shown for `duration` seconds). |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `fps` | number, \> 0, ≤ 120 | `25` |  |
+| `duration` | number, \> 0, ≤ 3600 | `5` | Only for a single image |
+| `filters` | list of [filter op](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#filters>) | `null` |  |
+| `overwrite` | boolean | `false` |  |
+
+### `transcode_video`
+
+Convert a video: codec, quality or bitrate, container, audio, and typed `filters` (scale, crop, fps, deinterlace, text, ...). Reports progress; a long run returns a session\_id.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `output` | string | required | Output file path, relative to the output directory. The extension picks the container (.mp4, .mkv, .webm). |
+| `video_codec` | `"h264"`, `"hevc"`, `"av1"`, `"vp9"`, `"copy"` | `"h264"` | copy = change only the container or audio |
+| `crf` | integer, ≥ 0, ≤ 63 | `null` | Quality, lower is better; default suits the codec. Not with bitrate |
+| `bitrate` | string, matching `^\d+(\.\d+)?[kM]$` | `null` | Such as 2500k or 4M |
+| `preset` | `"ultrafast"`, `"superfast"`, `"veryfast"`, `"faster"`, `"fast"`, `"medium"`, `"slow"`, `"slower"`, `"veryslow"` | `null` | h264/hevc speed against size; default veryfast |
+| `filters` | list of [filter op](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#filters>) | `null` | Applied to the video in order |
+| `audio` | `"copy"`, `"aac"`, `"opus"`, `"drop"` | `"aac"` | .webm needs opus |
+| `hw` | `"none"`, `"nvenc"`, `"vaapi"`, `"qsv"` | `"none"` | Hardware encoder; video\_encoders in system\_info says which ones work here |
+| `stream_index` | integer, ≥ 0 | `0` | Which video stream, if there are several |
+| `overwrite` | boolean | `false` |  |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+### `stabilize_video`
+
+Remove camera shake (H.264/AAC output, audio kept in sync). Slower than the other edit tools: try it on a few seconds cut with trim\_video first.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `mode` | `"asw"`, `"kalman"`, `"vidstab"` | `"asw"` | asw = smoothest, looks ahead; kalman = reacts at once, better for fast pans; vidstab = FFmpeg's vid.stab, measures the whole clip first (files only, needs libvidstab) |
+| `smoothing_radius` | integer, ≥ 3, ≤ 120 | `25` | asw and vidstab: frames to average over |
+| `process_noise` | number, \> 0, ≤ 10 | `0.004` | kalman: higher follows motion faster |
+| `measurement_noise` | number, \> 0, ≤ 100 | `0.25` | kalman: higher smooths more |
+| `shakiness` | integer, ≥ 1, ≤ 10 | `5` | vidstab: how shaky the video is, 10 = very |
+| `crop_n_zoom` | boolean | `false` | Hide the moving black edges by zooming in |
+| `border_size` | integer, ≥ 0, ≤ 1000 | `null` | asw and kalman: pixels to crop (crop\_n\_zoom, default 5%) or to add around the frame |
+| `border_type` | `"black"`, `"reflect"`, `"reflect_101"`, `"replicate"`, `"wrap"` | `"black"` | What fills the edges without crop\_n\_zoom; vidstab: black only |
+| `overwrite` | boolean | `false` |  |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+### `compose_videos`
+
+Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or joined with crossfades. Every video is fitted into the same cell size (letterboxed) at the first one's frame rate; shorter videos hold their last frame.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sources` | list of string, items ≥ 2, items ≤ 16 | required |  |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `layout` | `"side_by_side"`, `"stack"`, `"grid"`, `"pip"`, `"crossfade"` | required | pip = the second video small over the first; crossfade = one after the other |
+| `width` | integer, ≥ 16, ≤ 3840, multiple of 2 | `null` | Size of each cell; default from the first video |
+| `height` | integer, ≥ 16, ≤ 2160, multiple of 2 | `null` |  |
+| `position` | `"top_left"`, `"top_right"`, `"bottom_left"`, `"bottom_right"`, `"center"` | `"bottom_right"` | pip only |
+| `scale` | number, \> 0, ≤ 1 | `0.3` | pip only: width relative to the first video |
+| `fade_sec` | number, \> 0, ≤ 10 | `1.0` | crossfade only |
+| `audio_from` | integer, ≥ 0 | `0` | Index of the source whose audio is kept, null for silence. crossfade blends all |
+| `overwrite` | boolean | `false` |  |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+### `add_watermark`
+
+Put a logo over a whole video. Audio is copied.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `image` | string | required | Logo image under the readable roots; transparency is kept |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `position` | `"top_left"`, `"top_right"`, `"bottom_left"`, `"bottom_right"`, `"center"` | `"bottom_right"` |  |
+| `scale` | number, \> 0, ≤ 1 | `0.15` | Logo width relative to the video's |
+| `opacity` | number, \> 0, ≤ 1 | `0.8` |  |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels from the edge |
+| `overwrite` | boolean | `false` |  |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+### `package_adaptive_stream`
+
+Package a video file for adaptive streaming: a DASH or HLS manifest plus H.264/AAC segments, in one or more resolutions (`ladder`).
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A video file under the readable roots (no URLs) |
+| `output_dir` | string | required | New folder for the manifest and segments, relative to the output directory |
+| `format` | `"dash"`, `"hls"` | `"hls"` |  |
+| `ladder` | list of [Rendition](<#rendition>), items ≤ 8 | `null` | Extra renditions; the source's own resolution is always included |
+| `segment_type` | `"mpegts"`, `"fmp4"` | `"mpegts"` | hls only |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+#### Rendition
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `resolution` | string, matching `^[1-9]\d{1,3}x[1-9]\d{1,3}$` | required | Such as 1280x720 |
+| `video_bitrate` | string, matching `^\d+(\.\d+)?[kM]$` | required | Such as 3M or 800k |
+
+# `live`
+
+Live sources and broadcasts. Off by default: add `live` to `FMM_TOOLSETS`. Every tool except `read_frames` and `monitor_stream` starts a [live session](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#live-sessions>).
+
+`open_source` has no sound, so anything made from its session is silent: a broadcast gets silence, a recording can add a microphone. With a `source` instead of a `session_id`, the sound is kept.
+
+`record_screen` exists only with `FMM_ALLOW_DEVICES=1`. `start_virtual_camera` also needs Linux and the [v4l2loopback](<https://github.com/umlaeute/v4l2loopback>) kernel module.
+
+## Stream keys
+
+Stream keys never go into a tool call. Set `FMM_SECRET_YOUTUBE=<key>` on the server and pass `stream_key_ref: "YOUTUBE"`; the key is added to the end of the URL, or where the URL says `{key}`. It is replaced with `***` in every result and log.
+
+## Reference
+
+### `open_source`
+
+Open a live source (stream, camera, screen, or a file played at normal speed) and keep it open. Returns a session\_id: look at it with read\_frames, or pass it to start\_recording, start\_restream, start\_live\_adaptive\_stream or start\_preview\_server. It carries pictures only, no sound. It closes with close\_session, or when nothing has used it for a while.
+
+*Hints: open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string or [Camera](<#camera>) or [PiCamera](<#picamera>) or [Screen](<#screen>) or [Pattern](<#pattern>) | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). Or {"camera": 0}, {"pi\_camera": 0}, {"screen": 1}, or {"pattern": "testsrc2"} for a test one |
+| `resolution` | string, matching `^[1-9]\d{1,3}x[1-9]\d{1,3}$` | `null` | Resize to this, such as 1280x720 |
+| `fps` | integer, ≥ 1, ≤ 120 | `null` | Default: the source's own; 15 for a screen |
+| `stabilize` | `"kalman"`, `"asw"` | `null` | Remove camera shake: kalman has no delay, asw is smoother but lags |
+
+#### Camera
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `camera` | integer, ≥ 0 | required | Index from list\_capture\_devices. Needs FMM\_ALLOW\_DEVICES=1 |
+
+#### Pattern
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `pattern` | `"testsrc2"`, `"smptebars"`, `"mandelbrot"`, `"life"`, `"sierpinski"`, `"gradients"` | required | A moving test picture |
+| `width` | integer, ≥ 16, ≤ 3840, multiple of 2 | `1280` |  |
+| `height` | integer, ≥ 16, ≤ 2160, multiple of 2 | `720` |  |
+
+#### PiCamera
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `pi_camera` | integer, ≥ 0 | required | Raspberry Pi camera module. Needs FMM\_ALLOW\_DEVICES=1 |
+| `controls` | object of boolean or integer or number or list of number | `{}` | libcamera controls, such as {"ExposureTime": 10000, "AnalogueGain": 2.0}; ones that the sensor lacks are ignored |
+
+#### Screen
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `screen` | integer, ≥ 0 | required | Monitor index, 0 = all, 1 = primary. Needs FMM\_ALLOW\_DEVICES=1 |
+| `region` | [Region](<#region>) | `null` |  |
+
+#### Region
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `left` | integer, ≥ 0 | required |  |
+| `top` | integer, ≥ 0 | required |  |
+| `width` | integer, ≥ 1 | required |  |
+| `height` | integer, ≥ 1 | required |  |
+
+### `read_frames`
+
+See what an open source shows right now: its newest frame, or `count` frames from now on.
+
+*Hints: read-only, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `session_id` | string | required | From open\_source |
+| `count` | integer, ≥ 1, ≤ 16 | `1` |  |
+| `interval_ms` | integer, ≥ 0, ≤ 10000 | `500` | Time between frames |
+| `return_as` | `"contact_sheet"`, `"images"` | `"contact_sheet"` | contact\_sheet = one labelled grid image |
+| `max_dim` | integer, ≥ 64, ≤ 2048 | `768` | Longest side of the returned image, in pixels |
+
+### `start_recording`
+
+Record a live stream (with its audio) or an open\_source session to a file. Returns a session\_id; close\_session ends the recording and returns the finished file.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `source` | string | `null` | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). Give this or session\_id |
+| `session_id` | string | `null` | An open\_source session, used instead of source. It has no audio |
+| `video_codec` | `"copy"`, `"h264"` | `"copy"` | copy = the source's own quality, no CPU load; h264 = encode. A session is always h264 |
+| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[^:\x00-\x1f\x7f]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
+| `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
+| `overwrite` | boolean | `false` |  |
+
+### `monitor_stream`
+
+Watch a stream for some time and report its health: real frame rate, stalls, drops, and black or frozen picture, plus the last frame. It reconnects when the stream drops.
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `duration_sec` | number, ≥ 1, ≤ 3600 | `10` |  |
+| `stall_sec` | number, ≥ 0.2, ≤ 60 | `1` | A longer wait for a frame counts as a stall |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+### `start_restream`
+
+Broadcast a source or an open\_source session to a streaming server (YouTube, Twitch, or your own). Sends H.264 and AAC; sound is silence when there is none. This makes the picture public on that server until close\_session is called. Returns a session\_id once data flows.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | string | required | rtmp(s), rtsp(s), srt or udp destination, without the key, such as rtmp://a.rtmp.youtube.com/live2 |
+| `source` | string | `null` | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). Give this or session\_id |
+| `session_id` | string | `null` | An open\_source session, used instead of source. It has no audio |
+| `stream_key_ref` | string | `null` | Name of the stream key: X for FMM\_SECRET\_X. It is added as the last part of the URL, or where the URL says {key}. Never put the key itself in a tool call |
+| `video_bitrate` | string, matching `^\d+(\.\d+)?[kM]$` | `"3M"` | Such as 3M or 800k |
+| `video_codec` | `"h264"`, `"copy"` | `"h264"` | copy sends the source's own H.264 video without re-encoding; only with source |
+| `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
+
+### `start_live_adaptive_stream`
+
+Turn a source or an open\_source session into a live HLS or DASH stream: a folder that always holds the last few segments. Returns a session\_id once it can be played; serve the folder with serve\_directory. close\_session ends the stream and leaves the last segments.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `output_dir` | string | required | New folder for the manifest and segments, relative to the output directory |
+| `source` | string | `null` | A file under the readable roots (played at normal speed) or a live stream URL. Give this or session\_id |
+| `session_id` | string | `null` | An open\_source session, used instead of source. It has no audio |
+| `format` | `"hls"`, `"dash"` | `"hls"` |  |
+| `ladder` | list of [Rendition](<#rendition>), items ≤ 4 | `null` | Extra renditions; the source's own resolution is always included |
+| `segment_sec` | integer, ≥ 1, ≤ 10 | `2` | Shorter means less delay |
+| `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
+
+#### Rendition
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `resolution` | string, matching `^[1-9]\d{1,3}x[1-9]\d{1,3}$` | required | Such as 1280x720 |
+| `video_bitrate` | string, matching `^\d+(\.\d+)?[kM]$` | required | Such as 3M or 800k |
+
+### `record_screen`
+
+Record a monitor, or a region of it, to an H.264 file, optionally with a microphone. Returns a session\_id; close\_session ends the recording and returns the finished file.
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `screen` | integer, ≥ 0 | `1` | Monitor index from list\_capture\_devices; 0 = all |
+| `region` | [Region](<#region>) | `null` |  |
+| `fps` | integer, ≥ 1, ≤ 60 | `15` |  |
+| `microphone` | string, matching `^((plug)?hw:\d+(,\d+)?\|[^:\x00-\x1f\x7f]+)$` | `null` | Also record this microphone: `default` or a PulseAudio/ALSA (`hw:0`) name on Linux, a device name on Windows, an index on macOS. Needs FMM\_ALLOW\_DEVICES=1 |
+| `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
+| `overwrite` | boolean | `false` |  |
+
+### `start_virtual_camera`
+
+Show an open\_source session as a camera that other programs on this Linux machine can use, such as a video call. Needs the v4l2loopback kernel module. Returns a session\_id; close\_session ends it.
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `session_id` | string | required | From open\_source; its pictures are sent, without sound |
+| `device` | integer, ≥ 0, ≤ 255 | required | N of the v4l2loopback device /dev/videoN |
+| `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
+
+# `serve`
+
+Small web servers on this machine. Off by default: add `serve` to `FMM_TOOLSETS`.
+
+They listen on `FMM_BIND_HOST` (`127.0.0.1` by default). Current Chrome and Safari play an HLS manifest URL directly; VLC and FFmpeg play both HLS and DASH. `start_webrtc_server` needs the [`live` extra](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#the-live-extra>).
+
+A page that is neither on this machine nor on HTTPS cannot fetch from `localhost`; that is a browser rule.
+
+### `serve_directory`
+
+Serve a folder of the output directory over HTTP, so that a player can open a DASH or HLS stream. Anyone with the URL can read the folder; it is reachable from this machine only, unless the server was set up otherwise. Returns a session\_id; close\_session stops it, and so does not using it for a while.
+
+*Hints: open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `directory` | string | required | A folder in the output directory, such as a DASH/HLS one |
+| `port` | integer, ≥ 0, ≤ 65535 | `0` | 0 = any free port |
+
+### `start_preview_server`
+
+Show a live picture on a web page (WebGear). With session\_id, any number of people can watch while the session is used for other things too. With source, the page plays it for one viewer. Reachable from this machine only, unless the server was set up otherwise. Returns a session\_id; close\_session stops it.
+
+*Hints: open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `session_id` | string | `null` | An open\_source session, used instead of source. It has no audio |
+| `source` | string | `null` | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). Give this or session\_id |
+| `mode` | `"mjpeg"`, `"h264"` | `"mjpeg"` | h264 needs source and a current browser, and uses far less bandwidth |
+| `quality` | integer, ≥ 10, ≤ 95 | `80` | JPEG quality |
+| `max_dim` | integer, ≥ 64, ≤ 3840 | `1280` | Longest side of the picture; session\_id only |
+| `port` | integer, ≥ 0, ≤ 65535 | `0` | 0 = any free port |
+
+### `start_webrtc_server`
+
+Show an open\_source session on a web page over WebRTC: less delay and far less bandwidth than start\_preview\_server, for several viewers. The page is reachable from this machine only, unless the server was set up otherwise. Returns a session\_id; close\_session stops it.
+
+*Hints: open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `session_id` | string | required | From open\_source; its pictures are sent, without sound |
+| `codec` | `"auto"`, `"vp8"`, `"h264"` | `"auto"` | auto lets browser and server agree |
+| `size_reduction` | integer, ≥ 0, \< 90 | `0` | Make the picture smaller by this percentage |
+| `ice_servers` | list of [IceServer](<#iceserver>), items ≤ 4 | `[]` | STUN/TURN servers, only needed for viewers outside this network. Everyone who opens the page gets to see them, password included |
+| `port` | integer, ≥ 0, ≤ 65535 | `0` | 0 = any free port |
+
+#### IceServer
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | string, matching `^(stun\|turns?):[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?(\?transport=(udp\|tcp))?$` | required | Such as stun:stun.example.com:3478 or turn:turn.example.com:3478 |
+| `username` | string | `null` |  |
+| `credential_ref` | string | `null` | Name of the password: X for FMM\_SECRET\_X |
+
+# `network`
+
+Send the pictures of an open source to another machine with VidGear's [NetGear](<https://abhitronix.github.io/vidgear/latest/gears/netgear/>), without sound. Off by default: add `network` to `FMM_TOOLSETS`, together with `live`.
+
+## Connecting two machines
+
+Start the receiver first, then the sender with the same `pattern`, `protocol` and `secure`. A receiver listens on `FMM_BIND_HOST`, so to reach it from another machine set that to its network address; the sender needs `FMM_ALLOW_PRIVATE_URLS=1` for an address in your own network.
+
+For `secure`, call `generate_netgear_keys` on one machine and copy the folder it names to the same place on the other. Without `secure`, pictures go unencrypted, and anyone who can reach the port can send to it.
+
+`ssh_tunnel` uses your `ssh` command and only logs in with keys that work without a question (an agent or `~/.ssh/config`). It is not available on Windows.
+
+`start_netgear_async` talks to programs that use VidGear's `NetGear_Async` (0.3.8 or newer) and needs the [`live` extra](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#the-live-extra>).
+
+## Reference
+
+### `start_netgear_sender`
+
+Send an open\_source session's pictures to a NetGear receiver on another machine: this server's start\_netgear\_receiver, or any VidGear program. Start the receiver first. Returns a session\_id; close\_session ends it and tells the receiver.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `session_id` | string | required | From open\_source; its pictures are sent, without sound |
+| `ports` | list of (integer, ≥ 1, ≤ 65535), items ≥ 1, items ≤ 9 | required | The receiver's port, or one port for each of several receivers |
+| `address` | string, matching `^[A-Za-z0-9][A-Za-z0-9.-]*$` | `null` | The receiver's host name or IPv4 address; needed for tcp |
+| `protocol` | `"tcp"`, `"ipc"` | `"tcp"` | ipc = between two servers on this machine |
+| `pattern` | `"pair"`, `"req_rep"`, `"pub_sub"`, `"push_pull"` | `"pair"` | Same on both ends. pair and req\_rep confirm every frame, pub\_sub and push\_pull are faster. With several receivers, pub\_sub gives all of them every frame; req\_rep and push\_pull share the frames out |
+| `multi_server` | boolean | `false` | The receiver has several ports, for several senders |
+| `secure` | `"stonehouse"`, `"ironhouse"` | `null` | Encrypt. stonehouse: the sender knows the receiver's key; ironhouse: both know each other's. Same on both ends, with the same keys from generate\_netgear\_keys |
+| `jpeg_quality` | integer, ≥ 10, ≤ 100 | `90` | null = raw, which is far bigger |
+| `ssh_tunnel` | string, matching `^([A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?$` | `null` | user@host\[:port\] to go through; address is then as seen from there. Only with keys that ssh uses without asking (agent or \~/.ssh/config), not on Windows |
+| `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
+
+### `start_netgear_receiver`
+
+Listen for the pictures of a NetGear sender, or of several as one grid. Returns a session\_id at once; when pictures arrive it works like one from open\_source: read\_frames, start\_recording, start\_preview\_server. It listens on this machine only, unless the server was set up otherwise. It ends when the senders do, with close\_session, or when nothing has used it for a while.
+
+*Hints: open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ports` | list of (integer, ≥ 1, ≤ 65535), items ≥ 1, items ≤ 9 | required | Port to listen on, or one port for each of several senders |
+| `protocol` | `"tcp"`, `"ipc"` | `"tcp"` | ipc = between two servers on this machine |
+| `pattern` | `"pair"`, `"req_rep"`, `"pub_sub"`, `"push_pull"` | `"pair"` | Same on both ends. pair and req\_rep confirm every frame, pub\_sub and push\_pull are faster. With several receivers, pub\_sub gives all of them every frame; req\_rep and push\_pull share the frames out |
+| `multi_client` | boolean | `false` | The sender has several receivers; this is one of them |
+| `secure` | `"stonehouse"`, `"ironhouse"` | `null` | Encrypt. stonehouse: the sender knows the receiver's key; ironhouse: both know each other's. Same on both ends, with the same keys from generate\_netgear\_keys |
+| `allowed_ips` | list of string, items ≥ 1, items ≤ 64 | `null` | Only accept senders with these IP addresses; needs secure |
+
+### `start_netgear_async`
+
+Send or receive pictures like start\_netgear\_sender and start\_netgear\_receiver, for programs that use VidGear's NetGear\_Async (0.3.8 or newer), which speaks another format. Frames go uncompressed, so it wants a fast network. Between two of these servers, the other two tools are the better choice.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `role` | `"send"`, `"receive"` | required |  |
+| `port` | integer, ≥ 1, ≤ 65535 | required |  |
+| `session_id` | string | `null` | role=send: the open\_source session to send |
+| `address` | string, matching `^[A-Za-z0-9][A-Za-z0-9.-]*$` | `null` | The receiver's host name or IPv4 address; needed for tcp |
+| `protocol` | `"tcp"`, `"ipc"` | `"tcp"` | ipc = between two servers on this machine |
+| `pattern` | `"pair"`, `"req_rep"`, `"pub_sub"`, `"push_pull"` | `"pair"` | Same on both ends. pair and req\_rep confirm every frame, pub\_sub and push\_pull are faster. With several receivers, pub\_sub gives all of them every frame; req\_rep and push\_pull share the frames out |
+| `secure` | `"stonehouse"`, `"ironhouse"` | `null` | Encrypt. stonehouse: the sender knows the receiver's key; ironhouse: both know each other's. Same on both ends, with the same keys from generate\_netgear\_keys |
+| `max_duration` | number, \> 0 | `null` | Stop by itself after this many seconds |
+
+### `generate_netgear_keys`
+
+Make the key pairs for NetGear's secure modes, or show which ones this machine has. Both ends need the same folder, so it must be copied once over a safe channel. Secret keys are never returned.
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `overwrite` | boolean | `false` | Replace existing keys. Machines with the old ones can no longer connect |
+
+# `expert`
+
+FFmpeg with options the model writes itself. Registered only when `expert` is in `FMM_TOOLSETS` **and** `FMM_ALLOW_RAW_FFMPEG=1`.
+
+> [!WARNING]
+>
+> **Not a sandbox**
+>
+> The `expert` tools check inputs and outputs like all others and refuse options, formats and filters known to open files or addresses. These checks stop mistakes; they are not a sandbox, because FFmpeg has too many ways to open a file. Turn the group on only for a model and sources you trust. See [Safety](<https://abhitronix.github.io/fast-mcp-gears/latest/safety/index.md>).
+
+### `run_ffmpeg`
+
+Run FFmpeg with your own options, for what the other tools cannot do. Prefer those: they check their arguments and choose sensible settings.
+
+*Hints: destructive, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inputs` | list of [Input](<#input>), items ≤ 16 | required | In the order of their numbers in filter graphs. None for a graph that makes its own |
+| `options` | list of string, items ≤ 200 | required | FFmpeg options, one list item per word and without shell quotes: \["-vf", "hflip", "-an"\]. Options and filters that open other files are refused |
+| `output` | string | `null` | Output file path, relative to the output directory. Without it only the log comes back |
+| `overwrite` | boolean | `false` |  |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
+#### Input
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
+| `options` | list of string, items ≤ 200 | `[]` | FFmpeg options for this input, such as \["-ss", "5"\] |
+
+### `decode_custom`
+
+See the first pictures that your own FFmpeg filter graph makes, without writing a file. Use it to try a graph before run\_ffmpeg.
+
+*Hints: read-only, idempotent, open world.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inputs` | list of [Input](<#input>), items ≤ 16 | required | In the order of their numbers in filter graphs. None for a graph that makes its own |
+| `options` | list of string, items ≤ 200 | required | FFmpeg options, one list item per word and without shell quotes: \["-vf", "hflip", "-an"\]. Options and filters that open other files are refused |
+| `count` | integer, ≥ 1, ≤ 16 | `9` | Pictures to return; add fps=1 to the filter to space them |
+| `return_as` | `"contact_sheet"`, `"images"` | `"contact_sheet"` | contact\_sheet = one numbered grid image |
+| `max_dim` | integer, ≥ 64, ≤ 2048 | `768` | Longest side of the returned image, in pixels |
+
+# Prompts and resources
+
+## Prompts
+
+Prompts are short recipes that chain the tools. Clients show them as commands or in a menu. A prompt is offered only when the groups it needs are on.
+
+| Prompt | Arguments | Needs the groups | What it does |
+| --- | --- | --- | --- |
+| `watch_video` | `source` | `frames`, `inspect` | Watch a video and summarise it. |
+| `fix_shaky_footage` | `source` | `edit`, `frames`, `inspect` | Stabilize a shaky video, choosing the best method on a short sample. |
+| `make_streamable` | `source`, `platform` | `edit`, `inspect` | Package a video for adaptive streaming (DASH or HLS). |
+| `go_live` | `source`, `destination` | `inspect`, `live` | Check a live source and broadcast it to a streaming server. |
+
+## Skill
+
+`watch-video` holds the steps of the `watch_video` prompt as an [agent skill](<https://agentskills.io>). A prompt runs when you pick it; the agent loads a skill by itself when you ask something like *"What happens in demo.mp4?"*.
+
+The [plugin](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) brings the skill with it. If you added only the server, add the skill to your agent with:
+
+```bash
+npx skills add abhiTronix/fast-mcp-gears
+```
+
+The skill uses the tools of this server, so it does nothing without it.
+
+## Resources
+
+| URI | Content |
+| --- | --- |
+| `fmm://system` | Same as `system_info`, as JSON |
+| `fmm://sessions` | Same as `list_sessions`, as JSON |
+| `fmm://sessions/{id}` | One job or live session, as JSON |
+| `fmm://sessions/{id}/frame.jpg` | The newest picture of an open source |
+| `fmm://outputs/{path}` | A file the server wrote (up to 64 MiB) |
+
+Clients that support subscriptions hear about changes to the session resources, at most once a second.
+
+# Configure
+
+# Configuration
+
+All settings come from environment variables. The server reads them once at startup.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `FMM_ROOTS` | current directory | Directories inputs may be read from, separated by `os.pathsep` (`:` on Linux and macOS, `;` on Windows). Use absolute paths: a relative one starts from the folder the client runs the server in. |
+| `FMM_REQUIRE_ROOTS` | `0` | Stop at startup when `FMM_ROOTS` is not set, instead of using the current directory. The [plugin for Codex, VS Code and Cursor](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) sets it. |
+| `FMM_OUTPUT_DIR` | `<first root>/fmm-output` | The directory the server writes files to |
+| `FMM_HTTP_PORT` | – | Serve [over HTTP](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>) on this port instead of stdio |
+| `FMM_HTTP_TOKEN` | – | Bearer tokens for HTTP, at least 16 characters each, separated by commas. Required when `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address. |
+| `FMM_FFMPEG` | `ffmpeg` on `PATH` | [FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>) binary, or its folder |
+| `FMM_TOOLSETS` | `inspect,frames,edit` | Enabled [tool groups](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/index.md>): `inspect`, `frames`, `edit`, `live`, `serve`, `network`, `expert` |
+| `FMM_ALLOW_PRIVATE_URLS` | `0` | Allow URL sources and broadcast destinations on private, loopback or link-local addresses (cameras in your own network need `1`) |
+| `FMM_ALLOW_DEVICES` | `0` | Allow cameras, screen capture and microphones |
+| `FMM_ALLOW_RAW_FFMPEG` | `0` | Allow the `expert` group, which also has to be in `FMM_TOOLSETS` |
+| `FMM_BIND_HOST` | `127.0.0.1` | Address that the HTTP transport, the preview and streaming servers and the NetGear receivers listen on |
+| `FMM_MAX_SYNC_SECONDS` | `120` | How long a tool call waits for its job before it returns a `session_id` |
+| `FMM_MAX_JOBS` | half the CPUs | Jobs running at the same time; more are queued |
+| `FMM_MAX_SESSIONS` | `8` | Live sessions and queued and running jobs together; more are refused |
+| `FMM_SESSION_TTL` | `600` | Seconds a finished job's result is kept after the last look, and an unused live session stays open |
+| `FMM_MAX_LIVE_SECONDS` | `7200` | Longest life of a live session; raise it for longer broadcasts or recordings |
+| `FMM_SECRET_<NAME>` | – | Stream keys and passwords, at least 8 characters. Tools take a reference (`<NAME>`), never the raw secret. |
+
+The server stops at startup with a message when a setting is wrong: a folder in `FMM_ROOTS` that does not exist, an unknown group in `FMM_TOOLSETS`, a token or secret that is too short, or no working FFmpeg.
+
+# Safety
+
+The server gives a model access to files, URLs and, if you allow it, devices. These are the limits it keeps.
+
+## Paths
+
+Inputs, and every file an image pattern matches, must resolve (symlinks followed) inside `FMM_ROOTS`. Outputs go only under `FMM_OUTPUT_DIR` and never replace a file unless the tool is asked to. The `network` group also keeps its keys and sockets in `~/.fast-mcp-gears`, readable by your user only; secret keys are never returned.
+
+## URLs
+
+Only `http(s)`, `rtsp(s)`, `rtmp(s)` and `srt` sources. Hosts that resolve to private, loopback, link-local or cloud-metadata addresses are refused unless `FMM_ALLOW_PRIVATE_URLS=1`. Pseudo-protocols such as `file:`, `concat:` and `data:` are blocked, and FFmpeg gets a per-scheme protocol whitelist, so a remote playlist cannot read local files.
+
+> [!NOTE]
+>
+> **Known limit**
+>
+> The check runs before FFmpeg opens the URL, so a host that changes its address afterwards (DNS rebinding) or an HTTP redirect can still lead FFmpeg to a private address.
+
+## Local playlists
+
+HLS, DASH, IMF and concat files under the roots are refused as sources, whatever their name, because their entries could point outside the roots.
+
+## Broadcasts
+
+`start_restream` sends the picture to the address it is given, stream key included. Let your client ask before it runs: the tool is marked destructive and open-world.
+
+## HTTP transport
+
+It needs a token on any address that other machines can reach, and refuses requests from web pages of other sites. Pages on `localhost` count as this site whatever their port, so without a token a page from another local web app can reach the server; set a token when you run untrusted local web apps. Session handles belong to the token that made them.
+
+## NetGear
+
+A sender sends the picture to the address it is given and is marked destructive and open-world, like a broadcast. Use `secure`, and `allowed_ips` on the receiver, on networks you do not trust.
+
+## Raw FFmpeg
+
+The `expert` tools check inputs and outputs like all others and refuse options, formats and filters known to open files or addresses. These checks stop mistakes; they are not a sandbox, because FFmpeg has too many ways to open a file. Turn the group on only for a model and sources you trust.
+
+## Web servers
+
+They listen on `127.0.0.1` unless `FMM_BIND_HOST` says otherwise. With another address, anyone who can reach it can open a preview page; there is no password. Served folders have an unguessable address, and requests from foreign host names or other sites' pages are refused. WebRTC pictures go over UDP on all network interfaces, but only to viewers who could open the page. Everyone who opens it can read its TURN password.
+
+## Devices
+
+Cameras, screens and microphones work only with `FMM_ALLOW_DEVICES=1`.
+
+## Filters
+
+Tools take a typed list of [filter operations](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#filters>) (scale, crop, rotate, text, …), validated and escaped by one compiler. Only the `expert` group takes raw FFmpeg options.
+
+## Secrets
+
+Every `FMM_SECRET_*` value, every `FMM_HTTP_TOKEN` and any `user:pass@` in a URL is replaced with `***` in all tool results and errors, including FFmpeg output, and in the server's log.
+
+See [Privacy](<https://abhitronix.github.io/fast-mcp-gears/latest/privacy/index.md>) for what the server reads, keeps and sends.
+
+# Performance
+
+Measured on 2026-12-16 with a 30-second 1080p test clip on a laptop CPU (Core i7-13620H, WSL2, FFmpeg 6.1, no GPU). Run [`benchmarks/bench.py`](<https://github.com/abhiTronix/fast-mcp-gears/blob/main/benchmarks/bench.py>) for your own numbers.
+
+## Encoding
+
+| Transcode to H.264 (`veryfast`) | Frames per second | Used by |
+| --- | --- | --- |
+| One FFmpeg process | 250 | `transcode_video` and most `edit` tools |
+| Through Python as BGR frames | 146 | `stabilize_video` with ASW or Kalman, before its own work |
+| Through Python as YUV frames | 213 | No tool yet, for comparison |
+
+`grab_frame` takes about 0.3 seconds, at the start or the end of the clip.
+
+## Image tokens
+
+A contact sheet costs a model far less than separate pictures, because its tiles are smaller. Image tokens for `extract_frames`, by Claude's rule of one token for each 28×28 pixels:
+
+| Frames | Contact sheet (default) | `return_as="images"` |
+| --- | --- | --- |
+| 4 | 299 | 3,108 |
+| 9 | 700 | 6,993 |
+| 16 | 777 | 12,432 |
+
+## Finding something short
+
+Does an agent notice a card that is on screen for a moment? Measured on 2026-12-30 with Claude Code and Sonnet, 10 runs for each row. Every run asks *"Watch media/clip.mp4 and tell me what happens in it."* The clip is 56 seconds of title slides, with the card at a different time in each run.
+
+| Card on screen | Version | Without the skill | With the `watch-video` skill |
+| --- | --- | --- | --- |
+| 1.2 seconds | 0.2.2 | 10 of 10 | 10 of 10 |
+| 1.2 seconds | 0.2.3 | 10 of 10 | 10 of 10 |
+| 0.4 seconds | 0.2.2 | 6 of 10 | 5 of 10 |
+| 0.4 seconds | 0.2.3 | 10 of 10 | 10 of 10 |
+
+In 0.2.2 the agent took a picture every second, which catches a 0.4-second card about half the time. Since 0.2.3, `storyboard` puts pictures on sudden changes and lists the parts it has no picture of. A run cost $0.04 to $0.07, the same before and after.
+
+These are plain generated slides and one model, so expect less from real footage. Something small or gradual, such as a line of text fading in, does not count as a sudden change and can still be missed.
+
+Run [`benchmarks/agent_eval.py`](<https://github.com/abhiTronix/fast-mcp-gears/blob/main/benchmarks/agent_eval.py>) for your own numbers. It needs a logged-in Claude Code and costs money.
+
+# Help
+
+# Troubleshooting
+
+## The server does not start
+
+The server checks its settings and FFmpeg at startup and exits with a message.
+
+| Message | Fix |
+| --- | --- |
+| `No working FFmpeg found` | [Install FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>) 5.1 or newer, or set `FMM_FFMPEG` to the binary |
+| `No such file or directory`, on Windows `[WinError 2]` or `[WinError 3]` | A folder in `FMM_ROOTS` does not exist |
+| `[WinError 123]` | On Windows, separate the folders in `FMM_ROOTS` with `;`, not `:` |
+| `[WinError 5]` | `FMM_ROOTS` is not set and the server started in a protected folder, such as `System32`: set `FMM_ROOTS` |
+| `Set the environment variable FMM_ROOTS` | The plugin found no media folder: [set `FMM_ROOTS`](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#install-as-a-plugin>) and restart the client. VS Code and Cursor show this message in the server's log, Codex only `connection closed`. |
+| `FMM_TOOLSETS has unknown groups` | Use the group names the message lists |
+| `FMM_HTTP_TOKEN needs at least 16 characters` | Use random text of 16 characters or more, such as from `openssl rand -hex 32`; [on Windows](<https://abhitronix.github.io/fast-mcp-gears/latest/install/http/index.md>) PowerShell can make it |
+| `FMM_HTTP_TOKEN is required` | `FMM_HTTP_PORT` is set and `FMM_BIND_HOST` is not a loopback address: set a token |
+
+## Common tool errors
+
+| Error or result | Cause | Fix |
+| --- | --- | --- |
+| `outside the allowed roots` | The file is not under `FMM_ROOTS` | Move the file or add its folder to `FMM_ROOTS` |
+| `status: running` instead of a file | The job took longer than `FMM_MAX_SYNC_SECONDS` and goes on | Call `get_session` with its `session_id` |
+| `sessions are already active` | `FMM_MAX_SESSIONS` jobs and sessions are queued or running | Wait, or end one with `close_session` |
+| `This tool needs aiortc` or `msgspec` | The `live` extra is missing | [Install it](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#the-live-extra>) |
+| `There are no keys yet` | No NetGear keys in `~/.fast-mcp-gears` | Call `generate_netgear_keys`, or copy the folder from the other machine |
+| `Cannot list cameras: ...` | `/dev/video*` exists, but v4l-utils or the permission is missing | Do what the message says: `sudo apt install v4l-utils`, or join the `video` group |
+
+## Claude Code
+
+- **`/mcp` shows the plugin as failed on first start.** The install takes longer than Claude Code's 30-second limit. Wait for the "dependencies installed" message, then run `/mcp reconnect plugin:gears:gears`.
+- **Claude Desktop in WSL.** It does not load plugins in WSL sessions; [add the server with `claude mcp add`](<https://abhitronix.github.io/fast-mcp-gears/latest/install/clients/index.md#claude-code-without-the-plugin>).
+
+## FFmpeg builds
+
+Some features need FFmpeg built with a library. `list_ffmpeg_capabilities` shows what yours has, and [Install FFmpeg](<https://abhitronix.github.io/fast-mcp-gears/latest/install/ffmpeg/index.md>) how to get another.
+
+- **`stabilize_video` with `mode="vidstab"`** needs libvidstab (filters `vidstabdetect` and `vidstabtransform`). Without it the tool says so; `asw` and `kalman` still work.
+- **The `text` filter op** needs libfreetype (filter `drawtext`).
+- **Hardware encoding** (`nvenc`, `vaapi`, `qsv`) needs a build, a GPU and a driver that support it. `system_info` reports each encoder as `ok` or with the reason it fails.
+
+## Windows
+
+- The NetGear `ssh_tunnel` option is not available.
+- To record a microphone, give its name as `ffmpeg -list_devices true -f dshow -i dummy` prints it, without the quotes.
+- Screen capture takes one monitor at a time. A second capture of a monitor that is already being captured is refused: use the first one's `session_id`, or end it with `close_session`.
+- In JSON client files, double each backslash in paths: `C:\\path\\to\\venv\\Scripts\\python.exe`.
+
+## WSL
+
+- Screen capture needs a Python with `os.memfd_create`. The Python from your distribution has it; the one uv downloads may not.
+- Files on Windows drives (`/mnt/c`, …) are slow to read from WSL. Keep media on the Linux disk when you can.
+
+## Browsers
+
+- A page that is neither on this machine nor on HTTPS cannot fetch from `localhost`; that is a browser rule. Open the preview and stream pages from this machine, or put them behind HTTPS.
+- Current Chrome and Safari play an HLS manifest URL directly. For DASH, use VLC, FFmpeg or a page with a DASH player.
+
+# Contributing
+
+## Set up
+
+```sh
+git clone https://github.com/abhiTronix/fast-mcp-gears.git
+cd fast-mcp-gears
+uv sync --extra live --group docs
+```
+
+```sh
+git clone https://github.com/abhiTronix/fast-mcp-gears.git
+cd fast-mcp-gears
+pip install -e ".[live]" --group dev --group docs
+```
+
+You need FFmpeg on `PATH`, as for using the server.
+
+## Tests and lint
+
+```sh
+uv run pytest
+uv run ruff check
+uv run ruff format --check
+```
+
+With pip, run the same commands without `uv run`.
+
+The code follows PEP 8 with lines of up to 99 characters (72 for docstrings and comments); `ruff format` lays it out and `ruff check` enforces the rest.
+
+Tests generate every media clip with FFmpeg's `lavfi` at session start; no media files are stored in git. To test with a new kind of clip, add it to `CLIPS` in `tests/conftest.py`.
+
+Some tests skip on purpose:
+
+- Screen and camera tests run only when a display or `/dev/video0` is present. On Linux without a display, run the suite under `xvfb-run -a`.
+- The WebRTC and `NetGear_Async` tests run only with the `live` extra.
+- `vidstab` tests run only with an FFmpeg built with libvidstab, and the `text` filter tests only with `drawtext`.
+- `FMM_TEST_NETWORK=1` also runs a test against a public HLS stream.
+- `FMM_TEST_MEDIAMTX=127.0.0.1` also broadcasts to a [MediaMTX](<https://github.com/bluenviron/mediamtx>) server on its default ports:
+
+  ```sh
+  docker run --rm -p 1935:1935 -p 8554:8554 -p 8890:8890/udp -e MTX_RTSPTRANSPORTS=tcp bluenviron/mediamtx
+  ```
+
+## Docs
+
+The site is built with [Zensical](<https://zensical.org>) from `docs/` and `zensical.toml`. A push to `main` updates its `latest` version, a release adds one with its number, and a push to `dev` updates `dev`. [mike](<https://github.com/squidfunk/mike>) keeps all versions on the `gh-pages` branch, which GitHub Pages serves.
+
+```sh
+uv run --group docs zensical serve
+uv run --group docs zensical build --strict
+```
+
+The first command shows a preview at `http://localhost:8000`; the second is what CI runs.
+
+The tool catalog, the parameter tables on the tool pages, the prompt table and the README's table of tool groups are made from the server's own schemas. After changing a tool, its docstring or its parameters, run this on Linux and commit the files it changes:
+
+```sh
+uv run python docs/gen_tools.py
+```
+
+A test fails while a page is out of date. Text outside the generated part of a page is written by hand.
+
+## Commits
+
+New work goes to the `dev` branch and reaches `main` through a pull request. CI runs only on pull requests to `main`, so run the tests yourself before you push to `dev`.
+
+One change per commit, with a message in the form `<gitmoji> type(scope): subject`, for example `🐛 fix(safety): refuse IPv6 site-local addresses`. Look at `git log` for more.
+
+A change that users notice also gets a line in `CHANGELOG.md`, under `[Unreleased]`.
+
+## Versions
+
+`pyproject.toml`, `.claude-plugin/plugin.json`, the `plugin.json` in `.codex-plugin/`, `.cursor-plugin/` and `.plugin/` (VS Code and Copilot; two places each), `server.json` (three places) and the newest version in `CHANGELOG.md` carry the same version; a test compares them. Change them together and run `uv lock`. Plugin users get an update only when the version changes.
+
+## Releases
+
+1. On `dev`, set the version as above, turn `[Unreleased]` in `CHANGELOG.md` into that version with its date, and open a pull request to `main`.
+2. When CI is green, merge it and publish a GitHub release with the tag `v<version>` on `main`.
+
+That starts `.github/workflows/release.yml`: it runs the tests, uploads the package to PyPI, attaches the same files to the release, publishes the Docker image, then updates the entry in the [MCP registry](<https://registry.modelcontextprotocol.io>) from `server.json`. It stops if the tag and the version differ. A version on PyPI cannot be replaced, only followed by a new one.
+
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
+
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...main>)
+
+## [0.2.3](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...v0.2.3>) - 2026-12-30
+
+### Changed
+
+- `storyboard` notices sudden changes that are too weak to count as a new scene, such as a cut between two dark pictures. It uses half of its spare pictures for them, and lists the parts it has no picture of in the new field `skipped`. Before, it left them out without saying so. In a test with a card on screen for 0.4 seconds, Claude found it in 20 of 20 runs instead of 11 of 20.
+- The `watch_video` prompt and the `watch-video` skill tell the agent to look at the `skipped` parts.
+- README and docs home: two short clips with real footage show an agent finding a moment in a video and steadying a shaky one.
+
+## [0.2.2](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2>) - 2026-12-27
+
+### Changed
+
+- README and docs: every command is on one line and works in PowerShell, bash and zsh. Running over HTTP and Docker in the background have their own commands for Windows.
+- Docs: what the plugin needs on Windows, the startup errors Windows shows, and how to find a microphone's name.
+
+### Fixed
+
+- Windows: `record_screen`, `capture_screenshot` and `open_source` capture the monitor with the number `list_capture_devices` shows. Before, monitor 1 failed on a PC with one monitor. Windows captures one monitor at a time, so `0` (all) is refused when there are several.
+- Windows: a second capture of a monitor that is already being captured is refused with a clear message. Before, it ignored its `region` and ended the first one, so a recording could be cut short.
+- Microphone names with characters such as `®`, `'` or `,` are accepted.
+- Windows: `list_capture_devices` no longer lists microphones as cameras.
+- Recording with a microphone works with FFmpeg 9.1, which refused one of the options.
+
+## [0.2.1](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...v0.2.1>) - 2026-12-26
+
+### Added
+
+- A skill, `watch-video`: an agent that supports skills follows its steps when you ask about a video, without picking a prompt. It comes with the plugin; `npx skills add abhiTronix/fast-mcp-gears` adds it to other agents.
+
+### Changed
+
+- The `watch_video` prompt looks at every second of a video of up to a minute, and the description of `storyboard` says that it can miss a scene of a second or two.
+
+## [0.2.0](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.1.0...v0.2.0>) - 2026-12-26
+
+### Added
+
+- Docs: a page on installing FFmpeg on Linux, macOS and Windows, and on using a specific build.
+- Docs: the site keeps the pages of every release, next to `latest` and `dev`.
+- Codex, VS Code and Cursor can install the repository as a plugin. It reads the media folder from `FMM_ROOTS` and does not start without it.
+- README and docs: a link that installs the plugin in VS Code.
+- `FMM_REQUIRE_ROOTS` stops the server at startup when `FMM_ROOTS` is not set.
+- The server is listed in the [MCP Registry](<https://registry.modelcontextprotocol.io>) as `io.github.abhiTronix/fast-mcp-gears`.
+
+### Changed
+
+- Docs: the Docker pages use the published image, `ghcr.io/abhitronix/fast-mcp-gears`, instead of building it.
+- README: a quick start for each kind of client.
+- README, the docs home page and "Get started": how to install the plugin in Codex, VS Code and Cursor.
+
+## [0.1.0](<https://github.com/abhiTronix/fast-mcp-gears/releases/tag/v0.1.0>) - 2026-12-26
+
+The first release.
+
+### Added
+
+- **Look at video:** probe files and streams, grab frames, and see a whole video as one labelled storyboard. Analysis finds scene cuts, black or frozen parts, uneven frame rates and keyframe spacing.
+- **Edit:** trim, transcode (with GPU encoders where they work), stabilize in three modes, compose, watermark, make GIFs, swap audio, and package as HLS or DASH. Long jobs run in the background and report progress.
+- **Live** (off by default): open cameras, screens and streams, read frames from them, record, check stream health and restream.
+- **Serve** (off by default): share a folder over HTTP, and preview a source in the browser over MJPEG or WebRTC.
+- **Network** (off by default): send pictures between machines with NetGear, encrypted if you want.
+- **Expert** (off by default, needs a second switch): FFmpeg with your own options.
+- Prompts that chain the tools for common jobs.
+- Limits on what an agent can reach: folders, private addresses, devices, and secrets that are never shown.
+- Ways to run it: a Claude Code plugin, any MCP client over stdio, HTTP with tokens, and a Docker image.
+- Python 3.11 to 3.14 on Linux, macOS and Windows.
+
+# Privacy
+
+fast-mcp-gears runs on your own machine. Its authors run no service for it, and it has no telemetry, analytics, accounts or update checks: nothing about you, your media or your use of it is sent to them.
+
+## What it reads and keeps
+
+- **Media:** files in the folders you allow with `FMM_ROOTS`, and the URLs a tool is asked to open. Camera, screen and microphone stay off unless you set `FMM_ALLOW_DEVICES=1`.
+- **Files:** results go to your output folder and stay there until you delete them. The optional `network` group keeps its keys and sockets in `~/.fast-mcp-gears`.
+- **Memory only:** jobs, sessions and their pictures. They are gone when the server stops.
+
+## Where data goes
+
+- **Your MCP client:** it gets every tool result, which includes pictures from your videos, file names and metadata. The client normally passes these on to its model provider, whose privacy policy then applies.
+- **Addresses you or the model choose:** the server connects to the URLs it is given as sources, and the broadcast, NetGear and WebRTC tools send pictures (some also sound) to the destinations or viewers they are given. The STUN and TURN servers you name for WebRTC see the network addresses of both sides.
+- **Package downloads:** installing the package, the plugin or the Docker image contacts their hosts, such as PyPI. The Claude Code plugin does this on its first start and after updates.
+
+Stream keys and passwords set as `FMM_SECRET_<NAME>` are replaced with `***` in everything the server returns and logs.
+
+## Questions
+
+Open an issue at https://github.com/abhiTronix/fast-mcp-gears/issues. Issues are public, so leave private details out.
