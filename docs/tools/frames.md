@@ -97,9 +97,9 @@ counts). Numbers only; use storyboard to see the scenes.
 
 Watch a whole video in one image: a grid with pictures from every
 scene, each labelled with scene number and time, plus the list of
-scenes. The cheapest way to understand a video, but it can miss a
-scene of a second or two; look closer with grab_frame or
-extract_frames.
+scenes and of the parts it has no picture of. The cheapest way to
+understand a video, but it can miss something short; look closer
+with grab_frame or extract_frames.
 
 *Hints: read-only, idempotent, open world.*
 

@@ -101,7 +101,7 @@ Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEV
 
         ---
 
-        Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes.
+        Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes and of the parts it has no picture of.
 
         *read-only · idempotent · open world*
 

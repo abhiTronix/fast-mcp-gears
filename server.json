@@ -3,7 +3,7 @@
   "name": "io.github.abhiTronix/fast-mcp-gears",
   "title": "Fast MCP Gears",
   "description": "Video tools for AI agents: watch, edit, package and stream video. Fast, local, no cloud.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "websiteUrl": "https://abhitronix.github.io/fast-mcp-gears/",
   "repository": {
     "url": "https://github.com/abhiTronix/fast-mcp-gears",
@@ -19,7 +19,7 @@
     {
       "registryType": "pypi",
       "identifier": "fast-mcp-gears",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "runtimeHint": "uvx",
       "transport": { "type": "stdio" },
       "environmentVariables": [
@@ -55,7 +55,7 @@
     },
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/abhitronix/fast-mcp-gears:0.2.2",
+      "identifier": "ghcr.io/abhitronix/fast-mcp-gears:0.2.3",
       "runtimeHint": "docker",
       "transport": { "type": "stdio" },
       "runtimeArguments": [

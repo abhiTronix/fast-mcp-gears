@@ -91,6 +91,16 @@ CLIPS: dict[str, list[str]] = {
         "crop=320:240:'40+30*sin(n*1.3)':'30+25*cos(n*1.7)'",
         *_H264,
     ],
+    # dark grey, 5.0 to 5.4 s slightly brighter
+    "quiet.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        "color=0x202020:size=320x240:rate=30:duration=8",
+        "-vf",
+        "drawbox=color=0x343434:t=fill:enable='between(n,150,161)'",
+        *_H264,
+    ],
     # top-field-first interlaced, 30 frames/s from a 60 fps source
     "interlaced.mp4": [
         "-f",

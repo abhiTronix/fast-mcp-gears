@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import bisect
 import itertools
 import math
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -279,6 +281,12 @@ MAX_LISTED = 200  # scenes or ranges returned
 # scene score.
 _BLACK_PIXEL = 0.10 * 255
 _BLACK_SHARE = 0.98
+# A sudden change, for the storyboard: its scene score, how many times
+# the 80th percentile around it that is, and the seconds between two of
+# them. Set with handheld and edited footage and plain slides.
+_CHANGE_SCORE = 0.05
+_CHANGE_RATIO = 4
+_CHANGE_GAP = 0.1
 _FROZEN_DIFF = 0.001 * 255
 
 
@@ -347,17 +355,37 @@ class _Scan:
         if not pts:
             raise ToolError("The source has no readable frames.")
         self.pts, self.diff = np.array(pts), np.array(diff)
+        # FFmpeg's scene score: a jump in the frame difference, so
+        # steady motion does not count.
+        self.score = np.minimum(self.diff, np.abs(np.diff(self.diff, prepend=0.0))) / 100
         self.black = np.array(dark) >= _BLACK_SHARE
         self.gaps = np.diff(self.pts)
         self.end = float(self.pts[-1] + (np.median(self.gaps) if len(self.gaps) else 0))
 
     def scenes(self, threshold: float) -> list[Span]:
-        # FFmpeg's scene score: a jump in the frame difference, so
-        # steady motion does not count.
-        score = np.minimum(self.diff, np.abs(np.diff(self.diff, prepend=0.0))) / 100
-        cuts = [float(self.pts[i]) for i in np.flatnonzero(score > threshold)]
+        cuts = [float(self.pts[i]) for i in np.flatnonzero(self.score > threshold)]
         edges = [float(self.pts[0]), *cuts, self.end]
         return [_span(a, b) for a, b in itertools.pairwise(edges)]
+
+    def changes(self) -> list[float]:
+        """Times where the picture changes suddenly, strongest first.
+        Finds cuts too weak for the scene threshold, such as one between
+        two dark pictures. Each must stand out from the second on either
+        side, so a shaking camera does not count.
+        """
+        # ponytail: slow with thousands of changes (1 s for 3,600); keep
+        # `found` sorted and bisect it if that matters
+        found: list[float] = []
+        weak = np.flatnonzero(self.score > _CHANGE_SCORE)
+        weak = weak[weak > 1]  # the first difference always looks like a jump
+        for i in weak[np.argsort(-self.score[weak], kind="stable")]:
+            at = float(self.pts[i])
+            a, b = np.searchsorted(self.pts, (at - 1, at + 1))
+            if self.score[i] > _CHANGE_RATIO * np.percentile(self.score[a:b], 80) and all(
+                abs(at - other) >= _CHANGE_GAP for other in found
+            ):
+                found.append(at)
+        return found
 
 
 def spans(
@@ -475,6 +503,11 @@ class Storyboard(BaseModel):
     tiles: list[float] = Field(
         description="Timestamps of the pictures, left to right, top to bottom"
     )
+    skipped: list[Span] = Field(
+        description="Parts between two sudden changes that have no picture here: look at them "
+        f"with extract_frames. At most {MAX_LISTED}. Empty is no proof that nothing was missed: "
+        "small or gradual changes are not noticed"
+    )
 
 
 def _tiles(scenes: list[Span], limit: int) -> list[tuple[int, float]]:
@@ -499,6 +532,12 @@ def _tiles(scenes: list[Span], limit: int) -> list[tuple[int, float]]:
     ]
 
 
+def _split(scenes: list[Span], cuts: Iterable[float]) -> list[Span]:
+    """The scenes, cut further at `cuts`."""
+    edges = sorted({s.start for s in scenes} | {round(c, 3) for c in cuts} | {scenes[-1].end})
+    return [_span(a, b) for a, b in itertools.pairwise(edges)]
+
+
 async def storyboard(
     ctx: Context,
     source: Annotated[str, Field(description=SOURCE_DOC)],
@@ -509,18 +548,24 @@ async def storyboard(
 ) -> Annotated[CallToolResult, JobStatus[Storyboard]]:
     """Watch a whole video in one image: a grid with pictures from every
     scene, each labelled with scene number and time, plus the list of
-    scenes. The cheapest way to understand a video, but it can miss a
-    scene of a second or two; look closer with grab_frame or
-    extract_frames.
+    scenes and of the parts it has no picture of. The cheapest way to
+    understand a video, but it can miss something short; look closer
+    with grab_frame or extract_frames.
     """
     src, opts = await asyncio.to_thread(_source, source)
 
     def work(job: jobs.Job):
         scan = _Scan(job, src, opts)
         scenes = scan.scenes(scene_threshold)
+        starts = [s.start for s in scenes]
+        changes = [c for c in scan.changes() if round(c, 3) not in starts]
+        # Half of the spare pictures go to sudden changes inside scenes,
+        # the rest is spread over the video.
+        spare = max(0, max_tiles - len(scenes) + 1) // 2
         frames, labels, times = [], [], []
-        for number, at in _tiles(scenes, max_tiles):
+        for _, at in _tiles(_split(scenes, changes[:spare]), max_tiles):
             job.check()
+            number = bisect.bisect_right(starts, at)
             frames.append(media.fit(_grab(src, opts, at), 640))
             labels.append(f"#{number} {at:.1f}s")
             times.append(round(at, 3))
@@ -529,6 +574,11 @@ async def storyboard(
             scene_count=len(scenes),
             scenes=scenes[:MAX_LISTED],
             tiles=times,
+            skipped=[
+                part
+                for part in _split(scenes, changes)
+                if not any(part.start <= t < part.end for t in times)
+            ][:MAX_LISTED],
         )
         sheet = media.contact_sheet(frames, labels)
         return data, [media.to_image(sheet, max_dim).to_image_content()]
