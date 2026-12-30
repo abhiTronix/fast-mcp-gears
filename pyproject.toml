@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fast-mcp-gears"
-version = "0.2.2"
+version = "0.2.3"
 description = "Video tools for AI agents: watch, edit, package and stream video from any MCP client. Fast, local, no cloud."
 readme = "README.md"
 license = "Apache-2.0"

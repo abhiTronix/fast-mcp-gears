@@ -29,11 +29,11 @@ Does an agent notice a card that is on screen for a moment? Measured on 2026-12-
 | Card on screen | Version | Without the skill | With the `watch-video` skill |
 |---|---|---|---|
 | 1.2 seconds | 0.2.2 | 10 of 10 | 10 of 10 |
-| 1.2 seconds | After 0.2.2 | 10 of 10 | 10 of 10 |
+| 1.2 seconds | 0.2.3 | 10 of 10 | 10 of 10 |
 | 0.4 seconds | 0.2.2 | 6 of 10 | 5 of 10 |
-| 0.4 seconds | After 0.2.2 | 10 of 10 | 10 of 10 |
+| 0.4 seconds | 0.2.3 | 10 of 10 | 10 of 10 |
 
-In 0.2.2 the agent took a picture every second, which catches a 0.4-second card about half the time. Since then, `storyboard` puts pictures on sudden changes and lists the parts it has no picture of. A run cost $0.04 to $0.07, the same before and after.
+In 0.2.2 the agent took a picture every second, which catches a 0.4-second card about half the time. Since 0.2.3, `storyboard` puts pictures on sudden changes and lists the parts it has no picture of. A run cost $0.04 to $0.07, the same before and after.
 
 These are plain generated slides and one model, so expect less from real footage. Something small or gradual, such as a line of text fading in, does not count as a sudden change and can still be missed.
 
