@@ -2,7 +2,14 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.4...main>)
+
+## [0.2.4](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...v0.2.4>) - 2026-12-30
+
+### Fixed
+
+- `compose_videos` with `crossfade` no longer loses part of the picture while reporting success. It happened when a clip's sound ran longer than its picture by more than the fade, when the picture started later than the sound, and when `fade_sec` was shorter than one frame. A clip whose picture is shorter than its sound now holds its first or last frame.
+- `compose_videos` with `crossfade` keeps the sound in sync when a clip's sound starts later than its picture. Before, that sound was played too early.
 
 ## [0.2.3](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...v0.2.3>) - 2026-12-30
 

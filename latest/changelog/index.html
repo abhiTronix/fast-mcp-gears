@@ -1372,6 +1372,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#024-2026-12-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.2.4 - 2026-12-30
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.2.4 - 2026-12-30">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fixed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#023-2026-12-30" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1423,7 +1451,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Fixed
@@ -1640,6 +1668,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#024-2026-12-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.2.4 - 2026-12-30
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.2.4 - 2026-12-30">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fixed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#023-2026-12-30" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1691,7 +1747,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Fixed
@@ -1897,7 +1953,13 @@
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>All notable changes to this project are listed here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and versions follow <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>. Before 1.0, a minor version may change tools and their parameters.</p>
-<h2 id="unreleased"><a href="https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...main">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="unreleased"><a href="https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.4...main">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="024-2026-12-30"><a href="https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...v0.2.4">0.2.4</a> - 2026-12-30<a class="headerlink" href="#024-2026-12-30" title="Permanent link">&para;</a></h2>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>compose_videos</code> with <code>crossfade</code> no longer loses part of the picture while reporting success. It happened when a clip's sound ran longer than its picture by more than the fade, when the picture started later than the sound, and when <code>fade_sec</code> was shorter than one frame. A clip whose picture is shorter than its sound now holds its first or last frame.</li>
+<li><code>compose_videos</code> with <code>crossfade</code> keeps the sound in sync when a clip's sound starts later than its picture. Before, that sound was played too early.</li>
+</ul>
 <h2 id="023-2026-12-30"><a href="https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...v0.2.3">0.2.3</a> - 2026-12-30<a class="headerlink" href="#023-2026-12-30" title="Permanent link">&para;</a></h2>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1911,7 +1973,7 @@
 <li>README and docs: every command is on one line and works in PowerShell, bash and zsh. Running over HTTP and Docker in the background have their own commands for Windows.</li>
 <li>Docs: what the plugin needs on Windows, the startup errors Windows shows, and how to find a microphone's name.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Windows: <code>record_screen</code>, <code>capture_screenshot</code> and <code>open_source</code> capture the monitor with the number <code>list_capture_devices</code> shows. Before, monitor 1 failed on a PC with one monitor. Windows captures one monitor at a time, so <code>0</code> (all) is refused when there are several.</li>
 <li>Windows: a second capture of a monitor that is already being captured is refused with a clear message. Before, it ignored its <code>region</code> and ended the first one, so a recording could be cut short.</li>
