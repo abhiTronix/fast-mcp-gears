@@ -83,7 +83,7 @@ Measure a whole video: scene cuts, black and frozen parts, variable frame rate, 
 
 ### `storyboard`
 
-Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes. The cheapest way to understand a video, but it can miss a scene of a second or two; look closer with grab\_frame or extract\_frames.
+Watch a whole video in one image: a grid with pictures from every scene, each labelled with scene number and time, plus the list of scenes and of the parts it has no picture of. The cheapest way to understand a video, but it can miss something short; look closer with grab\_frame or extract\_frames.
 
 *Hints: read-only, idempotent, open world.*
 
