@@ -341,6 +341,28 @@ async def test_storyboard(client, clip):
     assert s["scene_count"] == 2 and s["tiles"] == [0.5, 1.5] and r.content[0].type == "image"
 
 
+async def test_storyboard_short_scene(client, clip):
+    # the cuts around the brighter 0.4 s are below the scene threshold
+    clip("quiet.mp4")
+    r = await client.call_tool("storyboard", {"source": "quiet.mp4", "max_tiles": 4})
+    s = r.structured_content["result"]
+    assert s["scene_count"] == 1 and s["skipped"] == []
+    assert any(5 <= t < 5.4 for t in s["tiles"])
+    r = await client.call_tool("storyboard", {"source": "quiet.mp4", "max_tiles": 1})
+    s = r.structured_content["result"]
+    assert s["tiles"] == [4]
+    assert s["skipped"] == [{"start": 5, "end": 5.4}, {"start": 5.4, "end": 8}]
+
+
+async def test_storyboard_ignores_camera_shake(client, clip):
+    clip("shaky.mp4")
+    r = await client.call_tool(
+        "storyboard", {"source": "shaky.mp4", "max_tiles": 1, "scene_threshold": 0.9}
+    )
+    s = r.structured_content["result"]
+    assert s["scene_count"] == 1 and s["skipped"] == []
+
+
 def test_storyboard_tiles():
     span = frames.Span
     many = [span(start=i, end=i + 1) for i in range(100)]

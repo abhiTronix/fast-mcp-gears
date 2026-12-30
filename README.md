@@ -106,7 +106,7 @@ Create the output folder first, or Docker makes it as root. A client starts the 
 
 ## What you can ask it
 
-- ***"What happens in `interview.mp4`?"*** The agent probes the file, looks at a storyboard, then at single frames where it needs a closer look.
+- ***"What happens in `interview.mp4`?"*** The agent probes the file, looks at a storyboard, which also lists the parts it has no picture of, then at single frames where it needs a closer look.
 - ***"Cut the first ten seconds and make it a GIF."*** Or convert it, swap the audio, add a logo, put two videos side by side.
 - ***"This clip is shaky, fix it."*** The agent compares the stabilizers on a short sample and runs the best one on the whole video.
 - ***"Make it streamable."*** DASH or HLS in several resolutions; with the `serve` group on, played in a browser on your machine.

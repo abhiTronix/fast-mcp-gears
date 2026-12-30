@@ -11,6 +11,6 @@ The steps use the tools of the Fast MCP Gears server: `probe_media`, `storyboard
 
 1. Call `probe_media` for the length and format. Mention anything in `warnings` that matters.
 2. Call `storyboard`: one image with pictures from every scene. If it returns a session_id without a result, call `get_session` until it is completed.
-3. The storyboard can skip a scene of a second or two. For a video of up to a minute, also call `extract_frames` with every_sec=1. For a longer one, do that only for the parts the user asks about, with `timestamps`.
+3. The storyboard lists parts it has no picture of in `skipped`: look at them with `extract_frames` and `timestamps`. It does not notice small or gradual changes, so for a video of up to a minute, also call `extract_frames` with every_sec=1. For a longer one, do that only for the parts the user asks about.
 4. Where a scene is unclear or looks important, look closer with `grab_frame`.
 5. Summarise scene by scene with timestamps. Say what you could not see. You have not heard the audio.
