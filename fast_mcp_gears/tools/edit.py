@@ -640,10 +640,10 @@ async def compose_videos(
     total = max(durations)
     n = len(sources)
 
-    def fitted(i: int, cw: int, ch: int) -> str:
+    def fitted(i: int, cw: int, ch: int, hold: str = "") -> str:
         return (
             f"[{i}:V:0]scale={cw}:{ch}:force_original_aspect_ratio=decrease,pad={cw}:{ch}:-1:-1,setsar=1,"
-            f"fps={fps:g},settb=AVTB,format=yuv420p[v{i}]"
+            f"fps={fps:g}{hold},settb=AVTB,format=yuv420p[v{i}]"
         )
 
     cells = "".join(f"[v{i}]" for i in range(n))
@@ -664,7 +664,19 @@ async def compose_videos(
             raise ToolError(
                 f"Every video must have a known duration longer than fade_sec ({fade_sec:g}s)."
             )
-        graph = [fitted(i, w, h) for i in range(n)]
+        # xfade loses the next clip if the picture ends before the fade
+        # starts: fill the clip's whole length, and two frames more if
+        # another one follows
+        graph = [
+            fitted(
+                i,
+                w,
+                h,
+                ":start_time=0,tpad=stop=-1:stop_mode=clone,"
+                f"trim=duration={d + (2 / fps if i < n - 1 else 0):.3f}",
+            )
+            for i, d in enumerate(durations)
+        ]
         last, at = "v0", 0.0
         for i in range(1, n):
             at += durations[i - 1] - fade_sec
@@ -675,10 +687,11 @@ async def compose_videos(
             last = name
         total = at + durations[-1]
         if audio_from is not None and all(m.get("source_has_audio") for m in metas):
-            # fixed length per clip, so audio cuts stay on the video
-            # cuts
+            # each clip's sound starts at 0 and has a fixed length, so
+            # audio cuts stay on the video cuts
             graph += [
-                f"[{i}:a:0]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{d:.3f}[a{i}]"
+                f"[{i}:a:0]aresample=48000:first_pts=0,aformat=channel_layouts=stereo,apad,"
+                f"atrim=0:{d:.3f}[a{i}]"
                 for i, d in enumerate(durations)
             ]
             last = "a0"

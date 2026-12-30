@@ -4,6 +4,13 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-30
+
+### Fixed
+
+- `compose_videos` with `crossfade` no longer loses part of the picture while reporting success. It happened when a clip's sound ran longer than its picture by more than the fade, when the picture started later than the sound, and when `fade_sec` was shorter than one frame. A clip whose picture is shorter than its sound now holds its first or last frame.
+- `compose_videos` with `crossfade` keeps the sound in sync when a clip's sound starts later than its picture. Before, that sound was played too early.
+
 ## [0.2.3] - 2026-12-30
 
 ### Changed
@@ -71,7 +78,8 @@ The first release.
 - Ways to run it: a Claude Code plugin, any MCP client over stdio, HTTP with tokens, and a Docker image.
 - Python 3.11 to 3.14 on Linux, macOS and Windows.
 
-[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...main
+[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.4...main
+[0.2.4]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.0...v0.2.1

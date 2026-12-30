@@ -519,6 +519,96 @@ async def test_compose_crossfade_blends_audio_and_fits_sizes(client, clip, media
 
 
 @pytest.mark.parametrize(
+    ("picture", "delay", "sound", "fade_sec", "seconds"),
+    [
+        (1, 0, 2.5, 0.5, 4.5),  # the sound goes on after the picture
+        (1, 1.5, 2.5, 0.5, 4.5),  # the picture starts after the sound
+        (2, 0, 2, 0.01, 4),  # a fade shorter than one frame
+    ],
+)
+async def test_compose_crossfade_keeps_every_picture(
+    client, media_root, picture, delay, sound, fade_sec, seconds
+):
+    for color in ("red", "blue"):
+        subprocess.run(
+            [
+                FFMPEG,
+                "-v",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                f"color={color}:s=64x64:r=30:d={picture}",
+                "-f",
+                "lavfi",
+                "-i",
+                f"sine=440:d={sound}",
+                "-vf",
+                f"setpts=PTS+{delay}/TB",
+                str(media_root / f"{color}.mkv"),
+            ],
+            check=True,
+            stdin=subprocess.DEVNULL,
+        )
+    f = await made(
+        client,
+        "compose_videos",
+        sources=["red.mkv", "blue.mkv"],
+        output="x.mp4",
+        layout="crossfade",
+        fade_sec=fade_sec,
+    )
+    frames = decode(f["path"])
+    assert abs(len(frames) - seconds * 30) <= 2
+    blue = [frame[..., 0].mean() > frame[..., 2].mean() for frame in frames]  # BGR
+    assert blue == sorted(blue) and abs(sum(blue) - len(blue) / 2) <= 2
+
+
+async def test_compose_crossfade_keeps_late_sound_in_sync(client, media_root):
+    src = str(media_root / "late.mkv")
+    subprocess.run(
+        [
+            FFMPEG,
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=red:s=64x64:r=30:d=2",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=440:d=1",
+            "-af",
+            "asetpts=PTS+1/TB",
+            src,
+        ],
+        check=True,
+        stdin=subprocess.DEVNULL,
+    )
+    f = await made(
+        client,
+        "compose_videos",
+        sources=["late.mkv", "late.mkv"],
+        output="x.mp4",
+        layout="crossfade",
+        fade_sec=0.5,
+    )
+    raw = subprocess.run(
+        [FFMPEG, "-v", "error", "-i", f["path"], "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+        check=True,
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+    ).stdout
+    tenths = np.abs(np.frombuffer(raw, np.int16)[:28000].astype(int)).reshape(-1, 800).max(axis=1)
+    # both clips: a second of silence, then a second of tone
+    assert tenths[:9].max() < 100 and tenths[11:14].min() > 1000
+    assert tenths[21:24].max() < 100 and tenths[26:34].min() > 1000
+
+
+@pytest.mark.parametrize(
     "args",
     [
         {"layout": "pip", "sources": ["basic.mp4"] * 3},
