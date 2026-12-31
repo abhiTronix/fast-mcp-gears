@@ -115,9 +115,10 @@ frame.
 
 ### `transcode_video`
 
-Convert a video: codec, quality or bitrate, container, audio, and
-typed `filters` (scale, crop, fps, deinterlace, text, ...). Reports
-progress; a long run returns a session_id.
+Convert a video: codec, quality or bitrate, container, audio,
+`speed` (faster or slower), and typed `filters` (scale, crop, fps,
+deinterlace, text, ...). Reports progress; a long run returns a
+session_id.
 
 *Hints: destructive, open world.*
 
@@ -130,6 +131,7 @@ progress; a long run returns a session_id.
 | `bitrate` | string, matching `^\d+(\.\d+)?[kM]$` | `null` | Such as 2500k or 4M |
 | `preset` | `"ultrafast"`, `"superfast"`, `"veryfast"`, `"faster"`, `"fast"`, `"medium"`, `"slow"`, `"slower"`, `"veryslow"` | `null` | h264/hevc speed against size; default veryfast |
 | `filters` | list of [filter op](basics.md#filters) | `null` | Applied to the video in order |
+| `speed` | number, ≥ 0.25, ≤ 4 | `1` | 2 = twice as fast, 0.5 = half as fast; the sound follows and keeps its pitch. Times in `filters` stay those of the source |
 | `audio` | `"copy"`, `"aac"`, `"opus"`, `"drop"` | `"aac"` | .webm needs opus |
 | `hw` | `"none"`, `"nvenc"`, `"vaapi"`, `"qsv"` | `"none"` | Hardware encoder; video_encoders in system_info says which ones work here |
 | `stream_index` | integer, ≥ 0 | `0` | Which video stream, if there are several |

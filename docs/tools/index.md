@@ -181,7 +181,7 @@ Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEV
 
         ---
 
-        Convert a video: codec, quality or bitrate, container, audio, and typed `filters` (scale, crop, fps, deinterlace, text, ...).
+        Convert a video: codec, quality or bitrate, container, audio, `speed` (faster or slower), and typed `filters` (scale, crop, fps, deinterlace, text, ...).
 
         *destructive · open world*
 

@@ -342,6 +342,80 @@ def test_listed_encoder_that_fails_is_not_ok(monkeypatch):
     assert "does not work here" in encoders.problem(FFMPEG, "nvenc", "h264")
 
 
+def sound(path: str, rate: int = 48000) -> np.ndarray:
+    """The sound as mono samples from -1 to 1."""
+    raw = subprocess.run(
+        [FFMPEG, "-v", "error", "-i", path, "-ac", "1", "-ar", str(rate), "-f", "f32le", "-"],
+        check=True,
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+    ).stdout
+    return np.frombuffer(raw, np.float32)
+
+
+def pitch(samples: np.ndarray, rate: int = 48000) -> float:
+    spectrum = np.abs(np.fft.rfft(samples * np.hanning(len(samples))))
+    return float(np.argmax(spectrum)) * rate / len(samples)
+
+
+@pytest.mark.parametrize("speed", [0.25, 0.4, 0.5, 1.5, 2, 4])
+async def test_transcode_speed(client, clip, speed):
+    clip("basic.mp4")  # 60 frames, a 440 Hz tone
+    f = await made(client, "transcode_video", source="basic.mp4", output="s.mp4", speed=speed)
+    samples = sound(f["path"])
+    assert len(decode(f["path"])) == 60 / speed
+    assert abs(len(samples) / 48000 - 2 / speed) < 0.022  # one AAC frame
+    assert abs(pitch(samples) - 440) < 5
+
+
+async def test_transcode_speed_keeps_late_sound_and_picture_together(client, media_root):
+    # white and a tone, both from 1 s on
+    generate(
+        media_root / "late_sound.mkv",
+        "color=black:s=64x64:r=30:d=3",
+        "sine=1000:d=2",
+        options=(
+            "-vf",
+            "drawbox=t=fill:c=white:enable='gte(t,1)'",
+            "-af",
+            "volume=8,asetpts=PTS+1/TB",
+        ),
+    )
+    for speed in (0.5, 2):
+        f = await made(
+            client,
+            "transcode_video",
+            source="late_sound.mkv",
+            output=f"{speed}.mp4",
+            speed=speed,
+        )
+        beep, flash = beep_and_flash(f["path"])
+        assert abs(flash - 1 / speed) < 0.001 and abs(beep - flash) < 0.04
+
+
+async def test_transcode_speed_with_other_options(client, clip):
+    clip("basic.mp4")
+    clip("black.mp4")
+    f = await made(
+        client,
+        "transcode_video",
+        source="basic.mp4",
+        output="a.mp4",
+        speed=2,
+        audio="drop",
+        filters=[{"op": "fps", "fps": 60}, {"op": "trim", "start": 0.5, "end": 1.5}],
+    )
+    assert len(decode(f["path"])) == 30 and not probe(f["path"])["source_has_audio"]
+    f = await made(client, "transcode_video", source="black.mp4", output="b.mp4", speed=2)
+    assert len(decode(f["path"])) == 30  # no sound to change
+    for option in ("video_codec", "audio"):
+        r = await client.call_tool(
+            "transcode_video",
+            {"source": "basic.mp4", "output": "c.mp4", "speed": 2, option: "copy"},
+        )
+        assert r.is_error and "re-encoding" in r.content[0].text
+
+
 async def test_transcode_picks_stream(client, clip):
     clip("two_streams.mkv")
     files = [

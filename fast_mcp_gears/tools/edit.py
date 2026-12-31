@@ -302,6 +302,25 @@ def _encoder(
     return encoders.options(codec, hw, crf, bitrate, preset)
 
 
+def _tempo(speed: float, total: float | None) -> str:
+    """Filters that change the speed of the sound, `total` seconds long
+    afterwards, and not its pitch.
+    """
+    steps = [0.5, speed / 0.5] if speed < 0.5 else [speed]  # atempo takes 0.5 or more
+    return ",".join(
+        [
+            # a sound that starts late: atempo would not move its start
+            "aresample=48000:first_pts=0",
+            # atempo slows down around the middle of its window of 2048
+            # samples, which makes the sound early
+            *([f"adelay={1024 / 48 * (1 - speed):.2f}:all=1"] if speed < 1 else []),
+            "apad=pad_dur=0.1",  # it also swallows the end
+            *(f"atempo={s:g}" for s in steps),
+            *([f"atrim=end={total:.6f}"] if total else []),
+        ]
+    )
+
+
 async def transcode_video(
     ctx: Context,
     source: Source,
@@ -330,6 +349,15 @@ async def transcode_video(
     filters: Annotated[
         list[safety.FilterOp] | None, Field(description="Applied to the video in order")
     ] = None,
+    speed: Annotated[
+        float,
+        Field(
+            ge=0.25,
+            le=4,
+            description="2 = twice as fast, 0.5 = half as fast; the sound follows and keeps its "
+            "pitch. Times in `filters` stay those of the source",
+        ),
+    ] = 1,
     audio: Annotated[
         Literal["copy", "aac", "opus", "drop"], Field(description=".webm needs opus")
     ] = "aac",
@@ -345,9 +373,10 @@ async def transcode_video(
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Convert a video: codec, quality or bitrate, container, audio, and
-    typed `filters` (scale, crop, fps, deinterlace, text, ...). Reports
-    progress; a long run returns a session_id.
+    """Convert a video: codec, quality or bitrate, container, audio,
+    `speed` (faster or slower), and typed `filters` (scale, crop, fps,
+    deinterlace, text, ...). Reports progress; a long run returns a
+    session_id.
     """
     if crf is not None and bitrate:
         raise ToolError("Pass crf or bitrate, not both.")
@@ -356,7 +385,17 @@ async def transcode_video(
         raise ToolError(
             "The trim filter leaves audio untrimmed: use trim_video first, or audio=drop."
         )
+    if speed != 1 and "copy" in (video_codec, audio):
+        raise ToolError("speed needs re-encoding: it cannot be combined with a codec of copy.")
     src, opts = await asyncio.to_thread(_source, source)
+    chain, tempo, total = [safety.compile_filters(ops)], [], None
+    if speed != 1:
+        meta = await asyncio.to_thread(probe, src, opts, stream_index)
+        total = _duration(meta) / speed or None
+        fps = [op.fps for op in ops if op.op == "fps"] or [meta.get("source_video_framerate")]
+        chain.append(f"setpts=PTS/{speed:g},fps={fps[-1] or 25:g}:start_time=0")
+        if audio != "drop" and meta.get("source_has_audio"):
+            tempo = ["-af", _tempo(speed, total)]
     if video_codec == "copy":
         if ops or crf is not None or bitrate or preset or hw != "none":
             raise ToolError(
@@ -369,13 +408,13 @@ async def transcode_video(
         )
         video = [
             "-vf",
-            ",".join(filter(None, [safety.compile_filters(ops), EVEN, *extra])),
+            ",".join(filter(None, [*chain, EVEN, *extra])),
             *video,
         ]
     out = _output(output, overwrite)
-    sound = ["-an"] if audio == "drop" else ["-map", "0:a?", "-c:a", AUDIO_CODECS[audio]]
+    sound = ["-an"] if audio == "drop" else ["-map", "0:a?", *tempo, "-c:a", AUDIO_CODECS[audio]]
     args = [*pre, *opts, "-i", src, "-map", f"0:V:{stream_index}", *video, *sound]
-    return await ffmpeg(ctx, "transcode_video", args, out, background=background)
+    return await ffmpeg(ctx, "transcode_video", args, out, total=total, background=background)
 
 
 # ------------------------------------------------------------ stabilize

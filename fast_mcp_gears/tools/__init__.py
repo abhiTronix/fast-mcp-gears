@@ -66,13 +66,15 @@ def source(value: str) -> tuple[str, list[str]]:
     return safety.check_source(value, cfg.roots, cfg.allow_private_urls)
 
 
-def probe(src: str, opts: list[str]) -> dict[str, Any]:
-    """DeFFcode Sourcer metadata of a validated source."""
+def probe(src: str, opts: list[str], stream: int = 0) -> dict[str, Any]:
+    """DeFFcode Sourcer metadata of a validated source. `stream`: which
+    video stream it describes.
+    """
     try:
         sourcer = Sourcer(
             src, custom_ffmpeg=settings().ffmpeg, verbose=False, **{"-ffprefixes": opts}
         )
-        return sourcer.probe_stream().retrieve_metadata()
+        return sourcer.probe_stream((stream, 0)).retrieve_metadata()
     except (RuntimeError, ValueError, AssertionError) as e:
         raise ToolError(f"Cannot probe source: {e}") from None
 

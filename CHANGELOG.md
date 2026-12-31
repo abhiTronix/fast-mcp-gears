@@ -7,6 +7,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 
 - The `text` filter takes a time (`start`, `end`), a place (`position`, `margin`) and a `color`. Before, text was white, placed by pixel, and stayed for the whole video.
+- `speed` in `transcode_video`, from 0.25 to 4. The sound follows and keeps its pitch.
 - `top` and `bottom` as positions for text, for the logo of `add_watermark` and for the small picture of `compose_videos`, and `margin` for the small picture.
 
 ## [0.2.4] - 2026-12-30
