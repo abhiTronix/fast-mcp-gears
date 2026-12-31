@@ -172,7 +172,7 @@ sound together (jump cuts). H.264/AAC output.
 |---|---|---|---|
 | `source` | string | required | A video file with sound, under the readable roots |
 | `output` | string | required | Output file path, relative to the output directory. |
-| `threshold_db` | number, ≥ -90, ≤ -5 | `-40` | Sound below this is silence; raise it, such as to -30, for a noisy recording |
+| `threshold_db` | number, ≥ -90, ≤ -5 | `-30` | Sound below this is silence; raise it, such as to -25, for a noisy recording |
 | `min_silence_sec` | number, ≥ 0.1, ≤ 60 | `0.5` | Shorter pauses stay |
 | `keep_sec` | number, ≥ 0, ≤ 5 | `0.1` | Silence left at each side of a cut, so no word is clipped |
 | `overwrite` | boolean | `false` |  |

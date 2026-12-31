@@ -703,10 +703,10 @@ async def remove_silence(
         Field(
             ge=-90,
             le=-5,
-            description="Sound below this is silence; raise it, such as to -30, for a noisy "
+            description="Sound below this is silence; raise it, such as to -25, for a noisy "
             "recording",
         ),
-    ] = -40,
+    ] = -30,
     min_silence_sec: Annotated[
         float, Field(ge=0.1, le=60, description="Shorter pauses stay")
     ] = 0.5,

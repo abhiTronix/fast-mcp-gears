@@ -637,6 +637,17 @@ async def test_remove_silence_keeps_many_cuts_together(client, media_root):
         assert abs(pitch(samples[at + 960 : at + 3360]) - 500) < 30
 
 
+async def test_remove_silence_hears_a_room_as_silence(client, media_root):
+    # the pause is not mute: it hums at -34 dB, as recorded rooms do
+    hum = "aevalsrc='if(between(t,1,2),0.02,0.3)*sin(2*PI*440*t)':s=48000:d=3"
+    generate(media_root / "room.mkv", "testsrc2=s=64x64:r=30:d=3", hum)
+    f = await made(client, "remove_silence", source="room.mkv", output="r.mp4")
+    assert abs(len(decode(f["path"])) - 66) <= 1
+    args = {"source": "room.mkv", "output": "q.mp4", "threshold_db": -40}
+    r = await client.call_tool("remove_silence", args)
+    assert r.is_error and "No silence found" in r.content[0].text
+
+
 async def test_remove_silence_when_sound_and_picture_differ_in_length(client, media_root):
     # 1 s without any sound, tone until 2 s, and 2 s without any sound
     late = ("-af", "asetpts=PTS+1/TB")
