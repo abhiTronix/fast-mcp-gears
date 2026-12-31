@@ -33,6 +33,16 @@ def _lists(kind: str, name: str) -> bool:
     return any(line.split()[1:2] == [name] for line in out.splitlines())
 
 
+def generate(path: Path, *sources: str, options: tuple[str, ...] = ()) -> None:
+    """Write a clip from lavfi sources."""
+    inputs = [arg for s in sources for arg in ("-f", "lavfi", "-i", s)]
+    subprocess.run(
+        [FFMPEG, "-v", "error", "-y", *inputs, *options, str(path)],
+        check=True,
+        stdin=subprocess.DEVNULL,
+    )
+
+
 async def made(client, tool: str, **args) -> dict:
     """Call an edit tool, check its result shape, return the probed
     output.
@@ -351,6 +361,33 @@ def decode(path: str) -> list[np.ndarray]:
     return frames
 
 
+@pytest.mark.skipif(not _lists("filters", "drawtext"), reason="FFmpeg built without drawtext")
+async def test_transcode_text_time_place_and_color(client, clip):
+    clip("black.mp4")  # its second second is black
+    f = await made(
+        client,
+        "transcode_video",
+        source="black.mp4",
+        output="t.mp4",
+        filters=[
+            {
+                "op": "text",
+                "text": "Hi: 100%",
+                "position": "bottom",
+                "margin": 20,
+                "color": "#FFFF00",
+                "start": 1.2,
+                "end": 1.5,
+            }
+        ],
+    )
+    black = np.array(decode(f["path"])[30:]).astype(int)
+    yellow = (black[..., 0] < 100) & (black[..., 1] > 170) & (black[..., 2] > 170)  # BGR
+    assert list(np.flatnonzero(yellow.any((1, 2)))) == list(range(6, 15))
+    ys, xs = np.nonzero(yellow[10])
+    assert abs((xs.min() + xs.max()) / 2 - 160) < 4 and 210 < ys.max() < 221
+
+
 def shake(path: str) -> float:
     """Mean frame-to-frame camera movement in pixels, ignoring borders
     and steady motion.
@@ -482,6 +519,23 @@ async def test_compose(client, clip, layout, n, size, duration):
     m = probe(f["path"])
     assert m["source_video_resolution"] == size and abs(m["source_duration_sec"] - duration) < 0.15
     assert m["source_has_audio"] is (layout != "crossfade")  # two of those three have no sound
+
+
+async def test_compose_pip_position_and_margin(client, clip, media_root):
+    clip("black.mp4")
+    generate(media_root / "white.mp4", "color=white:s=64x48:r=30:d=2")
+    f = await made(
+        client,
+        "compose_videos",
+        sources=["black.mp4", "white.mp4"],
+        output="p.mp4",
+        layout="pip",
+        position="bottom",
+        margin=40,
+        scale=0.25,
+    )
+    ys, xs = np.nonzero(decode(f["path"])[-1].min(axis=2) > 128)
+    assert (xs.min(), xs.max() + 1, ys.min(), ys.max() + 1) == (120, 200, 140, 200)
 
 
 async def test_compose_crossfade_blends_audio_and_fits_sizes(client, clip, media_root):

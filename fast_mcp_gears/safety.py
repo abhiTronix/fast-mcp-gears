@@ -212,6 +212,28 @@ def _num(v: float) -> str:
     return format(v, ".6g")
 
 
+Position = Literal[
+    "top_left", "top", "top_right", "center", "bottom_left", "bottom", "bottom_right"
+]
+Margin = Annotated[int, Field(ge=0, le=1000, description="Pixels between `position` and the edge")]
+
+
+def place(
+    position: Position, margin: int, frame: str = "WH", item: tuple[str, str] = ("w", "h")
+) -> str:
+    """`x=...:y=...` for overlay. `frame` and `item`: what the filter
+    calls the width and height of the video and of what is put on it.
+    """
+
+    def along(first: str, last: str, whole: str, own: str) -> str:
+        if first in position:
+            return str(margin)
+        return f"{whole}-{own}-{margin}" if last in position else f"({whole}-{own})/2"
+
+    x = along("left", "right", frame[0], item[0])
+    return f"x={x}:y={along('top', 'bottom', frame[1], item[1])}"
+
+
 class _Op(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -362,21 +384,52 @@ class Sharpen(_Op):
 
 
 class Text(_Op):
-    """Draw text (needs an FFmpeg built with libfreetype: see
-    `list_ffmpeg_capabilities`).
+    """Draw text, for the whole video or from `start` to `end` seconds.
+    Place it with `position` or with `x` and `y` (needs an FFmpeg built
+    with libfreetype: see `list_ffmpeg_capabilities`).
     """
 
     op: Literal["text"]
     text: str = Field(min_length=1, max_length=256, pattern=r"^[^\x00-\x1f\x7f]*$")
-    x: int = Field(10, ge=0, le=8192)
-    y: int = Field(10, ge=0, le=8192)
+    position: Position | None = Field(None, description="Instead of x and y")
+    margin: Margin = 16
+    x: int | None = Field(None, ge=0, le=8192, description="Default 10")
+    y: int | None = Field(None, ge=0, le=8192, description="Default 10")
     size: int = Field(24, ge=8, le=256)
+    color: str = Field(
+        "white",
+        pattern=r"^(#[0-9A-Fa-f]{6}|[A-Za-z]{3,20})$",
+        description="A colour name or #RRGGBB",
+    )
+    start: float | None = Field(None, ge=0, description="Seconds; default: from the beginning")
+    end: float | None = Field(
+        None, gt=0, description="Seconds, first moment without the text; default: to the end"
+    )
+
+    @model_validator(mode="after")
+    def _agree(self) -> Text:
+        if self.end is not None and self.end <= (self.start or 0):
+            raise ValueError("text end must be greater than start")
+        if self.position and (self.x is not None or self.y is not None):
+            raise ValueError("pass position, or x and y, not both")
+        return self
 
     def compile(self) -> str:
+        if self.position:
+            at = place(self.position, self.margin, "wh", ("tw", "th"))
+        else:
+            at = f"x={10 if self.x is None else self.x}:y={10 if self.y is None else self.y}"
+        # 1 ms early: some files round the time of a frame to that
+        shown = [
+            f"{test}(t,{at_sec - 0.001:.3f})"
+            for test, at_sec in (("gte", self.start), ("lt", self.end))
+            if at_sec is not None
+        ]
+        enable = f":enable='{'*'.join(shown)}'" if shown else ""
         # expansion=none: no %{...} sequences, so the text is printed
         # literally
         return (
-            f"drawtext=expansion=none:fontcolor=white:fontsize={self.size}:x={self.x}:y={self.y}"
+            f"drawtext=expansion=none:fontcolor={self.color}:fontsize={self.size}:{at}{enable}"
             f":text={escape_filter_value(self.text)}"
         )
 

@@ -560,20 +560,6 @@ async def stabilize_video(
 
 # ------------------------------------------------ compose and watermark
 
-Position = Literal["top_left", "top_right", "bottom_left", "bottom_right", "center"]
-
-
-def _place(position: str, margin: int) -> str:
-    """overlay coordinates: W/H are the video's, w/h the overlaid
-    picture's.
-    """
-    if position == "center":
-        return "x=(W-w)/2:y=(H-h)/2"
-    vertical, horizontal = position.split("_")
-    x = margin if horizontal == "left" else f"W-w-{margin}"
-    y = margin if vertical == "top" else f"H-h-{margin}"
-    return f"x={x}:y={y}"
-
 
 def _duration(meta: dict[str, Any]) -> float:
     return float(meta.get("source_duration_sec") or 0)
@@ -600,7 +586,8 @@ async def compose_videos(
         ),
     ] = None,
     height: Annotated[int | None, Field(ge=16, le=2160, multiple_of=2)] = None,
-    position: Annotated[Position, Field(description="pip only")] = "bottom_right",
+    position: Annotated[safety.Position, Field(description="pip only")] = "bottom_right",
+    margin: Annotated[safety.Margin, Field(description="pip only: pixels from the edge")] = 16,
     scale: Annotated[
         float, Field(gt=0, le=1, description="pip only: width relative to the first video")
     ] = 0.3,
@@ -658,7 +645,7 @@ async def compose_videos(
         pw = max(2, round(w * scale / 2) * 2)
         wi, hi = display_size(metas[1])
         graph = [fitted(0, w, h), fitted(1, pw, max(2, round(pw * hi / wi / 2) * 2))]
-        graph.append(f"{cells}overlay={_place(position, 16)}[v]")
+        graph.append(f"{cells}overlay={safety.place(position, margin)}[v]")
     elif layout == "crossfade":
         if min(durations) <= fade_sec:
             raise ToolError(
@@ -721,12 +708,12 @@ async def add_watermark(
         str, Field(description="Logo image under the readable roots; transparency is kept")
     ],
     output: Output,
-    position: Position = "bottom_right",
+    position: safety.Position = "bottom_right",
     scale: Annotated[
         float, Field(gt=0, le=1, description="Logo width relative to the video's")
     ] = 0.15,
     opacity: Annotated[float, Field(gt=0, le=1)] = 0.8,
-    margin: Annotated[int, Field(ge=0, le=1000, description="Pixels from the edge")] = 16,
+    margin: safety.Margin = 16,
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
@@ -742,7 +729,7 @@ async def add_watermark(
     logo_w = max(1, round(display_size(meta)[0] * scale))
     graph = (
         f"[1:v]scale={logo_w}:-1,format=rgba,colorchannelmixer=aa={opacity:g}[logo];"
-        f"[0:V:0][logo]overlay={_place(position, margin)},{EVEN}[v]"
+        f"[0:V:0][logo]overlay={safety.place(position, margin)},{EVEN}[v]"
     )
     args = [
         *opts,

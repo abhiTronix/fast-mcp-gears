@@ -175,7 +175,8 @@ shorter videos hold their last frame.
 | `layout` | `"side_by_side"`, `"stack"`, `"grid"`, `"pip"`, `"crossfade"` | required | pip = the second video small over the first; crossfade = one after the other |
 | `width` | integer, ≥ 16, ≤ 3840, multiple of 2 | `null` | Size of each cell; default from the first video |
 | `height` | integer, ≥ 16, ≤ 2160, multiple of 2 | `null` |  |
-| `position` | `"top_left"`, `"top_right"`, `"bottom_left"`, `"bottom_right"`, `"center"` | `"bottom_right"` | pip only |
+| `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `"bottom_right"` | pip only |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | pip only: pixels from the edge |
 | `scale` | number, > 0, ≤ 1 | `0.3` | pip only: width relative to the first video |
 | `fade_sec` | number, > 0, ≤ 10 | `1.0` | crossfade only |
 | `audio_from` | integer, ≥ 0 | `0` | Index of the source whose audio is kept, null for silence. crossfade blends all |
@@ -193,10 +194,10 @@ Put a logo over a whole video. Audio is copied.
 | `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
 | `image` | string | required | Logo image under the readable roots; transparency is kept |
 | `output` | string | required | Output file path, relative to the output directory. |
-| `position` | `"top_left"`, `"top_right"`, `"bottom_left"`, `"bottom_right"`, `"center"` | `"bottom_right"` |  |
+| `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `"bottom_right"` |  |
 | `scale` | number, > 0, ≤ 1 | `0.15` | Logo width relative to the video's |
 | `opacity` | number, > 0, ≤ 1 | `0.8` |  |
-| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels from the edge |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels between `position` and the edge |
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session_id at once instead of waiting; read the result with get_session |
 
