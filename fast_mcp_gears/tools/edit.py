@@ -304,7 +304,8 @@ def _encoder(
 
 def _tempo(speed: float, total: float | None) -> str:
     """Filters that change the speed of the sound, `total` seconds long
-    afterwards, and not its pitch.
+    afterwards, and not its pitch. The last 12 ms can be missing, but
+    padding the sound against that hangs FFmpeg 8.0.
     """
     steps = [0.5, speed / 0.5] if speed < 0.5 else [speed]  # atempo takes 0.5 or more
     return ",".join(
@@ -314,7 +315,6 @@ def _tempo(speed: float, total: float | None) -> str:
             # atempo slows down around the middle of its window of 2048
             # samples, which makes the sound early
             *([f"adelay={1024 / 48 * (1 - speed):.2f}:all=1"] if speed < 1 else []),
-            "apad=pad_dur=0.1",  # it also swallows the end
             *(f"atempo={s:g}" for s in steps),
             *([f"atrim=end={total:.6f}"] if total else []),
         ]
