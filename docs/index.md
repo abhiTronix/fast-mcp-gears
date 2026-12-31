@@ -130,7 +130,7 @@ hide:
 
     **Cut, convert and fix**
 
-    Trim, transcode with GPU encoding where it works, make GIFs, swap audio, add a watermark, put videos side by side.
+    Trim, join, speed up, cut out silence, add text or a watermark, make GIFs, swap audio, put videos side by side, transcode with GPU encoding where it works.
 
     `trim_video` · `transcode_video` · `compose_videos`
 

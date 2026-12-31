@@ -123,7 +123,7 @@ Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEV
 
     </div>
 
-=== "edit (11)"
+=== "edit (12)"
 
     On by default. [Details and parameters](edit.md)
 
@@ -192,6 +192,14 @@ Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEV
         Remove camera shake (H.264/AAC output, audio kept in sync).
 
         *destructive · open world*
+
+    -   [`remove_silence`](edit.md#remove_silence)
+
+        ---
+
+        Find the silent parts of a video and cut them out, picture and sound together (jump cuts).
+
+        *destructive*
 
     -   [`compose_videos`](edit.md#compose_videos)
 

@@ -209,15 +209,20 @@ def encode(
 _ERROR = re.compile(r"(?:\[[^\]]* @ [^\]]*\] )?\[(?:error|fatal|panic)\] (.*)")
 
 
-def run(args: list[str], progress: Callable[[float, float], None], cancel: threading.Event) -> str:
+def run(
+    args: list[str],
+    progress: Callable[[float, float], None],
+    cancel: threading.Event,
+    log_lines: int = 200,
+) -> str:
     """Run FFmpeg once; a failure raises `ToolError` with FFmpeg's own
     error lines. A cancelled run returns normally: FFmpeg closes its
-    output on SIGTERM. Returns the end of FFmpeg's log.
+    output on SIGTERM. Returns the last `log_lines` of FFmpeg's log.
     """
     # level+info: `Duration:`/`time=` lines for progress, and errors
     # marked as such
     cmd = [settings().ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "level+info", *args]
-    proc = run_ffmpeg(cmd, progress=progress, cancel=cancel, tail_lines=200)
+    proc = run_ffmpeg(cmd, progress=progress, cancel=cancel, tail_lines=log_lines)
     if proc.returncode != 0 and not cancel.is_set():
         lines = proc.stderr.splitlines()
         errors = [m[1] for line in lines if (m := _ERROR.match(line))] or lines[-5:]

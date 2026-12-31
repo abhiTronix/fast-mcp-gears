@@ -569,6 +569,130 @@ async def test_vidstab_rejects(client, clip, monkeypatch, args, message):
     assert r.is_error and message in r.content[0].text
 
 
+def talk(path: Path, parts: list[tuple[float, int]], rate: str = "30") -> None:
+    """A clip of (seconds, tone in Hz) parts. The picture is black where
+    the tone is 0, light grey for 500 Hz and dark grey for others.
+    """
+    edges = list(itertools.accumulate((sec for sec, _ in parts), initial=0))
+    level, tone = "16", "0"
+    for (_, hz), end in zip(reversed(parts), reversed(edges[1:]), strict=True):
+        level = f"if(lt(T,{end - 0.001:.3f}),{ {0: 16, 500: 200}.get(hz, 110) },{level})"
+        tone = f"if(lt(t,{end:.3f}),{hz},{tone})"
+    generate(
+        path,
+        f"color=black:s=64x64:r={rate}:d={edges[-1]},geq=lum='{level}':cb=128:cr=128",
+        f"aevalsrc='0.4*sin(2*PI*t*({tone}))':s=48000:d={edges[-1]}",
+        options=("-pix_fmt", "yuv420p", "-c:a", "aac"),
+    )
+
+
+@pytest.mark.parametrize("rate", ["30", "30000/1001"])
+async def test_remove_silence(client, media_root, rate):
+    """Silence at the start, in between and at the end goes, a short
+    pause stays, and the picture still changes with the sound.
+    """
+    fps = float(Fraction(rate))
+    parts = [(0.9, 0), (1.31, 500), (0.3, 0), (0.77, 1500), (1.27, 0), (1.13, 500)]
+    parts += [(0.83, 0), (1.21, 1500), (1.4, 0)]
+    talk(media_root / "talk.mp4", parts, rate)
+    f = await made(client, "remove_silence", source="talk.mp4", output="r.mp4", keep_sec=0.1)
+    levels = [frame.mean() for frame in decode(f["path"])]
+    kinds = ["dark" if v < 50 else 500 if v > 160 else 1500 for v in levels]
+    shown = [(kind, len(list(same)) / fps) for kind, same in itertools.groupby(kinds)]
+    order = "dark 500 dark 1500 dark 500 dark 1500 dark"
+    assert " ".join(str(kind) for kind, _ in shown) == order
+    want = [0.1, 1.31, 0.3, 0.77, 0.2, 1.13, 0.2, 1.21, 0.1]
+    assert all(abs(got - w) < 1.6 / fps for (_, got), w in zip(shown, want, strict=True))
+    samples, at = sound(f["path"]), 0.0
+    assert abs(len(samples) / 48000 - len(levels) / fps) < 0.03
+    for kind, seconds in shown:
+        middle = samples[int((at + 0.04) * 48000) : int((at + seconds - 0.04) * 48000)]
+        if kind == "dark":
+            assert len(middle) == 0 or np.abs(middle).max() < 0.05
+        else:
+            assert abs(pitch(middle) - kind) < 10 and np.abs(middle[:480]).max() > 0.2
+        at += seconds
+
+
+async def test_remove_silence_keeps_many_cuts_together(client, media_root):
+    # 60 times: 0.63 s of 500 Hz, 0.61 s of silence, 0.67 s of 1500 Hz,
+    # 0.57 s of silence
+    generate(
+        media_root / "many.mp4",
+        "color=black:s=64x64:r=30000/1001:d=148.8,"
+        "geq=lum='if(lt(mod(T,2.48),0.63),200,if(between(mod(T,2.48),1.24,1.91),110,16))'"
+        ":cb=128:cr=128",
+        "aevalsrc='0.4*sin(2*PI*t*if(lt(mod(t,2.48),0.63),500,if(between(mod(t,2.48),1.24,1.91),"
+        "1500,0)))':s=48000:d=148.8",
+        options=("-pix_fmt", "yuv420p", "-c:a", "aac"),
+    )
+    f = await made(client, "remove_silence", source="many.mp4", output="m.mp4", keep_sec=0)
+    levels = np.array([frame.mean() for frame in decode(f["path"])])
+    samples = sound(f["path"])
+    starts = np.flatnonzero(np.diff((levels > 160).astype(int)) == 1) + 1
+    assert len(starts) == 59
+    for start in starts[-3:]:  # drift would be largest at the end
+        at = int(start * 1001 / 30000 * 48000)
+        assert abs(pitch(samples[at - 4400 : at - 2000]) - 1500) < 30
+        assert abs(pitch(samples[at + 960 : at + 3360]) - 500) < 30
+
+
+async def test_remove_silence_when_sound_and_picture_differ_in_length(client, media_root):
+    # 1 s without any sound, tone until 2 s, and 2 s without any sound
+    late = ("-af", "asetpts=PTS+1/TB")
+    generate(media_root / "late.mkv", "testsrc2=s=64x64:r=30:d=4", "sine=440:d=1", options=late)
+    f = await made(client, "remove_silence", source="late.mkv", output="a.mp4", keep_sec=0)
+    assert abs(len(decode(f["path"])) - 30) <= 1
+    assert np.abs(sound(f["path"])[4800:43200]).reshape(-1, 480).max(axis=1).min() > 0.05
+    # a picture of 1 s holds while the sound goes on
+    tone = "aevalsrc='if(between(t,1,2),0,0.3*sin(2*PI*440*t))':s=48000:d=3"
+    generate(media_root / "short.mkv", "testsrc2=s=64x64:r=30:d=1", tone)
+    f = await made(client, "remove_silence", source="short.mkv", output="b.mp4", keep_sec=0)
+    assert abs(len(decode(f["path"])) - 60) <= 1
+
+
+@pytest.mark.parametrize(
+    ("log", "keep", "parts"),
+    [
+        ("silence_start: 2\nsilence_end: 3 | silence_duration: 1", 0, [(0, 20), (30, 100)]),
+        ("silence_start: 2\nsilence_end: 3", 0.2, [(0, 22), (28, 100)]),
+        ("silence_start: -0.01\nsilence_end: 3", 0.2, [(28, 100)]),
+        ("silence_start: 8", 0.2, [(0, 82)]),  # FFmpeg does not report the end
+        ("silence_start: 8\nsilence_end: 10.02", 0.2, [(0, 82)]),
+        ("silence_start: 0", 0.2, []),
+        ("silence_start: 2.08333e-05\nsilence_end: 3", 0.2, [(28, 100)]),
+        ("", 0.2, [(0, 100)]),
+    ],
+)
+def test_loud_parts(log, keep, parts):
+    lines = [f"[silencedetect @ 0x5581] [info] {line}" for line in log.splitlines()]
+    log = "\n".join(["[info]     title : silence_start: 5", *lines])
+    assert edit._loud_parts(log, 10, 100, keep) == parts
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        ({"source": "tone.m4a"}, "no video stream"),
+        ({"source": "gop.mp4"}, "has no sound"),
+        ({}, "No silence found"),
+        ({"source": "mute.mp4"}, "whole sound counts as silence"),
+        ({"keep_sec": 0.25}, "less than half"),
+        ({"source": "http://1.1.1.1/a.mp4"}, "needs a file"),
+    ],
+)
+async def test_remove_silence_rejects(client, clip, media_root, args, message):
+    clip("basic.mp4")
+    clip("gop.mp4")
+    generate(media_root / "tone.m4a", "sine=d=1")
+    generate(media_root / "mute.mp4", "testsrc2=s=64x64:d=2", "anullsrc=d=2")
+    r = await client.call_tool(
+        "remove_silence", {"source": "basic.mp4", "output": "s.mp4", **args}
+    )
+    assert r.is_error and message in r.content[0].text
+    assert not list(config.settings().output_dir.glob("*s.mp4"))
+
+
 @pytest.mark.parametrize(
     ("layout", "n", "size", "duration"),
     [

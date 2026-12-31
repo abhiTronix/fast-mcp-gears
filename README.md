@@ -135,7 +135,7 @@ Three groups are on by default. Turn on others with `FMM_TOOLSETS` (the plugin's
 |---|---|---|
 | [`inspect`](https://abhitronix.github.io/fast-mcp-gears/latest/tools/inspect/) (4) | On | `system_info`, `list_ffmpeg_capabilities`, `probe_media`, `list_capture_devices` |
 | [`frames`](https://abhitronix.github.io/fast-mcp-gears/latest/tools/frames/) (8) | On | `grab_frame`, `extract_frames`, `extract_keyframes`, `frame_timeline`, `analyze_video`, `storyboard`, `capture_screenshot`, `capture_camera_snapshot` |
-| [`edit`](https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/) (11) | On | `trim_video`, `video_to_gif`, `generate_test_video`, `extract_audio`, `replace_audio`, `images_to_video`, `transcode_video`, `stabilize_video`, `compose_videos`, `add_watermark`, `package_adaptive_stream` |
+| [`edit`](https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/) (12) | On | `trim_video`, `video_to_gif`, `generate_test_video`, `extract_audio`, `replace_audio`, `images_to_video`, `transcode_video`, `stabilize_video`, `remove_silence`, `compose_videos`, `add_watermark`, `package_adaptive_stream` |
 | [`live`](https://abhitronix.github.io/fast-mcp-gears/latest/tools/live/) (8) | Off | `open_source`, `read_frames`, `start_recording`, `monitor_stream`, `start_restream`, `start_live_adaptive_stream`, `record_screen`, `start_virtual_camera` |
 | [`serve`](https://abhitronix.github.io/fast-mcp-gears/latest/tools/serve/) (3) | Off | `serve_directory`, `start_preview_server`, `start_webrtc_server` |
 | [`network`](https://abhitronix.github.io/fast-mcp-gears/latest/tools/network/) (4) | Off | `start_netgear_sender`, `start_netgear_receiver`, `start_netgear_async`, `generate_netgear_keys` |

@@ -54,6 +54,20 @@ CLIPS: dict[str, list[str]] = {
         _SRC.format(d=120),
         *_H264,
     ],  # for jobs that are closed while running
+    # 2 s of tone, 1 s of silence, 40 times
+    "pauses.mp4": [
+        "-f",
+        "lavfi",
+        "-i",
+        _SRC.format(d=120),
+        "-f",
+        "lavfi",
+        "-i",
+        "aevalsrc='if(lt(mod(t,3),2),0.3*sin(2*PI*440*t),0)':s=48000:d=120",
+        *_H264,
+        "-c:a",
+        "aac",
+    ],
     # every third frame dropped: frame gaps alternate 2/30 s and 1/30 s
     "vfr.mkv": [
         "-f",

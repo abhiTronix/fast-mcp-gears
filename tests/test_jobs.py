@@ -162,12 +162,13 @@ async def test_server_shutdown_stops_jobs(env, clip):
         "analyze_video",
         "vidstab detect",
         "vidstab transform",
+        "remove_silence",
     ],
 )
 async def test_close_stops_frame_and_streamgear_jobs(client, clip, tool):
     out = config.settings().output_dir
     args = {"source": clip("long120.mp4").name, "background": True}
-    after = 0  # seconds of progress before closing; vidstab's second pass reports from 120 on
+    after = 0  # seconds of progress before closing; a second pass reports from 120 on
     if tool.startswith("vidstab"):
         if "vidstabtransform" not in edit._capability(config.settings().ffmpeg, "filters"):
             pytest.skip("FFmpeg without libvidstab")
@@ -176,6 +177,9 @@ async def test_close_stops_frame_and_streamgear_jobs(client, clip, tool):
         tool = "stabilize_video"
     elif tool == "stabilize_video":
         args["output"] = "s.mp4"
+    elif tool == "remove_silence":
+        args |= {"source": clip("pauses.mp4").name, "output": "s.mp4"}
+        after = 120
     elif tool == "package_adaptive_stream":
         args |= {
             "output_dir": "pkg",

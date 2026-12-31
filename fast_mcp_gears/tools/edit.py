@@ -1,7 +1,7 @@
 """Edit, convert and package (group `edit`). Every tool is a job: one
 FFmpeg process, except `stabilize_video` (frames pass through Python, or
-two FFmpeg passes for vid.stab) and `package_adaptive_stream`
-(StreamGear).
+two FFmpeg passes for vid.stab), `remove_silence` (two FFmpeg passes)
+and `package_adaptive_stream` (StreamGear).
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ from fast_mcp_gears.tools import (
 )
 from fast_mcp_gears.tools import output as _output
 from fast_mcp_gears.tools import source as _source
-from fast_mcp_gears.tools.inspect import _capability
+from fast_mcp_gears.tools.inspect import _capability, graph_file
 
 Source = Annotated[str, Field(description=SOURCE_DOC)]
 Output = Annotated[str, Field(description=OUTPUT_DOC)]
@@ -597,6 +597,154 @@ async def stabilize_video(
     return await jobs.run(ctx, "stabilize_video", work, background)
 
 
+# ------------------------------------------------------ remove silence
+
+# From the filter itself, not from a title in the file. Times can be
+# such as 2.08333e-05.
+_SILENCE = re.compile(r"silencedetect\w* @ [^\n]*\bsilence_(start|end): (-?[\d.]+(?:e-?\d+)?)")
+
+
+def _loud_parts(log: str, fps: float, frames: int, keep_sec: float) -> list[tuple[int, int]]:
+    """What stays, as [first, end) frames: everything outside of the
+    silences in FFmpeg's log, plus `keep_sec` at both sides of a cut.
+    """
+    edges = [(m[1], float(m[2]) * fps) for m in _SILENCE.finditer(log)]
+    if edges and edges[-1][0] == "start":
+        edges.append(("end", frames))  # some versions do not say that the file ends silent
+    keep, parts, at = keep_sec * fps, [], 0
+    for (_, start), (_, end) in zip(edges[::2], edges[1::2], strict=True):
+        # nothing to keep before the first sound and after the last one
+        first = 0 if start < 1 else round(start + keep)
+        last = frames if end > frames - 1 else round(end - keep)
+        if last > first:
+            parts.append((at, first))
+            at = last
+    return [(a, b) for a, b in [*parts, (at, frames)] if b > a]
+
+
+def _within(parts: list[tuple[int, int]]) -> str:
+    """Expression that is true for the frames in `parts`. A binary
+    search: FFmpeg 7.1 refuses a sum of more than about 100 terms.
+    """
+    if len(parts) == 1:
+        return f"between(n,{parts[0][0]},{parts[0][1] - 1})"
+    half = len(parts) // 2
+    return f"if(lt(n,{parts[half][0]}),{_within(parts[:half])},{_within(parts[half:])})"
+
+
+def _remove_silence(
+    job: jobs.Job,
+    src: str,
+    opts: list[str],
+    out: Path,
+    meta: dict[str, Any],
+    detect: str,
+    keep_sec: float,
+):
+    """Find the silences, then cut them out of picture and sound at the
+    same frames.
+    """
+    fps = float(meta.get("source_video_framerate") or 25)
+    frames = max(1, round(_duration(meta) * fps))
+    length = frames / fps
+    # from the first to the last frame, silent where there is no sound
+    whole = f"aresample=48000:async=1:first_pts=0,apad=whole_dur={length:.6f}"
+    log = run(
+        [*opts, "-i", src, "-map", "0:a:0", "-af", f"{whole},{detect}", "-f", "null", "-"],
+        lambda done, _: job.report(done, 2 * length),
+        job.cancel,
+        log_lines=1_000_000,
+    )
+    job.check()
+    parts = _loud_parts(log, fps, frames, keep_sec)
+    if not parts:
+        raise ToolError(f"The whole sound counts as silence ({detect}); lower threshold_db.")
+    if parts == [(0, frames)]:
+        raise ToolError(
+            f"No silence found ({detect}). Raise threshold_db for a noisy recording, or lower "
+            "min_silence_sec."
+        )
+    # select for the picture, atrim for the sound: aselect cuts between
+    # blocks of samples, and the sound drifts away from the picture
+    n = range(len(parts))
+    graph = [
+        f"[0:V:0]fps={fps:g}:start_time=0,tpad=stop=-1:stop_mode=clone,trim=end_frame={frames},"
+        f"select='{_within(parts)}',setpts=N/{fps:g}/TB,fps={fps:g},{EVEN}[v]",
+        f"[0:a:0]{whole},asplit={len(parts)}" + "".join(f"[s{i}]" for i in n),
+        *(
+            f"[s{i}]atrim={a / fps:.6f}:{b / fps:.6f},asetpts=PTS-STARTPTS[a{i}]"
+            for i, (a, b) in enumerate(parts)
+        ),
+        "".join(f"[a{i}]" for i in n) + f"concat=n={len(parts)}:v=0:a=1[a]",
+    ]
+    kept = sum(b - a for a, b in parts) / fps
+    with tempfile.TemporaryDirectory(prefix="fmm-silence-", ignore_cleanup_errors=True) as folder:
+        # a file: hundreds of cuts are too long for a Windows command
+        script = Path(folder) / "graph.txt"
+        script.write_text(";".join(graph))
+        args = [*opts, "-i", src, graph_file(settings().ffmpeg), str(script)]
+        with staged(out) as tmp:
+            run(
+                [*args, "-map", "[v]", "-map", "[a]", *H264, "-c:a", "aac", "-y", str(tmp)],
+                lambda done, _: job.report(length * (1 + done / kept), 2 * length),
+                job.cancel,
+            )
+            job.check()
+    f = output_file(out)
+    return f, [link(f)]
+
+
+async def remove_silence(
+    ctx: Context,
+    source: Annotated[str, Field(description="A video file with sound, under the readable roots")],
+    output: Output,
+    threshold_db: Annotated[
+        float,
+        Field(
+            ge=-90,
+            le=-5,
+            description="Sound below this is silence; raise it, such as to -30, for a noisy "
+            "recording",
+        ),
+    ] = -40,
+    min_silence_sec: Annotated[
+        float, Field(ge=0.1, le=60, description="Shorter pauses stay")
+    ] = 0.5,
+    keep_sec: Annotated[
+        float,
+        Field(ge=0, le=5, description="Silence left at each side of a cut, so no word is clipped"),
+    ] = 0.1,
+    overwrite: bool = False,
+    background: Background = False,
+) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
+    """Find the silent parts of a video and cut them out, picture and
+    sound together (jump cuts). H.264/AAC output.
+    """
+    if 2 * keep_sec >= min_silence_sec:
+        raise ToolError("keep_sec must be less than half of min_silence_sec.")
+    if "://" in source:
+        raise ToolError(
+            "remove_silence reads the video twice, so it needs a file; save the URL with "
+            "transcode_video first."
+        )
+    src, opts = await asyncio.to_thread(_source, source)
+    meta = await asyncio.to_thread(probe, src, opts)
+    for kind, stream in (("video", "video stream"), ("audio", "sound")):
+        if not meta.get(f"source_has_{kind}"):
+            raise ToolError(f"{source!r} has no {stream}.")
+    if not _duration(meta):
+        raise ToolError(
+            f"{source!r} does not say how long it is; run transcode_video on it first."
+        )
+    out = _output(output, overwrite)
+    detect = f"silencedetect=noise={threshold_db:g}dB:duration={min_silence_sec:g}"
+
+    def work(job: jobs.Job):
+        return _remove_silence(job, src, opts, out, meta, detect, keep_sec)
+
+    return await jobs.run(ctx, "remove_silence", work, background)
+
+
 # ------------------------------------------------ compose and watermark
 
 
@@ -913,6 +1061,7 @@ TOOLS = [
     (images_to_video, WRITES),
     (transcode_video, WRITES_OPEN),
     (stabilize_video, WRITES_OPEN),
+    (remove_silence, WRITES),
     (compose_videos, WRITES_OPEN),
     (add_watermark, WRITES_OPEN),
     (package_adaptive_stream, WRITES),

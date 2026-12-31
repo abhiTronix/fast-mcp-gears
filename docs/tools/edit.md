@@ -161,6 +161,23 @@ trim_video first.
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session_id at once instead of waiting; read the result with get_session |
 
+### `remove_silence`
+
+Find the silent parts of a video and cut them out, picture and
+sound together (jump cuts). H.264/AAC output.
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `source` | string | required | A video file with sound, under the readable roots |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `threshold_db` | number, ≥ -90, ≤ -5 | `-40` | Sound below this is silence; raise it, such as to -30, for a noisy recording |
+| `min_silence_sec` | number, ≥ 0.1, ≤ 60 | `0.5` | Shorter pauses stay |
+| `keep_sec` | number, ≥ 0, ≤ 5 | `0.1` | Silence left at each side of a cut, so no word is clipped |
+| `overwrite` | boolean | `false` |  |
+| `background` | boolean | `false` | Return a session_id at once instead of waiting; read the result with get_session |
+
 ### `compose_videos`
 
 Combine videos into one: side by side, stacked, in a grid,
