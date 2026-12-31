@@ -13,6 +13,8 @@
 [![Docs](https://img.shields.io/badge/docs-website-blue)](https://abhitronix.github.io/fast-mcp-gears/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE)
 
+<a href="https://www.producthunt.com/products/fast-mcp-gears?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-fast-mcp-gears" target="_blank" rel="noopener noreferrer"><img alt="Fast MCP Gears - Let your AI agent watch, edit and stream video | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1394224&amp;theme=light&amp;t=1798745257186"></a>
+
 **Video tools for AI agents.** Watch, edit, package and stream video from any Model Context Protocol (MCP) client. Local, no account, no telemetry.
 
 [Quick start](#quick-start) · [What you can ask it](#what-you-can-ask-it) · [Tools](#tools-at-a-glance) · [Safety](#safety) · [Documentation](#documentation)
