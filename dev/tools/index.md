@@ -142,7 +142,7 @@ On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-g
 
   ---
 
-  Convert a video: codec, quality or bitrate, container, audio, and typed `filters` (scale, crop, fps, deinterlace, text, ...).
+  Convert a video: codec, quality or bitrate, container, audio, `speed` (faster or slower), and typed `filters` (scale, crop, fps, deinterlace, text, ...).
 
   *destructive · open world*
 - [`stabilize_video`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#stabilize_video>)
@@ -152,11 +152,18 @@ On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-g
   Remove camera shake (H.264/AAC output, audio kept in sync).
 
   *destructive · open world*
+- [`remove_silence`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#remove_silence>)
+
+  ---
+
+  Find the silent parts of a video and cut them out, picture and sound together (jump cuts).
+
+  *destructive*
 - [`compose_videos`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#compose_videos>)
 
   ---
 
-  Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or joined with crossfades.
+  Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or one after the other with hard cuts or crossfades.
 
   *destructive · open world*
 - [`add_watermark`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#add_watermark>)

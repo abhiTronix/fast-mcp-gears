@@ -52,10 +52,10 @@ See it work
   One sentence to Claude, and 70% less shake, measured on this 7-second clip.[^/fast-mcp-gears/latest/#bike]
 - **Make it streamable**
 
-  A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p.
+  One HLS stream in three sizes. On a slow connection the browser starts at 360p, then moves up to 720p.[^/fast-mcp-gears/latest/#spring]
 - **Watch it live**
 
-  The same source on a live web page over MJPEG, then over WebRTC.
+  A recording from the space station played as a live source, on a web page over MJPEG, then over WebRTC.[^/fast-mcp-gears/latest/#earth]
 
 01 · Prompts
 
@@ -87,7 +87,7 @@ Three groups are on by default; live sources, web servers, NetGear and raw FFmpe
 
   **Cut, convert and fix**
 
-  Trim, transcode with GPU encoding where it works, make GIFs, swap audio, add a watermark, put videos side by side.
+  Trim, join, speed up, cut out silence, add text or a watermark, make GIFs, swap audio, put videos side by side, transcode with GPU encoding where it works.
 
   `trim_video` · `transcode_video` · `compose_videos`
 - edit
@@ -153,3 +153,7 @@ Fast MCP Gears is licensed under [Apache-2.0](<https://github.com/abhiTronix/fas
 [^/fast-mcp-gears/latest/#rocket]: Rocket footage: NASA (Artemis I), shortened to 32 seconds.
 
 [^/fast-mcp-gears/latest/#bike]: Bike footage, edited: [Sunset Trail, Southern California](<https://www.youtube.com/watch?v=z-vdANxEQeg>) by Ben Goyette, [Creative Commons Attribution](<https://support.google.com/youtube/answer/2797468>).
+
+[^/fast-mcp-gears/latest/#spring]: Film, cropped and shortened: [Spring](<https://studio.blender.org/films/spring/>), © Blender Foundation | cloud.blender.org/spring, [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0/>). The slow connection is simulated.
+
+[^/fast-mcp-gears/latest/#earth]: Earth footage, cropped and shortened: [NASA](<https://svs.gsfc.nasa.gov/30623>).
