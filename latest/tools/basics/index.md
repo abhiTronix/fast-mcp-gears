@@ -168,15 +168,20 @@ amount \> 0 sharpens, \< 0 blurs.
 
 #### Text
 
-Draw text (needs an FFmpeg built with libfreetype: see `list_ffmpeg_capabilities`).
+Draw text, for the whole video or from `start` to `end` seconds. Place it with `position` or with `x` and `y` (needs an FFmpeg built with libfreetype: see `list_ffmpeg_capabilities`).
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `op` | `"text"` | required |  |
 | `text` | string, length ≥ 1, length ≤ 256, matching `^[^\x00-\x1f\x7f]*$` | required |  |
-| `x` | integer, ≥ 0, ≤ 8192 | `10` |  |
-| `y` | integer, ≥ 0, ≤ 8192 | `10` |  |
+| `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `null` | Instead of x and y |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels between `position` and the edge |
+| `x` | integer, ≥ 0, ≤ 8192 | `null` | Default 10 |
+| `y` | integer, ≥ 0, ≤ 8192 | `null` | Default 10 |
 | `size` | integer, ≥ 8, ≤ 256 | `24` |  |
+| `color` | string, matching `^(#[0-9A-Fa-f]{6}\|[A-Za-z]{3,20})$` | `"white"` | A colour name or \#RRGGBB |
+| `start` | number, ≥ 0 | `null` | Seconds; default: from the beginning |
+| `end` | number, \> 0 | `null` | Seconds, first moment without the text; default: to the end |
 
 #### Transpose
 

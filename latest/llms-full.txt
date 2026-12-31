@@ -58,10 +58,10 @@ See it work
   One sentence to Claude, and 70% less shake, measured on this 7-second clip.[^/fast-mcp-gears/latest/#bike]
 - **Make it streamable**
 
-  A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p.
+  One HLS stream in three sizes. On a slow connection the browser starts at 360p, then moves up to 720p.[^/fast-mcp-gears/latest/#spring]
 - **Watch it live**
 
-  The same source on a live web page over MJPEG, then over WebRTC.
+  A recording from the space station played as a live source, on a web page over MJPEG, then over WebRTC.[^/fast-mcp-gears/latest/#earth]
 
 01 · Prompts
 
@@ -93,7 +93,7 @@ Three groups are on by default; live sources, web servers, NetGear and raw FFmpe
 
   **Cut, convert and fix**
 
-  Trim, transcode with GPU encoding where it works, make GIFs, swap audio, add a watermark, put videos side by side.
+  Trim, join, speed up, cut out silence, add text or a watermark, make GIFs, swap audio, put videos side by side, transcode with GPU encoding where it works.
 
   `trim_video` · `transcode_video` · `compose_videos`
 - edit
@@ -159,6 +159,10 @@ Fast MCP Gears is licensed under [Apache-2.0](<https://github.com/abhiTronix/fas
 [^/fast-mcp-gears/latest/#rocket]: Rocket footage: NASA (Artemis I), shortened to 32 seconds.
 
 [^/fast-mcp-gears/latest/#bike]: Bike footage, edited: [Sunset Trail, Southern California](<https://www.youtube.com/watch?v=z-vdANxEQeg>) by Ben Goyette, [Creative Commons Attribution](<https://support.google.com/youtube/answer/2797468>).
+
+[^/fast-mcp-gears/latest/#spring]: Film, cropped and shortened: [Spring](<https://studio.blender.org/films/spring/>), © Blender Foundation | cloud.blender.org/spring, [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0/>). The slow connection is simulated.
+
+[^/fast-mcp-gears/latest/#earth]: Earth footage, cropped and shortened: [NASA](<https://svs.gsfc.nasa.gov/30623>).
 
 # Get started
 
@@ -749,7 +753,7 @@ On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-g
 
   ---
 
-  Convert a video: codec, quality or bitrate, container, audio, and typed `filters` (scale, crop, fps, deinterlace, text, ...).
+  Convert a video: codec, quality or bitrate, container, audio, `speed` (faster or slower), and typed `filters` (scale, crop, fps, deinterlace, text, ...).
 
   *destructive · open world*
 - [`stabilize_video`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#stabilize_video>)
@@ -759,11 +763,18 @@ On by default. [Details and parameters](<https://abhitronix.github.io/fast-mcp-g
   Remove camera shake (H.264/AAC output, audio kept in sync).
 
   *destructive · open world*
+- [`remove_silence`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#remove_silence>)
+
+  ---
+
+  Find the silent parts of a video and cut them out, picture and sound together (jump cuts).
+
+  *destructive*
 - [`compose_videos`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#compose_videos>)
 
   ---
 
-  Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or joined with crossfades.
+  Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or one after the other with hard cuts or crossfades.
 
   *destructive · open world*
 - [`add_watermark`](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/edit/index.md#add_watermark>)
@@ -1106,15 +1117,20 @@ amount \> 0 sharpens, \< 0 blurs.
 
 #### Text
 
-Draw text (needs an FFmpeg built with libfreetype: see `list_ffmpeg_capabilities`).
+Draw text, for the whole video or from `start` to `end` seconds. Place it with `position` or with `x` and `y` (needs an FFmpeg built with libfreetype: see `list_ffmpeg_capabilities`).
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `op` | `"text"` | required |  |
 | `text` | string, length ≥ 1, length ≤ 256, matching `^[^\x00-\x1f\x7f]*$` | required |  |
-| `x` | integer, ≥ 0, ≤ 8192 | `10` |  |
-| `y` | integer, ≥ 0, ≤ 8192 | `10` |  |
+| `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `null` | Instead of x and y |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels between `position` and the edge |
+| `x` | integer, ≥ 0, ≤ 8192 | `null` | Default 10 |
+| `y` | integer, ≥ 0, ≤ 8192 | `null` | Default 10 |
 | `size` | integer, ≥ 8, ≤ 256 | `24` |  |
+| `color` | string, matching `^(#[0-9A-Fa-f]{6}\|[A-Za-z]{3,20})$` | `"white"` | A colour name or \#RRGGBB |
+| `start` | number, ≥ 0 | `null` | Seconds; default: from the beginning |
+| `end` | number, \> 0 | `null` | Seconds, first moment without the text; default: to the end |
 
 #### Transpose
 
@@ -1419,7 +1435,7 @@ Turn an image sequence, or a single still, into an H.264 video. Optional typed `
 
 ### `transcode_video`
 
-Convert a video: codec, quality or bitrate, container, audio, and typed `filters` (scale, crop, fps, deinterlace, text, ...). Reports progress; a long run returns a session\_id.
+Convert a video: codec, quality or bitrate, container, audio, `speed` (faster or slower), and typed `filters` (scale, crop, fps, deinterlace, text, ...). Reports progress; a long run returns a session\_id.
 
 *Hints: destructive, open world.*
 
@@ -1432,6 +1448,7 @@ Convert a video: codec, quality or bitrate, container, audio, and typed `filters
 | `bitrate` | string, matching `^\d+(\.\d+)?[kM]$` | `null` | Such as 2500k or 4M |
 | `preset` | `"ultrafast"`, `"superfast"`, `"veryfast"`, `"faster"`, `"fast"`, `"medium"`, `"slow"`, `"slower"`, `"veryslow"` | `null` | h264/hevc speed against size; default veryfast |
 | `filters` | list of [filter op](<https://abhitronix.github.io/fast-mcp-gears/latest/tools/basics/index.md#filters>) | `null` | Applied to the video in order |
+| `speed` | number, ≥ 0.25, ≤ 4 | `1` | 2 = twice as fast, 0.5 = half as fast; the sound follows and keeps its pitch. Times in `filters` stay those of the source |
 | `audio` | `"copy"`, `"aac"`, `"opus"`, `"drop"` | `"aac"` | .webm needs opus |
 | `hw` | `"none"`, `"nvenc"`, `"vaapi"`, `"qsv"` | `"none"` | Hardware encoder; video\_encoders in system\_info says which ones work here |
 | `stream_index` | integer, ≥ 0 | `0` | Which video stream, if there are several |
@@ -1459,9 +1476,25 @@ Remove camera shake (H.264/AAC output, audio kept in sync). Slower than the othe
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
 
+### `remove_silence`
+
+Find the silent parts of a video and cut them out, picture and sound together (jump cuts). H.264/AAC output.
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | string | required | A video file with sound, under the readable roots |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `threshold_db` | number, ≥ -90, ≤ -5 | `-30` | Sound below this is silence; raise it, such as to -25, for a noisy recording |
+| `min_silence_sec` | number, ≥ 0.1, ≤ 60 | `0.5` | Shorter pauses stay |
+| `keep_sec` | number, ≥ 0, ≤ 5 | `0.1` | Silence left at each side of a cut, so no word is clipped |
+| `overwrite` | boolean | `false` |  |
+| `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
+
 ### `compose_videos`
 
-Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or joined with crossfades. Every video is fitted into the same cell size (letterboxed) at the first one's frame rate; shorter videos hold their last frame.
+Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or one after the other with hard cuts or crossfades. Every video is fitted into the same cell size (letterboxed) at the first one's frame rate; shorter videos hold their last frame.
 
 *Hints: destructive, open world.*
 
@@ -1469,13 +1502,14 @@ Combine videos into one: side by side, stacked, in a grid, picture-in-picture, o
 | --- | --- | --- | --- |
 | `sources` | list of string, items ≥ 2, items ≤ 16 | required |  |
 | `output` | string | required | Output file path, relative to the output directory. |
-| `layout` | `"side_by_side"`, `"stack"`, `"grid"`, `"pip"`, `"crossfade"` | required | pip = the second video small over the first; crossfade = one after the other |
+| `layout` | `"side_by_side"`, `"stack"`, `"grid"`, `"pip"`, `"cut"`, `"crossfade"` | required | pip = the second video small over the first; cut = one after the other, joined exactly; crossfade = the same, blended into each other |
 | `width` | integer, ≥ 16, ≤ 3840, multiple of 2 | `null` | Size of each cell; default from the first video |
 | `height` | integer, ≥ 16, ≤ 2160, multiple of 2 | `null` |  |
-| `position` | `"top_left"`, `"top_right"`, `"bottom_left"`, `"bottom_right"`, `"center"` | `"bottom_right"` | pip only |
+| `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `"bottom_right"` | pip only |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | pip only: pixels from the edge |
 | `scale` | number, \> 0, ≤ 1 | `0.3` | pip only: width relative to the first video |
 | `fade_sec` | number, \> 0, ≤ 10 | `1.0` | crossfade only |
-| `audio_from` | integer, ≥ 0 | `0` | Index of the source whose audio is kept, null for silence. crossfade blends all |
+| `audio_from` | integer, ≥ 0 | `0` | Index of the source whose audio is kept, null for silence. cut and crossfade keep the sound of all |
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
 
@@ -1490,10 +1524,10 @@ Put a logo over a whole video. Audio is copied.
 | `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
 | `image` | string | required | Logo image under the readable roots; transparency is kept |
 | `output` | string | required | Output file path, relative to the output directory. |
-| `position` | `"top_left"`, `"top_right"`, `"bottom_left"`, `"bottom_right"`, `"center"` | `"bottom_right"` |  |
+| `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `"bottom_right"` |  |
 | `scale` | number, \> 0, ≤ 1 | `0.15` | Logo width relative to the video's |
 | `opacity` | number, \> 0, ≤ 1 | `0.8` |  |
-| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels from the edge |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels between `position` and the edge |
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session\_id at once instead of waiting; read the result with get\_session |
 
@@ -2179,9 +2213,24 @@ That starts `.github/workflows/release.yml`: it runs the tests, uploads the pack
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](<https://keepachangelog.com/en/1.1.0/>), and versions follow [Semantic Versioning](<https://semver.org/spec/v2.0.0.html>). Before 1.0, a minor version may change tools and their parameters.
 
-## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.4...main>)
+## [Unreleased](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.3.0...main>)
 
-## [0.2.4](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...v0.2.4>) - 2026-12-30
+## [0.3.0](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.4...v0.3.0>) - 2026-12-31
+
+### Added
+
+- The `text` filter takes a time (`start`, `end`), a place (`position`, `margin`) and a `color`. Before, text was white, placed by pixel, and stayed for the whole video.
+- A tool, `remove_silence`: it finds the silent parts of a video and cuts them out, picture and sound together. By default it cuts pauses of half a second or more that are quieter than -30 dB; both limits can be changed.
+- `speed` in `transcode_video`, from 0.25 to 4. The sound follows and keeps its pitch.
+- `compose_videos` joins videos with hard cuts: `layout="cut"`, exact to the frame.
+- `top` and `bottom` as positions for text, for the logo of `add_watermark` and for the small picture of `compose_videos`, and `margin` for the small picture.
+
+### Changed
+
+- `compose_videos` with `crossfade` keeps the sound when one of the clips has none; that clip is silent. Before, the whole video lost its sound without a word.
+- README and docs home: the clips about streaming and live pages show real footage and are about half as long.
+
+## [0.2.4](<https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...v0.2.4>) - 2026-12-31
 
 ### Fixed
 

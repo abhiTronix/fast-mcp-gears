@@ -2558,7 +2558,7 @@ unfinished output.</p>
 </tbody>
 </table>
 <h4 id="text">Text<a class="headerlink" href="#text" title="Permanent link">&para;</a></h4>
-<p>Draw text (needs an FFmpeg built with libfreetype: see <code>list_ffmpeg_capabilities</code>).</p>
+<p>Draw text, for the whole video or from <code>start</code> to <code>end</code> seconds. Place it with <code>position</code> or with <code>x</code> and <code>y</code> (needs an FFmpeg built with libfreetype: see <code>list_ffmpeg_capabilities</code>).</p>
 <table>
 <thead>
 <tr>
@@ -2582,22 +2582,52 @@ unfinished output.</p>
 <td></td>
 </tr>
 <tr>
+<td><code>position</code></td>
+<td><code>"top_left"</code>, <code>"top"</code>, <code>"top_right"</code>, <code>"center"</code>, <code>"bottom_left"</code>, <code>"bottom"</code>, <code>"bottom_right"</code></td>
+<td><code>null</code></td>
+<td>Instead of x and y</td>
+</tr>
+<tr>
+<td><code>margin</code></td>
+<td>integer, ≥ 0, ≤ 1000</td>
+<td><code>16</code></td>
+<td>Pixels between <code>position</code> and the edge</td>
+</tr>
+<tr>
 <td><code>x</code></td>
 <td>integer, ≥ 0, ≤ 8192</td>
-<td><code>10</code></td>
-<td></td>
+<td><code>null</code></td>
+<td>Default 10</td>
 </tr>
 <tr>
 <td><code>y</code></td>
 <td>integer, ≥ 0, ≤ 8192</td>
-<td><code>10</code></td>
-<td></td>
+<td><code>null</code></td>
+<td>Default 10</td>
 </tr>
 <tr>
 <td><code>size</code></td>
 <td>integer, ≥ 8, ≤ 256</td>
 <td><code>24</code></td>
 <td></td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td>string, matching <code>^(#[0-9A-Fa-f]{6}|[A-Za-z]{3,20})$</code></td>
+<td><code>"white"</code></td>
+<td>A colour name or #RRGGBB</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>number, ≥ 0</td>
+<td><code>null</code></td>
+<td>Seconds; default: from the beginning</td>
+</tr>
+<tr>
+<td><code>end</code></td>
+<td>number, &gt; 0</td>
+<td><code>null</code></td>
+<td>Seconds, first moment without the text; default: to the end</td>
 </tr>
 </tbody>
 </table>
