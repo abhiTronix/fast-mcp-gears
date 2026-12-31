@@ -4,10 +4,12 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
 ### Added
 
 - The `text` filter takes a time (`start`, `end`), a place (`position`, `margin`) and a `color`. Before, text was white, placed by pixel, and stayed for the whole video.
-- A tool, `remove_silence`: it finds the silent parts of a video and cuts them out, picture and sound together.
+- A tool, `remove_silence`: it finds the silent parts of a video and cuts them out, picture and sound together. By default it cuts pauses of half a second or more that are quieter than -30 dB; both limits can be changed.
 - `speed` in `transcode_video`, from 0.25 to 4. The sound follows and keeps its pitch.
 - `compose_videos` joins videos with hard cuts: `layout="cut"`, exact to the frame.
 - `top` and `bottom` as positions for text, for the logo of `add_watermark` and for the small picture of `compose_videos`, and `margin` for the small picture.
@@ -15,8 +17,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Changed
 
 - `compose_videos` with `crossfade` keeps the sound when one of the clips has none; that clip is silent. Before, the whole video lost its sound without a word.
+- README and docs home: the clips about streaming and live pages show real footage and are about half as long.
 
-## [0.2.4] - 2026-12-30
+## [0.2.4] - 2026-12-31
 
 ### Fixed
 
@@ -90,7 +93,8 @@ The first release.
 - Ways to run it: a Claude Code plugin, any MCP client over stdio, HTTP with tokens, and a Docker image.
 - Python 3.11 to 3.14 on Linux, macOS and Windows.
 
-[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.4...main
+[Unreleased]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.3.0...main
+[0.3.0]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.4...v0.3.0
 [0.2.4]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/abhiTronix/fast-mcp-gears/compare/v0.2.1...v0.2.2

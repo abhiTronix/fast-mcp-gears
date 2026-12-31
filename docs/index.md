@@ -79,15 +79,15 @@ hide:
 
 -   **Make it streamable**
 
-    <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/demo-stream.webp" src="assets/demo-stream.mp4" aria-label="A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p"></video>
+    <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/demo-stream-poster.webp" src="assets/demo-stream.mp4" aria-label="An animation about a short film. Asked to package it as HLS in 720p, 480p and 360p and to serve it, Claude runs package_adaptive_stream and serve_directory. The film then plays in a browser: on a slow connection it starts at 360p, and when the connection gets faster it moves up to 720p, which a magnified mountain top shows"></video>
 
-    A video packaged as HLS in three sizes, then playing in a browser that moves from the small size up to 720p.
+    One HLS stream in three sizes. On a slow connection the browser starts at 360p, then moves up to 720p.[^spring]
 
 -   **Watch it live**
 
-    <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/demo-live.webp" src="assets/demo-live.mp4" aria-label="The same source on a live web page over MJPEG, then over WebRTC"></video>
+    <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/demo-live-poster.webp" src="assets/demo-live.mp4" aria-label="An animation with a storm seen from space. Asked to show the file live on a web page over MJPEG and over WebRTC, Claude opens it as a live source and starts both pages, which then play it in a browser"></video>
 
-    The same source on a live web page over MJPEG, then over WebRTC.
+    A recording from the space station played as a live source, on a web page over MJPEG, then over WebRTC.[^earth]
 
 </div>
 
@@ -214,3 +214,5 @@ Fast MCP Gears is licensed under [Apache-2.0](https://github.com/abhiTronix/fast
 
 [^rocket]: Rocket footage: NASA (Artemis I), shortened to 32 seconds.
 [^bike]: Bike footage, edited: [Sunset Trail, Southern California](https://www.youtube.com/watch?v=z-vdANxEQeg) by Ben Goyette, [Creative Commons Attribution](https://support.google.com/youtube/answer/2797468).
+[^spring]: Film, cropped and shortened: [Spring](https://studio.blender.org/films/spring/), © Blender Foundation | cloud.blender.org/spring, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The slow connection is simulated.
+[^earth]: Earth footage, cropped and shortened: [NASA](https://svs.gsfc.nasa.gov/30623).
