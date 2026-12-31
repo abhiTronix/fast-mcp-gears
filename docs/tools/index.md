@@ -197,7 +197,7 @@ Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEV
 
         ---
 
-        Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or joined with crossfades.
+        Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or one after the other with hard cuts or crossfades.
 
         *destructive · open world*
 

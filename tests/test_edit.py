@@ -8,6 +8,7 @@ import itertools
 import os
 import subprocess
 import xml.etree.ElementTree as ET
+from fractions import Fraction
 from pathlib import Path
 
 import cv2
@@ -575,6 +576,7 @@ async def test_vidstab_rejects(client, clip, monkeypatch, args, message):
         ("stack", 3, [320, 720], 2),
         ("grid", 3, [640, 480], 2),
         ("pip", 2, [320, 240], 2),
+        ("cut", 3, [320, 240], 6),
         ("crossfade", 3, [320, 240], 5),
     ],
 )
@@ -592,7 +594,7 @@ async def test_compose(client, clip, layout, n, size, duration):
     )
     m = probe(f["path"])
     assert m["source_video_resolution"] == size and abs(m["source_duration_sec"] - duration) < 0.15
-    assert m["source_has_audio"] is (layout != "crossfade")  # two of those three have no sound
+    assert m["source_has_audio"]
 
 
 async def test_compose_pip_position_and_margin(client, clip, media_root):
@@ -691,6 +693,55 @@ async def test_compose_crossfade_keeps_every_picture(
     assert abs(len(frames) - seconds * 30) <= 2
     blue = [frame[..., 0].mean() > frame[..., 2].mean() for frame in frames]  # BGR
     assert blue == sorted(blue) and abs(sum(blue) - len(blue) / 2) <= 2
+
+
+@pytest.mark.parametrize("rate", ["30", "30000/1001"])
+async def test_compose_cut_is_exact(client, media_root, rate):
+    """Clips that do not end on a whole frame of the sound, of other
+    sizes and rates: no frame lost, doubled or blended, and the sound
+    changes with the picture.
+    """
+    fps = float(Fraction(rate))
+    aac = ("-c:a", "aac")
+    generate(media_root / "c0.mp4", f"color=red:s=64x64:r={rate}:d=1.5", "sine=500:d=1.5")
+    generate(media_root / "c1.mp4", "color=blue:s=96x64:r=50:d=1.1", "sine=1500:d=1.1")
+    generate(
+        media_root / "c2.mkv", "color=lime:s=64x64:r=25:d=0.52", "sine=2500:d=0.7", options=aac
+    )
+    names = ["c0.mp4", "c1.mp4", "c2.mkv"] * 4
+    f = await made(client, "compose_videos", sources=names, output="c.mp4", layout="cut")
+    frames = [frame[24:40, 24:40].mean((0, 1)) for frame in decode(f["path"])]  # BGR
+    clear = [(int(np.argmax(c)), sorted(c)[1] < 40) for c in frames]
+    assert all(pure for _, pure in clear)
+    shown = [(color, len(list(same))) for (color, _), same in itertools.groupby(clear)]
+    lengths = [round(probe(str(media_root / n))["source_duration_sec"] * fps) for n in names]
+    assert [color for color, _ in shown] == [2, 0, 1] * 4
+    assert [count for _, count in shown] == lengths
+    samples, at = sound(f["path"]), 0
+    for (_, count), tone in zip(shown, [500, 1500, 2500] * 4, strict=True):
+        begin, at = at, at + count
+        for edge in (begin / fps + 0.03, at / fps - 0.08):
+            part = samples[int(edge * 48000) :][:2400]
+            assert abs(pitch(part) - tone) < 40, (begin, tone)
+
+
+@pytest.mark.parametrize("layout", ["cut", "crossfade"])
+async def test_compose_clip_without_sound_is_silent(client, clip, layout):
+    clip("basic.mp4")
+    clip("gop.mp4")  # no sound
+    args = {
+        "sources": ["basic.mp4", "gop.mp4", "basic.mp4"],
+        "layout": layout,
+        "fade_sec": 0.5,
+    }
+    f = await made(client, "compose_videos", output="a.mp4", **args)
+    samples = sound(f["path"])[: 48000 * 5]
+    tenths = np.abs(samples).reshape(-1, 4800).max(axis=1)
+    quiet = slice(21, 39) if layout == "cut" else slice(21, 29)
+    assert tenths[quiet].max() < 0.01
+    assert tenths[:14].min() > 0.05 and tenths[quiet.stop + 7 :].min() > 0.05
+    f = await made(client, "compose_videos", output="b.mp4", audio_from=None, **args)
+    assert not probe(f["path"])["source_has_audio"]
 
 
 async def test_compose_crossfade_keeps_late_sound_in_sync(client, media_root):

@@ -609,10 +609,10 @@ async def compose_videos(
     sources: Annotated[list[Source], Field(min_length=2, max_length=16)],
     output: Output,
     layout: Annotated[
-        Literal["side_by_side", "stack", "grid", "pip", "crossfade"],
+        Literal["side_by_side", "stack", "grid", "pip", "cut", "crossfade"],
         Field(
-            description="pip = the second video small over the first; crossfade = one after the "
-            "other"
+            description="pip = the second video small over the first; cut = one after the other, "
+            "joined exactly; crossfade = the same, blended into each other"
         ),
     ],
     width: Annotated[
@@ -635,17 +635,18 @@ async def compose_videos(
         int | None,
         Field(
             ge=0,
-            description="Index of the source whose audio is kept, null for silence. crossfade "
-            "blends all",
+            description="Index of the source whose audio is kept, null for silence. cut and "
+            "crossfade keep the sound of all",
         ),
     ] = 0,
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
     """Combine videos into one: side by side, stacked, in a grid,
-    picture-in-picture, or joined with crossfades. Every video is fitted
-    into the same cell size (letterboxed) at the first one's frame rate;
-    shorter videos hold their last frame.
+    picture-in-picture, or one after the other with hard cuts or
+    crossfades. Every video is fitted into the same cell size
+    (letterboxed) at the first one's frame rate; shorter videos hold
+    their last frame.
     """
     if layout == "pip" and len(sources) != 2:
         raise ToolError("pip takes exactly two sources.")
@@ -675,7 +676,7 @@ async def compose_videos(
     cells = "".join(f"[v{i}]" for i in range(n))
     sound = []
     if (
-        layout != "crossfade"
+        layout not in ("cut", "crossfade")
         and audio_from is not None
         and metas[audio_from].get("source_has_audio")
     ):
@@ -685,46 +686,55 @@ async def compose_videos(
         wi, hi = display_size(metas[1])
         graph = [fitted(0, w, h), fitted(1, pw, max(2, round(pw * hi / wi / 2) * 2))]
         graph.append(f"{cells}overlay={safety.place(position, margin)}[v]")
-    elif layout == "crossfade":
-        if min(durations) <= fade_sec:
-            raise ToolError(
-                f"Every video must have a known duration longer than fade_sec ({fade_sec:g}s)."
-            )
-        # xfade loses the next clip if the picture ends before the fade
-        # starts: fill the clip's whole length, and two frames more if
-        # another one follows
-        graph = [
-            fitted(
-                i,
-                w,
-                h,
-                ":start_time=0,tpad=stop=-1:stop_mode=clone,"
-                f"trim=duration={d + (2 / fps if i < n - 1 else 0):.3f}",
-            )
-            for i, d in enumerate(durations)
-        ]
-        last, at = "v0", 0.0
-        for i in range(1, n):
-            at += durations[i - 1] - fade_sec
-            name = "v" if i == n - 1 else f"x{i}"
-            graph.append(
-                f"[{last}][v{i}]xfade=transition=fade:duration={fade_sec:g}:offset={at:.3f}[{name}]"
-            )
-            last = name
-        total = at + durations[-1]
-        if audio_from is not None and all(m.get("source_has_audio") for m in metas):
-            # each clip's sound starts at 0 and has a fixed length, so
-            # audio cuts stay on the video cuts
-            graph += [
-                f"[{i}:a:0]aresample=48000:first_pts=0,aformat=channel_layouts=stereo,apad,"
-                f"atrim=0:{d:.3f}[a{i}]"
+    elif layout in ("cut", "crossfade"):
+        shortest = fade_sec if layout == "crossfade" else 0
+        if min(durations) <= shortest:
+            raise ToolError(f"Every video must have a known duration longer than {shortest:g}s.")
+        # A clip's picture can start late or end before its sound: fill
+        # its whole length
+        hold = ":start_time=0,tpad=stop=-1:stop_mode=clone,trim="
+        if layout == "cut":
+            # whole frames, for the sound too, so that it stays with the
+            # picture after any number of clips
+            frames = [max(1, round(d * fps)) for d in durations]
+            durations = [count / fps for count in frames]
+            graph = [fitted(i, w, h, f"{hold}end_frame={c}") for i, c in enumerate(frames)]
+            # without fps last, FFmpeg 7.1 drops the final frame
+            graph.append(f"{cells}concat=n={n},setpts=N/{fps:g}/TB,fps={fps:g}[v]")
+            total = sum(durations)
+        else:
+            # xfade loses the next clip if the picture ends before the
+            # fade starts: two frames more if another clip follows
+            graph = [
+                fitted(i, w, h, f"{hold}duration={d + (2 / fps if i < n - 1 else 0):.3f}")
                 for i, d in enumerate(durations)
             ]
-            last = "a0"
+            last, at = "v0", 0.0
             for i in range(1, n):
-                name = "a" if i == n - 1 else f"y{i}"
-                graph.append(f"[{last}][a{i}]acrossfade=d={fade_sec:g}[{name}]")
+                at += durations[i - 1] - fade_sec
+                name = "v" if i == n - 1 else f"x{i}"
+                graph.append(
+                    f"[{last}][v{i}]xfade=transition=fade:duration={fade_sec:g}:offset={at:.3f}"
+                    f"[{name}]"
+                )
                 last = name
+            total = at + durations[-1]
+        has_sound = [m.get("source_has_audio") for m in metas]
+        if audio_from is not None and any(has_sound):
+            # each clip's sound starts at 0 and has a fixed length, so
+            # audio cuts stay on the video cuts
+            for i, d in enumerate(durations):
+                own = f"[{i}:a:0]aresample=48000:first_pts=0,aformat=channel_layouts=stereo,apad,"
+                none = "aevalsrc=0:channel_layout=stereo:sample_rate=48000,"
+                graph.append(f"{own if has_sound[i] else none}atrim=0:{d:.6f}[a{i}]")
+            if layout == "cut":
+                graph.append("".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[a]")
+            else:
+                last = "a0"
+                for i in range(1, n):
+                    name = "a" if i == n - 1 else f"y{i}"
+                    graph.append(f"[{last}][a{i}]acrossfade=d={fade_sec:g}[{name}]")
+                    last = name
             sound = ["-map", "[a]", "-c:a", "aac"]
     else:
         cols = {"side_by_side": n, "stack": 1}.get(layout) or int(np.ceil(np.sqrt(n)))

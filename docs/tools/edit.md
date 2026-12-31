@@ -164,9 +164,10 @@ trim_video first.
 ### `compose_videos`
 
 Combine videos into one: side by side, stacked, in a grid,
-picture-in-picture, or joined with crossfades. Every video is fitted
-into the same cell size (letterboxed) at the first one's frame rate;
-shorter videos hold their last frame.
+picture-in-picture, or one after the other with hard cuts or
+crossfades. Every video is fitted into the same cell size
+(letterboxed) at the first one's frame rate; shorter videos hold
+their last frame.
 
 *Hints: destructive, open world.*
 
@@ -174,14 +175,14 @@ shorter videos hold their last frame.
 |---|---|---|---|
 | `sources` | list of string, items ≥ 2, items ≤ 16 | required |  |
 | `output` | string | required | Output file path, relative to the output directory. |
-| `layout` | `"side_by_side"`, `"stack"`, `"grid"`, `"pip"`, `"crossfade"` | required | pip = the second video small over the first; crossfade = one after the other |
+| `layout` | `"side_by_side"`, `"stack"`, `"grid"`, `"pip"`, `"cut"`, `"crossfade"` | required | pip = the second video small over the first; cut = one after the other, joined exactly; crossfade = the same, blended into each other |
 | `width` | integer, ≥ 16, ≤ 3840, multiple of 2 | `null` | Size of each cell; default from the first video |
 | `height` | integer, ≥ 16, ≤ 2160, multiple of 2 | `null` |  |
 | `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `"bottom_right"` | pip only |
 | `margin` | integer, ≥ 0, ≤ 1000 | `16` | pip only: pixels from the edge |
 | `scale` | number, > 0, ≤ 1 | `0.3` | pip only: width relative to the first video |
 | `fade_sec` | number, > 0, ≤ 10 | `1.0` | crossfade only |
-| `audio_from` | integer, ≥ 0 | `0` | Index of the source whose audio is kept, null for silence. crossfade blends all |
+| `audio_from` | integer, ≥ 0 | `0` | Index of the source whose audio is kept, null for silence. cut and crossfade keep the sound of all |
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session_id at once instead of waiting; read the result with get_session |
 
