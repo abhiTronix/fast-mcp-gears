@@ -123,7 +123,7 @@ Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEV
 
     </div>
 
-=== "edit (11)"
+=== "edit (12)"
 
     On by default. [Details and parameters](edit.md)
 
@@ -181,7 +181,7 @@ Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEV
 
         ---
 
-        Convert a video: codec, quality or bitrate, container, audio, and typed `filters` (scale, crop, fps, deinterlace, text, ...).
+        Convert a video: codec, quality or bitrate, container, audio, `speed` (faster or slower), and typed `filters` (scale, crop, fps, deinterlace, text, ...).
 
         *destructive · open world*
 
@@ -193,11 +193,19 @@ Tools that use a camera, a screen or a microphone exist only with `FMM_ALLOW_DEV
 
         *destructive · open world*
 
+    -   [`remove_silence`](edit.md#remove_silence)
+
+        ---
+
+        Find the silent parts of a video and cut them out, picture and sound together (jump cuts).
+
+        *destructive*
+
     -   [`compose_videos`](edit.md#compose_videos)
 
         ---
 
-        Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or joined with crossfades.
+        Combine videos into one: side by side, stacked, in a grid, picture-in-picture, or one after the other with hard cuts or crossfades.
 
         *destructive · open world*
 

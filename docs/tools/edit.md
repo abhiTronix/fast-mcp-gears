@@ -115,9 +115,10 @@ frame.
 
 ### `transcode_video`
 
-Convert a video: codec, quality or bitrate, container, audio, and
-typed `filters` (scale, crop, fps, deinterlace, text, ...). Reports
-progress; a long run returns a session_id.
+Convert a video: codec, quality or bitrate, container, audio,
+`speed` (faster or slower), and typed `filters` (scale, crop, fps,
+deinterlace, text, ...). Reports progress; a long run returns a
+session_id.
 
 *Hints: destructive, open world.*
 
@@ -130,6 +131,7 @@ progress; a long run returns a session_id.
 | `bitrate` | string, matching `^\d+(\.\d+)?[kM]$` | `null` | Such as 2500k or 4M |
 | `preset` | `"ultrafast"`, `"superfast"`, `"veryfast"`, `"faster"`, `"fast"`, `"medium"`, `"slow"`, `"slower"`, `"veryslow"` | `null` | h264/hevc speed against size; default veryfast |
 | `filters` | list of [filter op](basics.md#filters) | `null` | Applied to the video in order |
+| `speed` | number, ≥ 0.25, ≤ 4 | `1` | 2 = twice as fast, 0.5 = half as fast; the sound follows and keeps its pitch. Times in `filters` stay those of the source |
 | `audio` | `"copy"`, `"aac"`, `"opus"`, `"drop"` | `"aac"` | .webm needs opus |
 | `hw` | `"none"`, `"nvenc"`, `"vaapi"`, `"qsv"` | `"none"` | Hardware encoder; video_encoders in system_info says which ones work here |
 | `stream_index` | integer, ≥ 0 | `0` | Which video stream, if there are several |
@@ -159,12 +161,30 @@ trim_video first.
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session_id at once instead of waiting; read the result with get_session |
 
+### `remove_silence`
+
+Find the silent parts of a video and cut them out, picture and
+sound together (jump cuts). H.264/AAC output.
+
+*Hints: destructive.*
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `source` | string | required | A video file with sound, under the readable roots |
+| `output` | string | required | Output file path, relative to the output directory. |
+| `threshold_db` | number, ≥ -90, ≤ -5 | `-30` | Sound below this is silence; raise it, such as to -25, for a noisy recording |
+| `min_silence_sec` | number, ≥ 0.1, ≤ 60 | `0.5` | Shorter pauses stay |
+| `keep_sec` | number, ≥ 0, ≤ 5 | `0.1` | Silence left at each side of a cut, so no word is clipped |
+| `overwrite` | boolean | `false` |  |
+| `background` | boolean | `false` | Return a session_id at once instead of waiting; read the result with get_session |
+
 ### `compose_videos`
 
 Combine videos into one: side by side, stacked, in a grid,
-picture-in-picture, or joined with crossfades. Every video is fitted
-into the same cell size (letterboxed) at the first one's frame rate;
-shorter videos hold their last frame.
+picture-in-picture, or one after the other with hard cuts or
+crossfades. Every video is fitted into the same cell size
+(letterboxed) at the first one's frame rate; shorter videos hold
+their last frame.
 
 *Hints: destructive, open world.*
 
@@ -172,13 +192,14 @@ shorter videos hold their last frame.
 |---|---|---|---|
 | `sources` | list of string, items ≥ 2, items ≤ 16 | required |  |
 | `output` | string | required | Output file path, relative to the output directory. |
-| `layout` | `"side_by_side"`, `"stack"`, `"grid"`, `"pip"`, `"crossfade"` | required | pip = the second video small over the first; crossfade = one after the other |
+| `layout` | `"side_by_side"`, `"stack"`, `"grid"`, `"pip"`, `"cut"`, `"crossfade"` | required | pip = the second video small over the first; cut = one after the other, joined exactly; crossfade = the same, blended into each other |
 | `width` | integer, ≥ 16, ≤ 3840, multiple of 2 | `null` | Size of each cell; default from the first video |
 | `height` | integer, ≥ 16, ≤ 2160, multiple of 2 | `null` |  |
-| `position` | `"top_left"`, `"top_right"`, `"bottom_left"`, `"bottom_right"`, `"center"` | `"bottom_right"` | pip only |
+| `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `"bottom_right"` | pip only |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | pip only: pixels from the edge |
 | `scale` | number, > 0, ≤ 1 | `0.3` | pip only: width relative to the first video |
 | `fade_sec` | number, > 0, ≤ 10 | `1.0` | crossfade only |
-| `audio_from` | integer, ≥ 0 | `0` | Index of the source whose audio is kept, null for silence. crossfade blends all |
+| `audio_from` | integer, ≥ 0 | `0` | Index of the source whose audio is kept, null for silence. cut and crossfade keep the sound of all |
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session_id at once instead of waiting; read the result with get_session |
 
@@ -193,10 +214,10 @@ Put a logo over a whole video. Audio is copied.
 | `source` | string | required | A file under the readable roots, or an http(s)/rtsp(s)/rtmp(s)/srt URL (HLS/DASH included). |
 | `image` | string | required | Logo image under the readable roots; transparency is kept |
 | `output` | string | required | Output file path, relative to the output directory. |
-| `position` | `"top_left"`, `"top_right"`, `"bottom_left"`, `"bottom_right"`, `"center"` | `"bottom_right"` |  |
+| `position` | `"top_left"`, `"top"`, `"top_right"`, `"center"`, `"bottom_left"`, `"bottom"`, `"bottom_right"` | `"bottom_right"` |  |
 | `scale` | number, > 0, ≤ 1 | `0.15` | Logo width relative to the video's |
 | `opacity` | number, > 0, ≤ 1 | `0.8` |  |
-| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels from the edge |
+| `margin` | integer, ≥ 0, ≤ 1000 | `16` | Pixels between `position` and the edge |
 | `overwrite` | boolean | `false` |  |
 | `background` | boolean | `false` | Return a session_id at once instead of waiting; read the result with get_session |
 

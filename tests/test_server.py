@@ -22,7 +22,18 @@ from packaging.version import Version
 from fast_mcp_gears import config, server
 
 pytestmark = pytest.mark.anyio
-VERBS = {"probe", "grab", "extract", "trim", "stabilize", "compose", "transcode", "package", "get"}
+VERBS = {
+    "probe",
+    "grab",
+    "extract",
+    "trim",
+    "stabilize",
+    "remove",
+    "compose",
+    "transcode",
+    "package",
+    "get",
+}
 
 
 GROUP_TOOLS = {
@@ -44,6 +55,7 @@ GROUP_TOOLS = {
         "images_to_video",
         "transcode_video",
         "stabilize_video",
+        "remove_silence",
         "compose_videos",
         "add_watermark",
         "package_adaptive_stream",

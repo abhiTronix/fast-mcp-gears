@@ -309,6 +309,10 @@ def test_chain_compiles_in_order():
         [{"op": "trim", "start": 5, "end": 2}],  # end before start
         [{"op": "effect", "name": "movie"}],  # enum
         [{"op": "text", "text": "a\nb"}],  # control chars
+        [{"op": "text", "text": "a", "color": "red:x=1"}],
+        [{"op": "text", "text": "a", "color": "#FF00"}],
+        [{"op": "text", "text": "a", "position": "top", "y": 5}],
+        [{"op": "text", "text": "a", "start": 4, "end": 4}],
     ],
 )
 def test_invalid_ops_rejected(raw):
@@ -334,6 +338,22 @@ def test_text_op_cannot_inject_filters():
     assert r.returncode == 0, (
         f"{vf}: {r.stderr}"
     )  # a parsed `movie=` would fail on the missing input
+
+
+@pytest.mark.parametrize(
+    ("options", "drawn"),
+    [
+        ({}, "fontcolor=white:fontsize=24:x=10:y=10:text"),
+        ({"y": 0}, "x=10:y=0:text"),
+        ({"position": "bottom", "margin": 5}, "x=(w-tw)/2:y=h-th-5:text"),
+        ({"position": "center"}, "x=(w-tw)/2:y=(h-th)/2:text"),
+        ({"start": 6}, "enable='gte(t,5.999)':text"),
+        ({"end": 10}, "enable='lt(t,9.999)':text"),
+    ],
+)
+def test_text_op_placement_and_time(options, drawn):
+    op = {"op": "text", "text": "a", **options}
+    assert drawn in safety.compile_filters(safety.FilterOps.validate_python([op]))
 
 
 # -------------------------------------------------------------- secrets

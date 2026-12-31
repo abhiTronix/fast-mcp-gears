@@ -1,7 +1,7 @@
 """Edit, convert and package (group `edit`). Every tool is a job: one
 FFmpeg process, except `stabilize_video` (frames pass through Python, or
-two FFmpeg passes for vid.stab) and `package_adaptive_stream`
-(StreamGear).
+two FFmpeg passes for vid.stab), `remove_silence` (two FFmpeg passes)
+and `package_adaptive_stream` (StreamGear).
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ from fast_mcp_gears.tools import (
 )
 from fast_mcp_gears.tools import output as _output
 from fast_mcp_gears.tools import source as _source
-from fast_mcp_gears.tools.inspect import _capability
+from fast_mcp_gears.tools.inspect import _capability, graph_file
 
 Source = Annotated[str, Field(description=SOURCE_DOC)]
 Output = Annotated[str, Field(description=OUTPUT_DOC)]
@@ -302,6 +302,25 @@ def _encoder(
     return encoders.options(codec, hw, crf, bitrate, preset)
 
 
+def _tempo(speed: float, total: float | None) -> str:
+    """Filters that change the speed of the sound, `total` seconds long
+    afterwards, and not its pitch. The last 12 ms can be missing, but
+    padding the sound against that hangs FFmpeg 8.0.
+    """
+    steps = [0.5, speed / 0.5] if speed < 0.5 else [speed]  # atempo takes 0.5 or more
+    return ",".join(
+        [
+            # a sound that starts late: atempo would not move its start
+            "aresample=48000:first_pts=0",
+            # atempo slows down around the middle of its window of 2048
+            # samples, which makes the sound early
+            *([f"adelay={1024 / 48 * (1 - speed):.2f}:all=1"] if speed < 1 else []),
+            *(f"atempo={s:g}" for s in steps),
+            *([f"atrim=end={total:.6f}"] if total else []),
+        ]
+    )
+
+
 async def transcode_video(
     ctx: Context,
     source: Source,
@@ -330,6 +349,15 @@ async def transcode_video(
     filters: Annotated[
         list[safety.FilterOp] | None, Field(description="Applied to the video in order")
     ] = None,
+    speed: Annotated[
+        float,
+        Field(
+            ge=0.25,
+            le=4,
+            description="2 = twice as fast, 0.5 = half as fast; the sound follows and keeps its "
+            "pitch. Times in `filters` stay those of the source",
+        ),
+    ] = 1,
     audio: Annotated[
         Literal["copy", "aac", "opus", "drop"], Field(description=".webm needs opus")
     ] = "aac",
@@ -345,9 +373,10 @@ async def transcode_video(
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
-    """Convert a video: codec, quality or bitrate, container, audio, and
-    typed `filters` (scale, crop, fps, deinterlace, text, ...). Reports
-    progress; a long run returns a session_id.
+    """Convert a video: codec, quality or bitrate, container, audio,
+    `speed` (faster or slower), and typed `filters` (scale, crop, fps,
+    deinterlace, text, ...). Reports progress; a long run returns a
+    session_id.
     """
     if crf is not None and bitrate:
         raise ToolError("Pass crf or bitrate, not both.")
@@ -356,7 +385,17 @@ async def transcode_video(
         raise ToolError(
             "The trim filter leaves audio untrimmed: use trim_video first, or audio=drop."
         )
+    if speed != 1 and "copy" in (video_codec, audio):
+        raise ToolError("speed needs re-encoding: it cannot be combined with a codec of copy.")
     src, opts = await asyncio.to_thread(_source, source)
+    chain, tempo, total = [safety.compile_filters(ops)], [], None
+    if speed != 1:
+        meta = await asyncio.to_thread(probe, src, opts, stream_index)
+        total = _duration(meta) / speed or None
+        fps = [op.fps for op in ops if op.op == "fps"] or [meta.get("source_video_framerate")]
+        chain.append(f"setpts=PTS/{speed:g},fps={fps[-1] or 25:g}:start_time=0")
+        if audio != "drop" and meta.get("source_has_audio"):
+            tempo = ["-af", _tempo(speed, total)]
     if video_codec == "copy":
         if ops or crf is not None or bitrate or preset or hw != "none":
             raise ToolError(
@@ -369,13 +408,13 @@ async def transcode_video(
         )
         video = [
             "-vf",
-            ",".join(filter(None, [safety.compile_filters(ops), EVEN, *extra])),
+            ",".join(filter(None, [*chain, EVEN, *extra])),
             *video,
         ]
     out = _output(output, overwrite)
-    sound = ["-an"] if audio == "drop" else ["-map", "0:a?", "-c:a", AUDIO_CODECS[audio]]
+    sound = ["-an"] if audio == "drop" else ["-map", "0:a?", *tempo, "-c:a", AUDIO_CODECS[audio]]
     args = [*pre, *opts, "-i", src, "-map", f"0:V:{stream_index}", *video, *sound]
-    return await ffmpeg(ctx, "transcode_video", args, out, background=background)
+    return await ffmpeg(ctx, "transcode_video", args, out, total=total, background=background)
 
 
 # ------------------------------------------------------------ stabilize
@@ -558,21 +597,155 @@ async def stabilize_video(
     return await jobs.run(ctx, "stabilize_video", work, background)
 
 
-# ------------------------------------------------ compose and watermark
+# ------------------------------------------------------ remove silence
 
-Position = Literal["top_left", "top_right", "bottom_left", "bottom_right", "center"]
+# From the filter itself, not from a title in the file. Times can be
+# such as 2.08333e-05.
+_SILENCE = re.compile(r"silencedetect\w* @ [^\n]*\bsilence_(start|end): (-?[\d.]+(?:e-?\d+)?)")
 
 
-def _place(position: str, margin: int) -> str:
-    """overlay coordinates: W/H are the video's, w/h the overlaid
-    picture's.
+def _loud_parts(log: str, fps: float, frames: int, keep_sec: float) -> list[tuple[int, int]]:
+    """What stays, as [first, end) frames: everything outside of the
+    silences in FFmpeg's log, plus `keep_sec` at both sides of a cut.
     """
-    if position == "center":
-        return "x=(W-w)/2:y=(H-h)/2"
-    vertical, horizontal = position.split("_")
-    x = margin if horizontal == "left" else f"W-w-{margin}"
-    y = margin if vertical == "top" else f"H-h-{margin}"
-    return f"x={x}:y={y}"
+    edges = [(m[1], float(m[2]) * fps) for m in _SILENCE.finditer(log)]
+    if edges and edges[-1][0] == "start":
+        edges.append(("end", frames))  # some versions do not say that the file ends silent
+    keep, parts, at = keep_sec * fps, [], 0
+    for (_, start), (_, end) in zip(edges[::2], edges[1::2], strict=True):
+        # nothing to keep before the first sound and after the last one
+        first = 0 if start < 1 else round(start + keep)
+        last = frames if end > frames - 1 else round(end - keep)
+        if last > first:
+            parts.append((at, first))
+            at = last
+    return [(a, b) for a, b in [*parts, (at, frames)] if b > a]
+
+
+def _within(parts: list[tuple[int, int]]) -> str:
+    """Expression that is true for the frames in `parts`. A binary
+    search: FFmpeg 7.1 refuses a sum of more than about 100 terms.
+    """
+    if len(parts) == 1:
+        return f"between(n,{parts[0][0]},{parts[0][1] - 1})"
+    half = len(parts) // 2
+    return f"if(lt(n,{parts[half][0]}),{_within(parts[:half])},{_within(parts[half:])})"
+
+
+def _remove_silence(
+    job: jobs.Job,
+    src: str,
+    opts: list[str],
+    out: Path,
+    meta: dict[str, Any],
+    detect: str,
+    keep_sec: float,
+):
+    """Find the silences, then cut them out of picture and sound at the
+    same frames.
+    """
+    fps = float(meta.get("source_video_framerate") or 25)
+    frames = max(1, round(_duration(meta) * fps))
+    length = frames / fps
+    # from the first to the last frame, silent where there is no sound
+    whole = f"aresample=48000:async=1:first_pts=0,apad=whole_dur={length:.6f}"
+    log = run(
+        [*opts, "-i", src, "-map", "0:a:0", "-af", f"{whole},{detect}", "-f", "null", "-"],
+        lambda done, _: job.report(done, 2 * length),
+        job.cancel,
+        log_lines=1_000_000,
+    )
+    job.check()
+    parts = _loud_parts(log, fps, frames, keep_sec)
+    if not parts:
+        raise ToolError(f"The whole sound counts as silence ({detect}); lower threshold_db.")
+    if parts == [(0, frames)]:
+        raise ToolError(
+            f"No silence found ({detect}). Raise threshold_db for a noisy recording, or lower "
+            "min_silence_sec."
+        )
+    # select for the picture, atrim for the sound: aselect cuts between
+    # blocks of samples, and the sound drifts away from the picture
+    n = range(len(parts))
+    graph = [
+        f"[0:V:0]fps={fps:g}:start_time=0,tpad=stop=-1:stop_mode=clone,trim=end_frame={frames},"
+        f"select='{_within(parts)}',setpts=N/{fps:g}/TB,fps={fps:g},{EVEN}[v]",
+        f"[0:a:0]{whole},asplit={len(parts)}" + "".join(f"[s{i}]" for i in n),
+        *(
+            f"[s{i}]atrim={a / fps:.6f}:{b / fps:.6f},asetpts=PTS-STARTPTS[a{i}]"
+            for i, (a, b) in enumerate(parts)
+        ),
+        "".join(f"[a{i}]" for i in n) + f"concat=n={len(parts)}:v=0:a=1[a]",
+    ]
+    kept = sum(b - a for a, b in parts) / fps
+    with tempfile.TemporaryDirectory(prefix="fmm-silence-", ignore_cleanup_errors=True) as folder:
+        # a file: hundreds of cuts are too long for a Windows command
+        script = Path(folder) / "graph.txt"
+        script.write_text(";".join(graph))
+        args = [*opts, "-i", src, graph_file(settings().ffmpeg), str(script)]
+        with staged(out) as tmp:
+            run(
+                [*args, "-map", "[v]", "-map", "[a]", *H264, "-c:a", "aac", "-y", str(tmp)],
+                lambda done, _: job.report(length * (1 + done / kept), 2 * length),
+                job.cancel,
+            )
+            job.check()
+    f = output_file(out)
+    return f, [link(f)]
+
+
+async def remove_silence(
+    ctx: Context,
+    source: Annotated[str, Field(description="A video file with sound, under the readable roots")],
+    output: Output,
+    threshold_db: Annotated[
+        float,
+        Field(
+            ge=-90,
+            le=-5,
+            description="Sound below this is silence; raise it, such as to -25, for a noisy "
+            "recording",
+        ),
+    ] = -30,
+    min_silence_sec: Annotated[
+        float, Field(ge=0.1, le=60, description="Shorter pauses stay")
+    ] = 0.5,
+    keep_sec: Annotated[
+        float,
+        Field(ge=0, le=5, description="Silence left at each side of a cut, so no word is clipped"),
+    ] = 0.1,
+    overwrite: bool = False,
+    background: Background = False,
+) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
+    """Find the silent parts of a video and cut them out, picture and
+    sound together (jump cuts). H.264/AAC output.
+    """
+    if 2 * keep_sec >= min_silence_sec:
+        raise ToolError("keep_sec must be less than half of min_silence_sec.")
+    if "://" in source:
+        raise ToolError(
+            "remove_silence reads the video twice, so it needs a file; save the URL with "
+            "transcode_video first."
+        )
+    src, opts = await asyncio.to_thread(_source, source)
+    meta = await asyncio.to_thread(probe, src, opts)
+    for kind, stream in (("video", "video stream"), ("audio", "sound")):
+        if not meta.get(f"source_has_{kind}"):
+            raise ToolError(f"{source!r} has no {stream}.")
+    if not _duration(meta):
+        raise ToolError(
+            f"{source!r} does not say how long it is; run transcode_video on it first."
+        )
+    out = _output(output, overwrite)
+    detect = f"silencedetect=noise={threshold_db:g}dB:duration={min_silence_sec:g}"
+
+    def work(job: jobs.Job):
+        return _remove_silence(job, src, opts, out, meta, detect, keep_sec)
+
+    return await jobs.run(ctx, "remove_silence", work, background)
+
+
+# ------------------------------------------------ compose and watermark
 
 
 def _duration(meta: dict[str, Any]) -> float:
@@ -584,10 +757,10 @@ async def compose_videos(
     sources: Annotated[list[Source], Field(min_length=2, max_length=16)],
     output: Output,
     layout: Annotated[
-        Literal["side_by_side", "stack", "grid", "pip", "crossfade"],
+        Literal["side_by_side", "stack", "grid", "pip", "cut", "crossfade"],
         Field(
-            description="pip = the second video small over the first; crossfade = one after the "
-            "other"
+            description="pip = the second video small over the first; cut = one after the other, "
+            "joined exactly; crossfade = the same, blended into each other"
         ),
     ],
     width: Annotated[
@@ -600,7 +773,8 @@ async def compose_videos(
         ),
     ] = None,
     height: Annotated[int | None, Field(ge=16, le=2160, multiple_of=2)] = None,
-    position: Annotated[Position, Field(description="pip only")] = "bottom_right",
+    position: Annotated[safety.Position, Field(description="pip only")] = "bottom_right",
+    margin: Annotated[safety.Margin, Field(description="pip only: pixels from the edge")] = 16,
     scale: Annotated[
         float, Field(gt=0, le=1, description="pip only: width relative to the first video")
     ] = 0.3,
@@ -609,17 +783,18 @@ async def compose_videos(
         int | None,
         Field(
             ge=0,
-            description="Index of the source whose audio is kept, null for silence. crossfade "
-            "blends all",
+            description="Index of the source whose audio is kept, null for silence. cut and "
+            "crossfade keep the sound of all",
         ),
     ] = 0,
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
     """Combine videos into one: side by side, stacked, in a grid,
-    picture-in-picture, or joined with crossfades. Every video is fitted
-    into the same cell size (letterboxed) at the first one's frame rate;
-    shorter videos hold their last frame.
+    picture-in-picture, or one after the other with hard cuts or
+    crossfades. Every video is fitted into the same cell size
+    (letterboxed) at the first one's frame rate; shorter videos hold
+    their last frame.
     """
     if layout == "pip" and len(sources) != 2:
         raise ToolError("pip takes exactly two sources.")
@@ -649,7 +824,7 @@ async def compose_videos(
     cells = "".join(f"[v{i}]" for i in range(n))
     sound = []
     if (
-        layout != "crossfade"
+        layout not in ("cut", "crossfade")
         and audio_from is not None
         and metas[audio_from].get("source_has_audio")
     ):
@@ -658,47 +833,56 @@ async def compose_videos(
         pw = max(2, round(w * scale / 2) * 2)
         wi, hi = display_size(metas[1])
         graph = [fitted(0, w, h), fitted(1, pw, max(2, round(pw * hi / wi / 2) * 2))]
-        graph.append(f"{cells}overlay={_place(position, 16)}[v]")
-    elif layout == "crossfade":
-        if min(durations) <= fade_sec:
-            raise ToolError(
-                f"Every video must have a known duration longer than fade_sec ({fade_sec:g}s)."
-            )
-        # xfade loses the next clip if the picture ends before the fade
-        # starts: fill the clip's whole length, and two frames more if
-        # another one follows
-        graph = [
-            fitted(
-                i,
-                w,
-                h,
-                ":start_time=0,tpad=stop=-1:stop_mode=clone,"
-                f"trim=duration={d + (2 / fps if i < n - 1 else 0):.3f}",
-            )
-            for i, d in enumerate(durations)
-        ]
-        last, at = "v0", 0.0
-        for i in range(1, n):
-            at += durations[i - 1] - fade_sec
-            name = "v" if i == n - 1 else f"x{i}"
-            graph.append(
-                f"[{last}][v{i}]xfade=transition=fade:duration={fade_sec:g}:offset={at:.3f}[{name}]"
-            )
-            last = name
-        total = at + durations[-1]
-        if audio_from is not None and all(m.get("source_has_audio") for m in metas):
-            # each clip's sound starts at 0 and has a fixed length, so
-            # audio cuts stay on the video cuts
-            graph += [
-                f"[{i}:a:0]aresample=48000:first_pts=0,aformat=channel_layouts=stereo,apad,"
-                f"atrim=0:{d:.3f}[a{i}]"
+        graph.append(f"{cells}overlay={safety.place(position, margin)}[v]")
+    elif layout in ("cut", "crossfade"):
+        shortest = fade_sec if layout == "crossfade" else 0
+        if min(durations) <= shortest:
+            raise ToolError(f"Every video must have a known duration longer than {shortest:g}s.")
+        # A clip's picture can start late or end before its sound: fill
+        # its whole length
+        hold = ":start_time=0,tpad=stop=-1:stop_mode=clone,trim="
+        if layout == "cut":
+            # whole frames, for the sound too, so that it stays with the
+            # picture after any number of clips
+            frames = [max(1, round(d * fps)) for d in durations]
+            durations = [count / fps for count in frames]
+            graph = [fitted(i, w, h, f"{hold}end_frame={c}") for i, c in enumerate(frames)]
+            # without fps last, FFmpeg 7.1 drops the final frame
+            graph.append(f"{cells}concat=n={n},setpts=N/{fps:g}/TB,fps={fps:g}[v]")
+            total = sum(durations)
+        else:
+            # xfade loses the next clip if the picture ends before the
+            # fade starts: two frames more if another clip follows
+            graph = [
+                fitted(i, w, h, f"{hold}duration={d + (2 / fps if i < n - 1 else 0):.3f}")
                 for i, d in enumerate(durations)
             ]
-            last = "a0"
+            last, at = "v0", 0.0
             for i in range(1, n):
-                name = "a" if i == n - 1 else f"y{i}"
-                graph.append(f"[{last}][a{i}]acrossfade=d={fade_sec:g}[{name}]")
+                at += durations[i - 1] - fade_sec
+                name = "v" if i == n - 1 else f"x{i}"
+                graph.append(
+                    f"[{last}][v{i}]xfade=transition=fade:duration={fade_sec:g}:offset={at:.3f}"
+                    f"[{name}]"
+                )
                 last = name
+            total = at + durations[-1]
+        has_sound = [m.get("source_has_audio") for m in metas]
+        if audio_from is not None and any(has_sound):
+            # each clip's sound starts at 0 and has a fixed length, so
+            # audio cuts stay on the video cuts
+            for i, d in enumerate(durations):
+                own = f"[{i}:a:0]aresample=48000:first_pts=0,aformat=channel_layouts=stereo,apad,"
+                none = "aevalsrc=0:channel_layout=stereo:sample_rate=48000,"
+                graph.append(f"{own if has_sound[i] else none}atrim=0:{d:.6f}[a{i}]")
+            if layout == "cut":
+                graph.append("".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[a]")
+            else:
+                last = "a0"
+                for i in range(1, n):
+                    name = "a" if i == n - 1 else f"y{i}"
+                    graph.append(f"[{last}][a{i}]acrossfade=d={fade_sec:g}[{name}]")
+                    last = name
             sound = ["-map", "[a]", "-c:a", "aac"]
     else:
         cols = {"side_by_side": n, "stack": 1}.get(layout) or int(np.ceil(np.sqrt(n)))
@@ -721,12 +905,12 @@ async def add_watermark(
         str, Field(description="Logo image under the readable roots; transparency is kept")
     ],
     output: Output,
-    position: Position = "bottom_right",
+    position: safety.Position = "bottom_right",
     scale: Annotated[
         float, Field(gt=0, le=1, description="Logo width relative to the video's")
     ] = 0.15,
     opacity: Annotated[float, Field(gt=0, le=1)] = 0.8,
-    margin: Annotated[int, Field(ge=0, le=1000, description="Pixels from the edge")] = 16,
+    margin: safety.Margin = 16,
     overwrite: bool = False,
     background: Background = False,
 ) -> Annotated[CallToolResult, JobStatus[OutputFile]]:
@@ -742,7 +926,7 @@ async def add_watermark(
     logo_w = max(1, round(display_size(meta)[0] * scale))
     graph = (
         f"[1:v]scale={logo_w}:-1,format=rgba,colorchannelmixer=aa={opacity:g}[logo];"
-        f"[0:V:0][logo]overlay={_place(position, margin)},{EVEN}[v]"
+        f"[0:V:0][logo]overlay={safety.place(position, margin)},{EVEN}[v]"
     )
     args = [
         *opts,
@@ -877,6 +1061,7 @@ TOOLS = [
     (images_to_video, WRITES),
     (transcode_video, WRITES_OPEN),
     (stabilize_video, WRITES_OPEN),
+    (remove_silence, WRITES),
     (compose_videos, WRITES_OPEN),
     (add_watermark, WRITES_OPEN),
     (package_adaptive_stream, WRITES),

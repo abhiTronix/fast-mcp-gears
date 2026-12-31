@@ -91,6 +91,16 @@ def input_queue(ffmpeg: str) -> dict[str, str]:
     return {"-thread_queue_size": "1024"} if has else {}
 
 
+@functools.cache
+def graph_file(ffmpeg: str) -> str:
+    """The option that reads -filter_complex from a file. FFmpeg 7 has a
+    new one and calls the old one deprecated.
+    """
+    old = "-filter_complex_script"
+    has = any(o.startswith(old) for o in _ffmpeg_lines(ffmpeg, "-h", "long"))
+    return old if has else "-/filter_complex"
+
+
 def _filters(ffmpeg: str) -> list[str]:
     body = _after(_ffmpeg_lines(ffmpeg, "-filters"), lambda s: s.startswith("|"))
     return [line.split()[1] for line in body if len(line.split()) > 2]
