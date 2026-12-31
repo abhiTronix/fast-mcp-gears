@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fast-mcp-gears"
-version = "0.2.4"
+version = "0.3.0"
 description = "Video tools for AI agents: watch, edit, package and stream video from any MCP client. Fast, local, no cloud."
 readme = "README.md"
 license = "Apache-2.0"
@@ -60,7 +60,14 @@ Changelog = "https://github.com/abhiTronix/fast-mcp-gears/blob/main/CHANGELOG.md
 fast-mcp-gears = "fast_mcp_gears.server:main"
 
 [tool.hatch.build.targets.sdist]
-exclude = ["docs/assets/*.mp4"]  # 7.5 MB of demo videos
+# the demo videos, 19 MB
+exclude = [
+    "docs/assets/*.mp4",
+    "docs/assets/demo-live.webp",
+    "docs/assets/demo-stream.webp",
+    "docs/assets/ride.webp",
+    "docs/assets/watch.webp",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

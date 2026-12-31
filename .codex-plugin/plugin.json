@@ -1,6 +1,6 @@
 {
   "name": "gears",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": "Probe, view, edit, record and stream video and audio from your agent: metadata, contact sheets, trims, transcoding, live sources, restreaming, DASH and HLS.",
   "author": {
     "name": "abhiTronix",
@@ -20,7 +20,7 @@
     "gears": {
       "command": "uvx",
       "args": [
-        "fast-mcp-gears==0.2.4"
+        "fast-mcp-gears==0.3.0"
       ],
       "env": {
         "FMM_REQUIRE_ROOTS": "1"
