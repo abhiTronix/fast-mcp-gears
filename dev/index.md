@@ -42,7 +42,9 @@ See it work
 
 ## A real session, real output.
 
-![A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system\_info, probe\_media, storyboard, stabilize\_video and extract\_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/session.gif>)
+![A recording of Claude Code beside two videos. Asked to fix the shaky bike ride ride.mp4 without black edges, Claude calls system\_info, probe\_media, stabilize\_video and extract\_frames; ride\_stabilized.mp4, the file it made, then plays below the original, with about 70% less shake](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/session.webp>)
+
+Claude Code on the left; on the right, the clip and the video Claude made. The session is sped up.[^/fast-mcp-gears/latest/#bike]
 
 - **Watch a video**
 
