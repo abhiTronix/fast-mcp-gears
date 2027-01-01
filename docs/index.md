@@ -55,6 +55,8 @@ hide:
 
 <p class="fmg-clients">Copilot CLI · Claude Desktop · ChatGPT desktop · and more</p>
 
+<a class="fmg-ph" href="https://www.producthunt.com/products/fast-mcp-gears?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-fast-mcp-gears" target="_blank" rel="noopener noreferrer"><img src="assets/producthunt.svg" alt="Find Fast MCP Gears on Product Hunt" width="222" height="54"></a>
+
 </div>
 
 <p class="fmg-eyebrow">See it work</p>
