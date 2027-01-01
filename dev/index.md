@@ -38,6 +38,8 @@ Also works with any MCP client
 
 Copilot CLI · Claude Desktop · ChatGPT desktop · and more
 
+[![Find Fast MCP Gears on Product Hunt](<https://abhitronix.github.io/fast-mcp-gears/latest/assets/producthunt.svg>)](<https://www.producthunt.com/products/fast-mcp-gears?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-fast-mcp-gears>)
+
 See it work
 
 ## A real session, real output.
