@@ -66,6 +66,7 @@ exclude = [
     "docs/assets/demo-live.webp",
     "docs/assets/demo-stream.webp",
     "docs/assets/ride.webp",
+    "docs/assets/session.webp",
     "docs/assets/watch.webp",
 ]
 

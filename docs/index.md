@@ -55,13 +55,17 @@ hide:
 
 <p class="fmg-clients">Copilot CLI · Claude Desktop · ChatGPT desktop · and more</p>
 
+<a class="fmg-ph" href="https://www.producthunt.com/products/fast-mcp-gears?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-fast-mcp-gears" target="_blank" rel="noopener noreferrer"><img src="assets/producthunt.svg" alt="Find Fast MCP Gears on Product Hunt" width="222" height="54"></a>
+
 </div>
 
 <p class="fmg-eyebrow">See it work</p>
 
 ## A real session, real output.
 
-<img src="assets/session.gif" alt="A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system_info, probe_media, storyboard, stabilize_video and extract_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped" loading="lazy" width="983" height="694">
+<img src="assets/session.webp" alt="A recording of Claude Code beside two videos. Asked to fix the shaky bike ride ride.mp4 without black edges, Claude calls system_info, probe_media, stabilize_video and extract_frames; ride_stabilized.mp4, the file it made, then plays below the original, with about 70% less shake" loading="lazy" width="1280" height="832">
+
+<small>Claude Code on the left; on the right, the clip and the video Claude made. The session is sped up.[^bike]</small>
 
 <div class="grid cards fmg-two" markdown>
 

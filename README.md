@@ -2,29 +2,36 @@
   <img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/banner.webp" alt="Fast MCP Gears: video tools for AI agents">
 </p>
 
-# Fast MCP Gears
+<h1 align="center">Fast MCP Gears</h1>
 
 <!-- mcp-name: io.github.abhiTronix/fast-mcp-gears -->
 
-[![PyPI](https://img.shields.io/pypi/v/fast-mcp-gears)](https://pypi.org/project/fast-mcp-gears/)
-[![Python versions](https://img.shields.io/pypi/pyversions/fast-mcp-gears)](https://pypi.org/project/fast-mcp-gears/)
-[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-blue)](https://registry.modelcontextprotocol.io/?q=fast-mcp-gears)
-[![CI](https://github.com/abhiTronix/fast-mcp-gears/actions/workflows/ci.yml/badge.svg?branch=dev&event=pull_request)](https://github.com/abhiTronix/fast-mcp-gears/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-website-blue)](https://abhitronix.github.io/fast-mcp-gears/)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE)
+<div align="center">
 
-**Video tools for AI agents.** Watch, edit, package and stream video from any Model Context Protocol (MCP) client. Fast, local, no cloud.
+**Video tools for AI agents.** Watch, edit, package and stream video from any Model Context Protocol (MCP) client. Local, no account, no telemetry.
 
-[Quick start](#quick-start) · [What you can ask it](#what-you-can-ask-it) · [Tools](#tools-at-a-glance) · [Safety](#safety) · [Documentation](#documentation)
+**[Quick start](#quick-start)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[What you can ask it](#what-you-can-ask-it)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[Tools](#tools-at-a-glance)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[Safety](#safety)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[Documentation](#documentation)**
+
+[![PyPI](https://img.shields.io/pypi/v/fast-mcp-gears)](https://pypi.org/project/fast-mcp-gears/) [![Python versions](https://img.shields.io/pypi/pyversions/fast-mcp-gears)](https://pypi.org/project/fast-mcp-gears/) [![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-blue)](https://registry.modelcontextprotocol.io/?q=fast-mcp-gears) [![CI](https://github.com/abhiTronix/fast-mcp-gears/actions/workflows/ci.yml/badge.svg?branch=dev&event=pull_request)](https://github.com/abhiTronix/fast-mcp-gears/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/abhiTronix/fast-mcp-gears/blob/main/LICENSE)
+
+<a href="https://www.producthunt.com/products/fast-mcp-gears?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-fast-mcp-gears" target="_blank" rel="noopener noreferrer"><img alt="Fast MCP Gears - Let your AI agent watch, edit and stream video | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1394224&amp;theme=light&amp;t=1798745257186"></a>
+
+</div>
 
 An MCP server gives an AI agent, such as Claude Code, Codex or Cursor, tools it can call. This one lets the agent look at a video, cut and convert it, remove camera shake, package it for streaming, and record or broadcast a camera, a screen or a stream. Everything runs on your machine with FFmpeg, on the folders you allow.
 
-<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/session.gif" alt="A terminal recording of Claude Code. Asked to look at shaky.mp4 and stabilize it, the agent calls system_info, probe_media, storyboard, stabilize_video and extract_frames, then says what the video shows, that the shake is gone and that the edges are slightly cropped">
+<div align="center">
 
-*A real Claude Code session with this server on a generated test clip. Only the waits are shortened.*
+<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/session.webp" alt="A recording of Claude Code beside two videos. Asked to fix the shaky bike ride ride.mp4 without black edges, Claude calls system_info, probe_media, stabilize_video and extract_frames; ride_stabilized.mp4, the file it made, then plays below the original, with about 70% less shake">
+
+*A real Claude Code session with this server, and the video it made. The session is sped up.*
+
+</div>
 
 > [!NOTE]
 > This is an early release. Tools and their parameters may still change.
+
+&nbsp;
 
 ## Quick start
 
@@ -104,6 +111,8 @@ docker run -i --rm --init -v /path/to/media:/media:ro -v /path/to/output:/output
 
 Create the output folder first, or Docker makes it as root. A client starts the server with this command. [Docker](https://abhitronix.github.io/fast-mcp-gears/latest/install/docker/) also shows how to keep it running in the background. To share one server between several clients, run it [over HTTP](https://abhitronix.github.io/fast-mcp-gears/latest/install/http/).
 
+&nbsp;
+
 ## What you can ask it
 
 - ***"What happens in `interview.mp4`?"*** The agent probes the file, looks at a storyboard, which also lists the parts it has no picture of, then at single frames where it needs a closer look.
@@ -113,17 +122,21 @@ Create the output folder first, or Docker makes it as root. A client starts the 
 - ***"Record my screen for a minute"*** or ***"broadcast the camera to my RTMP server."*** Off until you allow devices and live tools.
 - ***"Send the camera's picture to the machine in the next room,"*** with VidGear's NetGear. Also off by default.
 
-<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/storyboard.webp" alt="A contact sheet of twelve frames in a 4 by 3 grid, two from each of six scenes, each labelled with its scene number and time: a test pattern, a Mandelbrot fractal, a Sierpinski carpet, SMPTE colour bars, a blue gradient and a cellular automaton">
-
-*What the agent sees when it watches a video: one `storyboard` call on an 18-second test clip returns six scenes as one image, plus their start and end times. Real server output.*
-
 Four short videos, made from real server output (click to play):
+
+<div align="center">
 
 | Watch a video | Fix shaky footage |
 |:---:|:---:|
 | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/watch.webp" alt="An animation of a rocket launch video. Asked when the rocket lifts off, Claude first gets 16 moments of the video in one image, says that liftoff is somewhere around 19 to 23 seconds, looks at a frame every 0.2 seconds there, and answers: about 20 seconds">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/watch.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/ride.webp" alt="A bike ride filmed with a shaky camera. Asked to fix the shake without black edges, Claude runs stabilize_video; a white bar then slides across the ride, from the shaky picture to the stabilized one, with 70% less shake">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/ride.mp4) |
+| One `storyboard` call gives Claude 16 moments in one image. It looks closer where needed, then says when the rocket lifts off. | One sentence to Claude, and `stabilize_video` takes out about 70% of the shake, with no black edges. |
 | **Make it streamable** | **Watch it live** |
 | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-stream.webp" alt="An animation about a short film. Asked to package it as HLS in 720p, 480p and 360p and to serve it, Claude runs package_adaptive_stream and serve_directory. The film then plays in a browser: on a slow connection it starts at 360p, and when the connection gets faster it moves up to 720p, which a magnified mountain top shows">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-stream.mp4) | [<img src="https://raw.githubusercontent.com/abhiTronix/fast-mcp-gears/main/docs/assets/demo-live.webp" alt="An animation with a storm seen from space. Asked to show the file live on a web page over MJPEG and over WebRTC, Claude opens it as a live source and starts both pages, which then play it in a browser">](https://github.com/abhiTronix/fast-mcp-gears/blob/main/docs/assets/demo-live.mp4) |
+| One HLS stream in three sizes. On a slow connection the browser starts at 360p, then moves up to 720p by itself. | A recording played as a live source on a web page, over MJPEG, then over WebRTC. |
+
+</div>
+
+&nbsp;
 
 ## Tools at a glance
 
@@ -144,7 +157,10 @@ Three groups are on by default. Turn on others with `FMM_TOOLSETS` (the plugin's
 
 <!-- end of generated part -->
 
-The `expert` group also needs `FMM_ALLOW_RAW_FFMPEG=1`. [Prompts](https://abhitronix.github.io/fast-mcp-gears/latest/prompts/) are short recipes that chain these tools for common jobs, such as watching a video or fixing shaky footage. The plugin also brings a [skill](https://abhitronix.github.io/fast-mcp-gears/latest/prompts/#skill), `watch-video`, that the agent uses by itself when you ask about a video. If you added only the server, `npx skills add abhiTronix/fast-mcp-gears` adds it.
+> [!NOTE]
+> The `expert` group also needs `FMM_ALLOW_RAW_FFMPEG=1`. [Prompts](https://abhitronix.github.io/fast-mcp-gears/latest/prompts/) are short recipes that chain these tools for common jobs, such as watching a video or fixing shaky footage. The plugin also brings a [skill](https://abhitronix.github.io/fast-mcp-gears/latest/prompts/#skill), `watch-video`, that the agent uses by itself when you ask about a video. If you added only the server, `npx skills add abhiTronix/fast-mcp-gears` adds it.
+
+&nbsp;
 
 ## Safety
 
@@ -155,6 +171,8 @@ The `expert` group also needs `FMM_ALLOW_RAW_FFMPEG=1`. [Prompts](https://abhitr
 
 > [!NOTE]
 > Read [Safety](https://abhitronix.github.io/fast-mcp-gears/latest/safety/) for the limits, and [PRIVACY.md](https://github.com/abhiTronix/fast-mcp-gears/blob/main/PRIVACY.md) for what the server reads, keeps and sends. Report a vulnerability as [SECURITY.md](https://github.com/abhiTronix/fast-mcp-gears/blob/main/SECURITY.md) says, not in a public issue.
+
+&nbsp;
 
 ## Documentation
 
@@ -169,9 +187,13 @@ The full guide is at **[abhitronix.github.io/fast-mcp-gears](https://abhitronix.
 | [Troubleshooting](https://abhitronix.github.io/fast-mcp-gears/latest/troubleshooting/) | Common errors, Windows, WSL and FFmpeg builds |
 | [Changelog](https://abhitronix.github.io/fast-mcp-gears/latest/changelog/) | What changed in each version |
 
+&nbsp;
+
 ## Contributing
 
 Bug reports and pull requests are welcome. [Contributing](https://abhitronix.github.io/fast-mcp-gears/latest/contributing/) covers the setup with uv, the tests, the code style and how the tool reference is generated. Everyone taking part follows the [code of conduct](https://github.com/abhiTronix/fast-mcp-gears/blob/main/CODE_OF_CONDUCT.md).
+
+&nbsp;
 
 ## License
 

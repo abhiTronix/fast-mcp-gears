@@ -28,6 +28,7 @@
 }
 .fmg-eyebrow + h2 { margin-top: 0.3rem; font-size: 1.6rem; font-weight: 700; }
 .fmg-clients { color: var(--md-default-fg-color--light); margin-top: 0.3rem; }
+.fmg-ph { display: inline-block; margin-top: 1rem; }
 .fmg-tag {
   font-family: var(--md-code-font-family); font-size: 0.6rem;
   padding: 0.1rem 0.5rem; border-radius: 0.6rem;
